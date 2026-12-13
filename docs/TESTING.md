@@ -392,3 +392,17 @@ Session/owner native cases, save/reopen, Undo/Redo, and clipboard/visibility
 evidence are recorded in [`OFFICE_ADDIN_NATIVE_TESTS.md`](OFFICE_ADDIN_NATIVE_TESTS.md).
 Follow-up probe commands, observed mock limitations, and separate acceptance
 criteria are recorded in [`OFFICE_ADDIN_FOLLOWUPS.md`](OFFICE_ADDIN_FOLLOWUPS.md).
+
+### Mixed OMML / MathType Toggle LaTeX coverage
+
+The `fix-mixed-omml-table-toggle` change adds regressions so every equation container converts exactly once in Word, WPS Writer, and Rust bulk extraction:
+
+| Area | Command | Coverage |
+| --- | --- | --- |
+| Rust bulk Flat OPC | `cargo test -p eqntide flat_opc` | `bulk_extract_respects_mtype_alternate_content_fallback_for_omaths_and_inline_shapes`: `Requires="mtype"` resolves to `<mc:Fallback>` for `OMaths` and is not counted as an `InlineShapes` hit, while `Requires="w14"` still prefers `<mc:Choice>`. |
+| WPS Writer table cells | `node tests/wps/test_wps_insertion.js`, `node tests/wps/test_mutation_recovery.js` | 2-line and 3-line OMML table cells ending in `\r\u0007` (separate and atomic cell-end markers) and a single-paragraph document: the final line is replaced in place, no source OMML line is left behind, and boundary suffixes stay intact. |
+| WPS Writer paragraph XML | `node tests/wps/test_wps_insertion.js` | MCE-aware top-level `<m:oMath>` indexing (nested `<m:oMath>`, `Requires="mtype"` branches) and multi-equation `<m:oMathPara>` replacement that never places `<w:r>` directly under `<m:oMathPara>`. |
+| WPS Writer dedup / Phase 2 | `node tests/wps/test_wps_insertion.js` | Deduplication by `[start, sourceEnd]`, duplicate `EMBED` field suppression, full-`sourceEnd` replacement, and Phase 2 selection reconciliation after MathType replacement. |
+| Word VBA | `python3 -m unittest tests/python/test_word_ribbon.py` | `ToggleLatexMacro` guards against overlapping `InlineShapes` (Pass 1) and `OMaths` (Pass 2) spans and nested `OMath` ranges. Rebuild `EqnTide.dotm` with `python3 addins/word/build_dotm.py` first. |
+
+Run `node scripts/checks/check_addin_scripts.js` after editing add-in scripts. Native acceptance (Linux WPS Writer and Word on Windows) covers 3-line cell OMML, mixed MathType/OMML with nested and multi-`oMathPara` content, single-paragraph OMML, and `Requires="mtype"` `AlternateContent`; it follows the procedure in [`OFFICE_ADDIN_NATIVE_TESTS.md`](OFFICE_ADDIN_NATIVE_TESTS.md).

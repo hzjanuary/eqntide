@@ -146,6 +146,25 @@ The detailed matrix and expected outcomes are in
 injection uses disposable debug copies; do not replace normal packages or
 source fixtures with modified test builds.
 
+## Mixed OMML / MathType Toggle LaTeX (`fix-mixed-omml-table-toggle`)
+
+Use copies of the fixtures. Each equation must convert exactly once, with no
+leftover OMML and no duplicated source line. Record host, build, case, result
+and evidence per the run record above; mark unavailable hosts untested.
+
+| ID | Host | Procedure | Expected result |
+| --- | --- | --- | --- |
+| MX1 | WPS Writer (Linux, Windows), Word | Select a table cell with 3 OMML lines (final line before `\r\u0007`) and Toggle LaTeX. | Every line, including the last, becomes delimited LaTeX in place; no original OMML line remains below; cell and following text are intact. |
+| MX2 | WPS Writer, Word | Select a single-paragraph document containing only OMML and Toggle LaTeX. | One LaTeX line; no duplicate OMML paragraph and no stray paragraph break. |
+| MX3 | WPS Writer, Word | Select a paragraph with interleaved MathType OLE and OMML equations, then one with nested `<m:oMath>` and a multi-equation `<m:oMathPara>`. | All equations convert once in a single action; trailing OMML is not dropped and the result does not leave the selection. |
+| MX4 | Word | Use a document with `<mc:AlternateContent>` where `Requires="mtype"` wraps an OLE object and `<mc:Fallback>` holds `<m:oMath>`. | The dual equation converts once (no double LaTeX). |
+| MX5 | Word | Round-trip `docs_d4.docx` and `A.docx` (two-way Toggle), including multi-`oMath` and `eqArr` equations. | Both directions succeed with equivalent equations after the round trip. |
+
+Failures here are WPS/Word host edge cases (for example atomic `\r\u0007`
+cell-end ranges, or `Math.min(curEnd, newTargetEnd + 32)` boundary checks).
+Feed them back into `addins/wps-docs/scripts/replacement.js` and its unit tests.
+Automated coverage is listed in [TESTING.md](TESTING.md#mixed-omml--mathtype-toggle-latex-coverage).
+
 ## API references
 
 PowerPoint's [TextRange.ActionSettings](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.textrange.actionsettings)
