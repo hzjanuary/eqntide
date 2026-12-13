@@ -412,7 +412,7 @@ function replaceOmmlParagraphXml(doc, paragraph, rewrittenXml, expectedRemovedCo
     var curEnd = getDocEnd(doc);
     var newTargetEnd = targetEnd + (curEnd - origDocEnd);
     if (newTargetEnd < paragraph.Start || newTargetEnd > curEnd) return false;
-    if (transaction.prefix && doc.Range(Math.max(0, paragraph.Start - 32), paragraph.Start).Text !== transaction.prefix) {
+    if (transaction.prefix && doc.Range(Math.max(getDocStart(doc), paragraph.Start - 32), paragraph.Start).Text !== transaction.prefix) {
       return false;
     }
     if (transaction.suffix && doc.Range(newTargetEnd, Math.min(curEnd, newTargetEnd + 32)).Text !== transaction.suffix) {

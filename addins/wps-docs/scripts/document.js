@@ -131,6 +131,21 @@ function quickClassifyShape(shape) {
 /**
  * Cancel any ongoing session wait requests to prevent hangs or race conditions.
  */
+function getDocStart(doc) {
+  if (!doc) return 0;
+  try {
+    var content = doc.Content;
+    var start = content && content.Start;
+    if (typeof start === "number" && isFinite(start) && start >= 0) return start;
+  } catch (_) {}
+  try {
+    var full = doc.Range();
+    var fullStart = full && full.Start;
+    if (typeof fullStart === "number" && isFinite(fullStart) && fullStart >= 0) return fullStart;
+  } catch (_) {}
+  return 0;
+}
+
 function getDocEnd(doc) {
   if (!doc) return 0;
   try {

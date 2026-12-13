@@ -21,6 +21,7 @@ var g_eventListenerRegistered = false;
 var g_equationTabTimer = null;
 var g_lastEquationTabSelection = null;
 var g_activatingEquationTab = false;
+var g_repairingFieldEndBaseline = false;
 var BATCH_DOM_CHUNK_SIZE = 10;
 var g_latexBatchActive = false;
 var g_latexBatchMutating = false;

@@ -27,9 +27,10 @@ function captureWriterSource(range, document) {
   var signature = anchor.End > anchor.Start
     ? (isEquation ? toggleSourceSignature(xml, /oMath[\s>]/.test(xml)) : writerMutationSignature(xml))
     : "";
+  var storyStart = getDocStart(doc);
   return { owner: captureActionOwner(sourceDocument(doc)), range: anchor, story: duplicateSourceRange(anchor), text: anchor.Text,
     signature: signature, equation: isEquation, storyEnd: getDocEnd(doc),
-    prefix: doc.Range(Math.max(0, anchor.Start - 32), anchor.Start).Text,
+    prefix: doc.Range(Math.max(storyStart, anchor.Start - 32), anchor.Start).Text,
     suffix: doc.Range(anchor.End, Math.min(getDocEnd(doc), anchor.End + 32)).Text };
 }
 
@@ -44,9 +45,10 @@ function validateWriterSource(snapshot, document) {
   var signature = range.End > range.Start
     ? (snapshot.equation ? toggleSourceSignature(xml, /oMath[\s>]/.test(xml)) : writerMutationSignature(xml))
     : "";
+  var storyStart = getDocStart(doc);
   if (range.Text !== snapshot.text || signature !== snapshot.signature ||
       (snapshot.text.length === 0 && !snapshot.equation && (getDocEnd(doc) !== snapshot.storyEnd ||
-        doc.Range(Math.max(0, range.Start - 32), range.Start).Text !== snapshot.prefix ||
+        doc.Range(Math.max(storyStart, range.Start - 32), range.Start).Text !== snapshot.prefix ||
         doc.Range(range.End, Math.min(getDocEnd(doc), range.End + 32)).Text !== snapshot.suffix))) {
     throw new Error("Source conflict: the original target changed. Run the command again on the intended source.");
   }
@@ -96,13 +98,14 @@ function captureWriterMutation(doc, range) {
   if (sourceDocument(doc).ReadOnly === true) throw new Error("The source document is read-only.");
   var start = range.Start;
   var end = range.End;
+  var documentStart = getDocStart(doc);
   var documentEnd = getDocEnd(doc);
   if (typeof start !== "number" || typeof end !== "number" || !isFinite(start) || !isFinite(end) ||
-      !isFinite(documentEnd) || start < 0 || end < start || end > documentEnd) throw new Error("Invalid replacement range.");
+      !isFinite(documentEnd) || start < documentStart || end < start || end > documentEnd) throw new Error("Invalid replacement range.");
   var snapshot = {
     document: doc, start: start, end: end, documentEnd: documentEnd,
     text: range.Text, xml: "", font: mutationFontSnapshot(range), phase: "prepared",
-    prefix: doc.Range(Math.max(0, start - 32), start).Text,
+    prefix: doc.Range(Math.max(documentStart, start - 32), start).Text,
     suffix: doc.Range(end, Math.min(documentEnd, end + 32)).Text
   };
   if (end > start) {
@@ -135,10 +138,11 @@ function captureWriterMutation(doc, range) {
 function restoreWriterMutation(snapshot) {
   var doc = snapshot.document;
   if (snapshot.sourceIntact()) return;
+  var currentStart = getDocStart(doc);
   var currentEnd = getDocEnd(doc);
   var changedEnd = snapshot.end + currentEnd - snapshot.documentEnd;
   if (changedEnd < snapshot.start || changedEnd > currentEnd ||
-      doc.Range(Math.max(0, snapshot.start - 32), snapshot.start).Text !== snapshot.prefix ||
+      doc.Range(Math.max(currentStart, snapshot.start - 32), snapshot.start).Text !== snapshot.prefix ||
       doc.Range(changedEnd, Math.min(currentEnd, changedEnd + 32)).Text !== snapshot.suffix) {
     throw new Error("The replacement boundary could not be verified.");
   }

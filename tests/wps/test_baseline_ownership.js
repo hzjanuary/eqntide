@@ -105,3 +105,65 @@ for (const exposeShape of [true, false]) {
     assert.equal(story.fonts[resultStart].Position, -14);
   });
 }
+
+test('BL07: reopened bare 72pt MathType field resets only its verified EMBED terminator while preserving alignment, suffix, and Saved state', () => {
+  const code = ' EMBED Equation.DSMT4 ';
+  const host = writerHost({ body: { text: 'R \x13' + code + '\x14\x01\x15Z\r', type: 1 } });
+  const story = host.stories.get('body');
+  const { context } = writerController(host, { setTimeout() { return 1; }, clearTimeout() {} });
+  const fieldStart = 2;
+  const codeStart = 3;
+  const codeEnd = codeStart + code.length;
+  const resultStart = codeEnd + 1;
+  const resultEnd = resultStart + 1;
+  const fieldEnd = resultEnd + 1;
+  const field = {
+    Code: story.range(codeStart, codeEnd),
+    Result: story.range(resultStart, resultEnd)
+  };
+  story.range(0, story.text.length).Font.Size = 72;
+  story.range(fieldStart, fieldEnd).Font.Position = -54;
+  story.range(fieldEnd, fieldEnd + 1).Font.Position = 3; // raised +3pt suffix Z
+  story.fields.push({ start: fieldStart, end: fieldEnd, field });
+  host.doc.Saved = true;
+
+  // Collapsed caret immediately after the reopened equation terminator
+  host.select(host.doc.Range(fieldEnd, fieldEnd));
+  host.app.Selection.Font.Position = -54;
+  host.app.Selection.Font.Size = 72;
+
+  context.onWindowSelectionChange(host.app.Selection);
+
+  assert.equal(story.fonts[fieldEnd - 1].Position, 0, 'hidden EMBED terminator must reset to 0pt');
+  assert.equal(story.fonts[resultStart].Position, -54, 'equation result alignment must stay at -54pt');
+  assert.equal(story.fonts[fieldEnd].Position, 3, 'existing +3pt suffix must stay untouched');
+  assert.equal(host.app.Selection.Font.Position, 0, 'caret pending baseline must reset to 0pt');
+  assert.equal(host.app.Selection.Font.Size, 72, 'caret font size must stay at 72pt');
+  assert.equal(host.doc.Saved, true, 'clean reopened document must remain Saved');
+
+  // Second call is a strict no-op once terminator is already 0pt
+  assert.equal(context.repairReopenedMathTypeFieldEndBaseline(host.app.Selection), false);
+});
+
+test('BL07/BL01: reopened navigation never touches non-MathType fields or non-collapsed selections', () => {
+  const code = ' PAGE ';
+  const host = writerHost({ body: { text: 'P \x13' + code + '\x141\x15\r', type: 1 } });
+  const story = host.stories.get('body');
+  const { context } = writerController(host, { setTimeout() { return 1; }, clearTimeout() {} });
+  const codeStart = 3;
+  const codeEnd = codeStart + code.length;
+  const resultStart = codeEnd + 1;
+  const resultEnd = resultStart + 1;
+  const fieldEnd = resultEnd + 1;
+  const field = {
+    Code: story.range(codeStart, codeEnd),
+    Result: story.range(resultStart, resultEnd)
+  };
+  story.range(2, fieldEnd).Font.Position = -3;
+  story.fields.push({ start: 2, end: fieldEnd, field });
+  host.select(host.doc.Range(fieldEnd, fieldEnd));
+  host.app.Selection.Font.Position = -3;
+  context.onWindowSelectionChange(host.app.Selection);
+  assert.equal(story.fonts[fieldEnd - 1].Position, -3, 'non-MathType field must remain untouched');
+  assert.equal(host.app.Selection.Font.Position, -3, 'caret after non-MathType field must remain untouched');
+});

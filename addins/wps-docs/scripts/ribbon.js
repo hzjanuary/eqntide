@@ -64,6 +64,9 @@ function scheduleEquationTab(selection) {
 function onWindowSelectionChange(selection) {
   if (g_latexBatchMutating) return;
   validateActionOwner();
+  if (typeof repairReopenedMathTypeFieldEndBaseline === "function") {
+    repairReopenedMathTypeFieldEndBaseline(selection);
+  }
   scheduleEquationTab(selection);
 }
 

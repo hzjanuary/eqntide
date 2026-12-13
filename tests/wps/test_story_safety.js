@@ -159,3 +159,62 @@ test('ST01/ST05: a two-formula header batch uses story-local lengths and reverse
   assert.match(alerts.at(-1), /Converted: 2/);
   assert.equal(context.g_latexBatchActive, false);
 });
+
+test('ST01/ST03: non-zero header story offsets (WPS global coordinates) clamp prefix bounds to story start', () => {
+  const host = writerHost({ body: { text: 'BODY_STORY\r', type: 1 },
+    header: { text: 'HDR1_SENTINEL $h_1$\r', type: 7 } });
+  const headerStory = host.stories.get('header');
+  const baseOffset = 119;
+  function makeGlobalRange(globalStart, globalEnd) {
+    let startPos = globalStart;
+    let endPos = globalEnd;
+    let inHeader = startPos >= baseOffset && endPos <= baseOffset + headerStory.text.length;
+    const rangeObj = {
+      Document: host.doc,
+      StoryType: 7,
+      get Start() { return startPos; },
+      get End() { return endPos; },
+      get Text() {
+        if (!inHeader) return 'CROSSED_INTO_BODY';
+        return headerStory.text.slice(startPos - baseOffset, endPos - baseOffset);
+      },
+      get WordOpenXML() {
+        return headerStory.range(startPos - baseOffset, endPos - baseOffset).WordOpenXML;
+      },
+      get Font() {
+        return headerStory.range(startPos - baseOffset, endPos - baseOffset).Font;
+      },
+      get Duplicate() { return makeGlobalRange(startPos, endPos); },
+      WholeStory() {
+        startPos = baseOffset;
+        endPos = baseOffset + headerStory.text.length;
+        inHeader = true;
+      },
+      SetRange(nextStart, nextEnd) {
+        startPos = nextStart;
+        endPos = nextEnd;
+        inHeader = nextStart >= baseOffset && nextEnd <= baseOffset + headerStory.text.length;
+      },
+      InStory(other) {
+        return inHeader && !!other && other.StoryType === 7 && other.Start >= baseOffset;
+      }
+    };
+    return rangeObj;
+  }
+  const { context } = writerController(host);
+  const fullHeader = makeGlobalRange(baseOffset, baseOffset + headerStory.text.length);
+  const scoped = context.documentForSourceStory(host.doc, fullHeader);
+  assert.equal(context.getDocStart(scoped), baseOffset);
+  assert.equal(context.getDocEnd(scoped), baseOffset + headerStory.text.length);
+
+  const sourceSnap = context.captureWriterSource(fullHeader, host.doc);
+  assert.equal(sourceSnap.prefix, '');
+  assert.equal(sourceSnap.text, 'HDR1_SENTINEL $h_1$\r');
+  assert.ok(context.validateWriterSource(sourceSnap, host.doc));
+
+  const formulaRange = makeGlobalRange(baseOffset + 14, baseOffset + 19);
+  const mutationSnap = context.captureWriterMutation(scoped, formulaRange);
+  assert.equal(mutationSnap.prefix, 'HDR1_SENTINEL ');
+  assert.equal(mutationSnap.text, '$h_1$');
+  assert.equal(mutationSnap.suffix, '\r');
+});

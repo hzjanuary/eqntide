@@ -417,4 +417,83 @@ for (const kind of ['Writer', 'Slides']) {
     assert.equal(finalStatus, 200);
     assert.equal(finalBody, '{"ok":true}');
   });
+
+  test(`F1 ${kind} (Windows): HTTP 401 reloads rotated bridge.token via GetHomePath fallback when GetTempPath is customized`, () => {
+    const state = sessionFixture(kind);
+    const expectedPath = 'C:\\Users\\Anh\\AppData\\Local\\eqntide\\EqnTide\\data\\bridge.token';
+    const triedPaths = [];
+    let diskToken = 'old-win-token-111111';
+    state.controller.navigator = { platform: 'Win32' };
+    state.controller.g_bridgeToken = diskToken;
+    state.controller.window.EQNTIDE_BRIDGE_TOKEN = diskToken;
+    state.controller.wps.Env = {
+      GetHomePath: () => 'C:/Users/Anh',
+      GetTempPath: () => 'D:\\CustomScratch'
+    };
+    state.controller.wps.FileSystem = {
+      ReadFile: targetPath => {
+        triedPaths.push(targetPath);
+        if (targetPath === expectedPath) return diskToken + '\n';
+        throw new Error('ENOENT');
+      }
+    };
+    diskToken = 'new-win-token-222222';
+    let finalStatus = 0;
+    state.controller.ajaxPost('http://127.0.0.1:17890/analyze/latex', '{}', status => {
+      finalStatus = status;
+    });
+    const first = state.latest('/analyze/latex');
+    assert.equal(first.headers['X-EqnTide-Token'], 'old-win-token-111111');
+    first.respond(401, '{"error":"unauthorized"}');
+    const retry = state.latest('/analyze/latex');
+    assert.notEqual(retry, first);
+    assert.equal(retry.headers['X-EqnTide-Token'], 'new-win-token-222222');
+    assert.equal(state.controller.window.EQNTIDE_BRIDGE_TOKEN, 'new-win-token-222222');
+    assert.ok(triedPaths.includes(expectedPath));
+    retry.respond(200, '{"ok":true}');
+    assert.equal(finalStatus, 200);
+  });
+
+  test(`F1 ${kind} (Windows): HTTP 401 reloads bridge-token.js via script tag when ReadFile returns stale token`, () => {
+    const state = sessionFixture(kind);
+    const loadedScripts = [];
+    state.controller.navigator = { platform: 'Win32' };
+    state.controller.g_bridgeToken = 'stale-token-11111111';
+    state.controller.window.EQNTIDE_BRIDGE_TOKEN = 'stale-token-11111111';
+    state.controller.wps.Env = {
+      GetHomePath: () => 'C:/Users/Anh',
+      GetTempPath: () => 'C:/Users/Anh/AppData/Local/Temp'
+    };
+    state.controller.wps.FileSystem = {
+      ReadFile: () => 'stale-token-11111111'
+    };
+    state.controller.document = {
+      createElement: tag => ({ tag, parentNode: null }),
+      head: {
+        appendChild(node) {
+          loadedScripts.push(node.src);
+          node.parentNode = this;
+          state.controller.window.EQNTIDE_BRIDGE_TOKEN = 'script-rotated-token-3333';
+          if (typeof node.onload === 'function') node.onload();
+        },
+        removeChild(node) {
+          node.parentNode = null;
+        }
+      }
+    };
+    let finalStatus = 0;
+    state.controller.ajaxPost('http://127.0.0.1:17890/analyze/latex', '{}', status => {
+      finalStatus = status;
+    });
+    const first = state.latest('/analyze/latex');
+    assert.equal(first.headers['X-EqnTide-Token'], 'stale-token-11111111');
+    first.respond(401, '{"error":"unauthorized"}');
+    const retry = state.latest('/analyze/latex');
+    assert.notEqual(retry, first);
+    assert.equal(retry.headers['X-EqnTide-Token'], 'script-rotated-token-3333');
+    assert.equal(loadedScripts.length, 1);
+    assert.match(loadedScripts[0], /^bridge-token\.js\?t=\d+$/);
+    retry.respond(200, '{"ok":true}');
+    assert.equal(finalStatus, 200);
+  });
 }

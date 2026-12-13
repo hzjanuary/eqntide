@@ -112,6 +112,58 @@ function resetMathTypeFieldEndBaseline(doc, inserted, fallbackEnd) {
   } catch (_) { return fallbackEnd; }
 }
 
+// Reopened bare <w:object>/<w:pict> MathType equations are reconstructed by WPS
+// as synthetic EMBED Equation.DSMT4 fields whose hidden terminator (\x15) inherits
+// the object's negative Font.Position. Strictly reset ONLY that verified terminator
+// when a collapsed caret lands immediately after it, preserving ordinary prose,
+// intentional +/-pt formatting, suffixes, equation alignment, and document Saved state.
+function repairReopenedMathTypeFieldEndBaseline(selection) {
+  if (g_latexBatchMutating || g_repairingFieldEndBaseline) return false;
+  g_repairingFieldEndBaseline = true;
+  try {
+    var app = (typeof wps !== "undefined" && wps) ? wps.Application : null;
+    var doc = app && app.ActiveDocument;
+    selection = selection || (app && app.Selection);
+    if (!doc || !selection || typeof selection.Start !== "number" || typeof selection.End !== "number" ||
+        selection.Start !== selection.End || selection.Start < 2) {
+      return false;
+    }
+    var sourceRange = selection.Range || selection;
+    var storyDoc = documentForSourceStory(doc, sourceRange);
+    if (selection.Start < getDocStart(storyDoc) + 2) return false;
+    var prev = rangeInSourceStory(doc, sourceRange, selection.Start - 1, selection.Start);
+    if (!prev || !prev.Fields || prev.Fields.Count !== 1) return false;
+    var field = prev.Fields.Item(1);
+    var complete = mathTypeFieldRange(field, storyDoc);
+    if (!complete || complete.End !== selection.Start ||
+        complete.End !== field.Result.End + 1 || complete.Start !== field.Code.Start - 1) {
+      return false;
+    }
+    var terminator = rangeInSourceStory(doc, sourceRange, complete.End - 1, complete.End);
+    var termPos = terminator && terminator.Font ? terminator.Font.Position : 0;
+    if (typeof termPos !== "number" || !isFinite(termPos) || termPos >= 0 || termPos === 9999999) {
+      return false;
+    }
+    var wasSaved = false;
+    try { wasSaved = !!doc.Saved; } catch (_) {}
+    terminator.Font.Position = 0;
+    try {
+      if (selection.Font && typeof selection.Font.Position === "number" &&
+          isFinite(selection.Font.Position) && selection.Font.Position < 0) {
+        selection.Font.Position = 0;
+      }
+    } catch (_) {}
+    if (wasSaved) {
+      try { doc.Saved = true; } catch (_) {}
+    }
+    return true;
+  } catch (_) {
+    return false;
+  } finally {
+    g_repairingFieldEndBaseline = false;
+  }
+}
+
 function placeCaretAfterMathTypeImport(doc, inserted, fallbackEnd, context) {
   var end = resetMathTypeFieldEndBaseline(doc, inserted, fallbackEnd);
   if (context) context.committedEnd = end;

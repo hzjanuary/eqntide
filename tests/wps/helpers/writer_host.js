@@ -25,7 +25,7 @@ function writerHost(definitions = { body: { text: 'Body text\r', type: 1 } }) {
 
   function createStory(name, definition) {
     const story = { name, type: definition.type, text: definition.text,
-      fonts: Array.from({ length: definition.text.length }, () => ({ ...defaultFont })), objects: [], dirty: false };
+      fonts: Array.from({ length: definition.text.length }, () => ({ ...defaultFont })), objects: [], fields: [], dirty: false };
 
     function replace(start, end, value, font = defaultFont) {
       const insertedFonts = Array.from({ length: value.length }, () => ({ ...font }));
@@ -46,6 +46,11 @@ function writerHost(definitions = { body: { text: 'Body text\r', type: 1 } }) {
       function matchingObjects() {
         return story.objects.filter(object => object.start >= rangeStart && object.end <= currentEnd());
       }
+      function matchingFields() {
+        const stop = currentEnd();
+        return story.fields.filter(item => item.end > rangeStart && item.start < stop).map(item => item.field);
+      }
+      let customFields = null;
       const font = new Proxy({}, {
         get(_target, property) {
           const values = story.fonts.slice(rangeStart, currentEnd()).map(item => item[property]);
@@ -99,7 +104,8 @@ function writerHost(definitions = { body: { text: 'Body text\r', type: 1 } }) {
         },
         get InlineShapes() { return collection(matchingObjects().filter(object => !object.omml).map(object => shape(object))); },
         get OMaths() { return collection(matchingObjects().filter(object => object.omml).map(object => shape(object))); },
-        Fields: collection([]),
+        get Fields() { return customFields || collection(matchingFields()); },
+        set Fields(value) { customFields = value; },
         get Paragraphs() { return collection([{ Range: range(0, story.text.length, true) }]); },
         Style: { Font: { ...defaultFont } },
         Select() { select(result); }
