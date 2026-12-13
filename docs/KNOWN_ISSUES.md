@@ -141,3 +141,7 @@ untested builds.
 Case-sensitive presentation metadata and exact UTF-8/single-item request budgets
 remain separate follow-ups. Reproduction probes and acceptance criteria are in
 [OFFICE_ADDIN_FOLLOWUPS.md](OFFICE_ADDIN_FOLLOWUPS.md).
+
+## WPS Presentation 12.1 linked-picture API limitation
+
+EqnTide checks `shape.Type` (`msoLinkedPicture` / `msoLinkedOLEObject`) and `shape.LinkFormat.SourceFullName` before reading equation metadata so linked shapes are declined prior to mutation whenever the host exposes link identity. However, on tested WPS Presentation `12.1.0.29681` (Windows) and `12.1.2.29182` (Linux), WPS Presentation reports external linked pictures (`<a:blip r:link="..."/>`, including pictures linked via WPS's own `Shapes.AddPicture(path, -1, 0)`) with `Type = 13`, `LinkFormat.SourceFullName = ""`, and `LinkFormat.AutoUpdate = null`, making them indistinguishable from embedded pictures through the host JS/COM API. Avoid tagging externally linked pictures with `EQNTIDE_*` tags in WPS Presentation. (Microsoft PowerPoint 16.0 exposes `msoLinkedPicture` and declines linked pictures before mutation as expected.)
