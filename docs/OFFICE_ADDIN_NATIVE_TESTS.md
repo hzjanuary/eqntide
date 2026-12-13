@@ -49,14 +49,23 @@ formula at the end of a table cell.
    Check editability, persisted carrier fonts and equation depth.
 5. **BL06:** Cancel an edit and exercise failed insertion and document switching.
    No old continuation cleanup may affect another selection or document.
-6. **RB01-RB03:** In a disposable debug build, inject a failure before mutation,
+6. **BL07:** After each of Insert, Edit and both Toggle directions (LaTeX to
+   equation and equation to LaTeX), leave the caret immediately to the right
+   of the resulting formula (EMF picture). Press Left, then Right so the caret
+   returns flush against the right edge of the formula. Press Space, then type
+   text (e.g. `abc`). The typed text must sit on the correct baseline: same
+   position as surrounding prose (0pt, not lowered by the equation's negative
+   baseline offset), with the equation's own position unchanged. Repeat at
+   12pt/24pt/72pt, with and without existing text after the formula, and
+   after save, close and reopen.
+7. **RB01-RB03:** In a disposable debug build, inject a failure before mutation,
    after Delete, after partial import, and a no-op import. The original rich
    text/OMML/OLE must be preserved or restored in its source story. Do not infer
    these results from an offline bridge error, which occurs before host import.
-7. **RB06/RB07:** Inject one recoverable failure between two successful items;
+8. **RB06/RB07:** Inject one recoverable failure between two successful items;
    expect two converted and one failed. Inject restoration failure separately;
    expect an explicit target location and no subsequent mutation.
-8. **RB08/RB09:** Fail optional selection/refresh after commit, then check native
+9. **RB08/RB09:** Fail optional selection/refresh after commit, then check native
    Undo/Redo with an independent user edit made before the action. The committed
    replacement stays successful and recovery must preserve earlier user edits.
    Record the actual Undo grouping rather than assuming one Undo per batch.
@@ -111,7 +120,7 @@ place recognizable content on the clipboard.
 6. **CO02/RB01:** Add gradient text, outline, glow, reflection, shadow, soft edges,
    custom underline styles, 3D text and multiline bullets. Unsupported effects or
    unavailable Font2 APIs must produce a safe decline before text deletion.
-7. **RB06:** Verify the native recovery file contains the available source data
+8. **RB06:** Verify the native recovery file contains the available source data
    and uses UTF-8. For WPS, inspect the detached recovery record and verify expiry
    after 15 minutes. Recovery files remain user-owned until manually removed.
 
