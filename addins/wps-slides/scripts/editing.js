@@ -178,6 +178,22 @@ function spanReplacer(full, start, raw) {
   for (var iIdx = 0; iIdx < initialIntervals.length; iIdx++) {
     captureRunInterval(initialIntervals[iIdx].offset, initialIntervals[iIdx].length);
   }
+  function paragraphHasBullet(format) {
+    if (!format || !format.Bullet) return true;
+    var bullet = format.Bullet;
+    if (Number(bullet.Type) !== 0) return true;
+    try {
+      if (bullet.Visible === -1 || bullet.Visible === true || Number(bullet.Visible) === 1) return true;
+    } catch (_) {}
+    return false;
+  }
+  if (/[\r\n]/.test(original)) {
+    var targetParaChar = charactersRange(full, start, 1);
+    if (!targetParaChar.ParagraphFormat) throw new Error("The host cannot capture paragraph formatting safely.");
+    if (paragraphHasBullet(targetParaChar.ParagraphFormat)) {
+      throw new Error("Multiline bulleted text cannot be recovered safely.");
+    }
+  }
   if (/[\r\n]/.test(raw)) {
     for (var pChar = 0; pChar <= raw.length; pChar++) {
       if (pChar === raw.length && (!suffix || !/[\r\n]$/.test(raw))) break;
@@ -186,7 +202,7 @@ function spanReplacer(full, start, raw) {
         requireNoSlideActions(paraChar);
         if (!paraChar.ParagraphFormat) throw new Error("The host cannot capture paragraph formatting safely.");
         var format = paraChar.ParagraphFormat;
-        if (!format.Bullet || Number(format.Bullet.Type) !== 0) throw new Error("Multiline bulleted text cannot be recovered safely.");
+        if (paragraphHasBullet(format)) throw new Error("Multiline bulleted text cannot be recovered safely.");
         paragraphs.push({ offset: pChar, values: slideFormatSnapshot(format, ["Alignment", "BaseLineAlignment", "FarEastLineBreakControl",
           "HangingPunctuation", "LineRuleAfter", "LineRuleBefore", "LineRuleWithin", "SpaceAfter", "SpaceBefore", "SpaceWithin", "TextDirection", "WordWrap"]),
           bullet: { Type: 0 } });
@@ -305,6 +321,10 @@ function EditEquation(captured) {
         ? "Multiple equations are selected. Select a single EqnTide equation to edit."
         : "Multiple objects are selected. Select a single EqnTide equation to edit.");
       return;
+    }
+
+    if (shapes.length === 1 && isGroupedOrLinkedShape(shapes[0])) {
+      throw new Error("Grouped or linked targets cannot be replaced safely.");
     }
 
     var singleSnapshot = shapes.length === 1 ? snapshots[0] : null;

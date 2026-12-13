@@ -91,6 +91,14 @@ function makeHost(env) {
       BoundWidth: length === 0 ? 0 : 20,
       BoundHeight: 12,
       Font: fontRange(shape, start0, () => length === null ? shape.text.length : start0 + length),
+      ParagraphFormat: {
+        Bullet: {
+          get Type() { return shape.bulletType || 0; },
+          set Type(val) { shape.bulletType = val; },
+          get Visible() { return shape.bulletVisible || 0; },
+          set Visible(val) { shape.bulletVisible = val; }
+        }
+      },
       ActionSettings: noActions,
       Select() { host.selectedText = this; },
       Copy() { host.clip = { text: this.Text, mathZones: shape.mathZones }; },

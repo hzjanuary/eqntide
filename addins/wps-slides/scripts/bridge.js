@@ -17,24 +17,41 @@ function getBridgeToken() {
   try {
     if (typeof wps !== "undefined" && wps && wps.FileSystem && typeof wps.FileSystem.ReadFile === "function") {
       var candidates = [];
-      if (wps.Env && typeof wps.Env.GetHomePath === "function") {
-        var homePath = wps.Env.GetHomePath();
-        candidates.push(homePath + "/.local/share/eqntide/bridge.token");
-        candidates.push(homePath + "/Library/Application Support/com.eqntide.EqnTide/bridge.token");
+      var homePath = "";
+      var tempPath = "";
+      function pushCandidate(candidatePath) {
+        if (candidatePath && candidates.indexOf(candidatePath) === -1) candidates.push(candidatePath);
       }
-      if (typeof navigator !== "undefined" && /win/i.test(navigator.platform || "")) {
-        try {
-          if (wps.Env && typeof wps.Env.GetTempPath === "function") {
-            var localApp = wps.Env.GetTempPath().replace(/[\\/]+Temp[\\/]?$/i, "");
-            if (localApp) candidates.push(localApp + "\\eqntide\\EqnTide\\data\\bridge.token");
+      if (wps.Env && typeof wps.Env.GetHomePath === "function") {
+        try { homePath = String(wps.Env.GetHomePath() || ""); } catch (_) {}
+      }
+      if (wps.Env && typeof wps.Env.GetTempPath === "function") {
+        try { tempPath = String(wps.Env.GetTempPath() || ""); } catch (_) {}
+      }
+      if (homePath) {
+        pushCandidate(homePath + "/.local/share/eqntide/bridge.token");
+        pushCandidate(homePath + "/Library/Application Support/com.eqntide.EqnTide/bridge.token");
+      }
+      var isWindows = (typeof navigator !== "undefined" && /win/i.test(navigator.platform || "")) ||
+        /^[A-Za-z]:[\\/]/.test(homePath) || /^[A-Za-z]:[\\/]/.test(tempPath);
+      if (isWindows) {
+        if (tempPath) {
+          var localApp = tempPath.replace(/[\\/]+Temp[\\/]?$/i, "");
+          if (localApp && localApp !== tempPath) {
+            pushCandidate(localApp.replace(/\//g, "\\") + "\\eqntide\\EqnTide\\data\\bridge.token");
           }
-        } catch (_) {}
+        }
+        if (homePath) {
+          var winHome = homePath.replace(/[\\/]+$/, "").replace(/\//g, "\\");
+          if (winHome) pushCandidate(winHome + "\\AppData\\Local\\eqntide\\EqnTide\\data\\bridge.token");
+        }
       }
       for (var i = 0; i < candidates.length; i++) {
         try {
           var raw = wps.FileSystem.ReadFile(candidates[i]);
           if (raw && String(raw).trim()) {
             g_bridgeToken = String(raw).trim();
+            try { if (typeof window !== "undefined") window.EQNTIDE_BRIDGE_TOKEN = g_bridgeToken; } catch (_) {}
             return g_bridgeToken;
           }
         } catch (_) {}
@@ -44,7 +61,7 @@ function getBridgeToken() {
   return "";
 }
 
-function refreshBridgeToken(callback, force) {
+function refreshBridgeToken(callback, force, rejectedToken) {
   if (force) {
     g_bridgeToken = null;
     try {
@@ -53,9 +70,14 @@ function refreshBridgeToken(callback, force) {
       if ((hasFileSystem || hasDomHead) && typeof window !== "undefined") window.EQNTIDE_BRIDGE_TOKEN = null;
     } catch (_) {}
   }
-  if (getBridgeToken()) {
+  var currentToken = getBridgeToken();
+  if (currentToken && (!force || !rejectedToken || currentToken !== rejectedToken)) {
     if (callback) callback();
     return;
+  }
+  if (force && rejectedToken && currentToken === rejectedToken) {
+    g_bridgeToken = null;
+    try { if (typeof window !== "undefined") window.EQNTIDE_BRIDGE_TOKEN = null; } catch (_) {}
   }
   try {
     if (typeof document !== "undefined" && document && document.head) {
@@ -111,7 +133,7 @@ function ajaxGet(url, callback, timeoutMs, authRetried) {
           return;
         }
         callback(status, responseText);
-      }, true);
+      }, true, token);
       return;
     }
     callback(status, responseText);
@@ -145,7 +167,7 @@ function ajaxPost(url, payload, callback, timeoutMs, authRetried) {
           return;
         }
         callback(status, responseText);
-      }, true);
+      }, true, token);
       return;
     }
     callback(status, responseText);

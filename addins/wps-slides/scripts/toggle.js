@@ -78,6 +78,12 @@ function ToggleLatex(captured) {
           summary.errors.push(snapshot.captureError);
           continue;
         }
+        if (isGroupedOrLinkedShape(shapes[i])) {
+          summary.found++;
+          summary.skipped++;
+          summary.errors.push("Grouped or linked targets cannot be replaced safely.");
+          continue;
+        }
         var shapeMeta = snapshot ? snapshot.meta : null;
         if (shapeMeta) {
           if (shapeMeta.mode === "omml") {
@@ -96,10 +102,6 @@ function ToggleLatex(captured) {
             mode: "delimited",
             offset: 0
           });
-        } else if (isGroupedOrLinkedShape(shapes[i])) {
-          summary.found++;
-          summary.skipped++;
-          summary.errors.push("Grouped or linked targets cannot be replaced safely.");
         }
       }
     }

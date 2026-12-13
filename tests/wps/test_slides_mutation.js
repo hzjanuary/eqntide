@@ -415,3 +415,37 @@ test('RB02/CB04: spanReplacer snapshots uniform runs in O(runs) instead of per-c
   assert.equal(controller.g_slideRecoveryRequired.source.runs, undefined);
   assert.equal(controller.g_slideRecoveryRequired.source.raw, longLatex);
 });
+
+test('S2_CO02: linked picture with Type 13 and LinkFormat.SourceFullName is declined before tag lookup', async () => {
+  const { c: controller, env, host, source } = pictureFixture();
+  source.Type = 13;
+  source.LinkFormat = { SourceFullName: 'C:\\fixtures\\ordinary_pic.png' };
+  host.selection = host.shapeSelection([source]);
+
+  assert.equal(controller.isGroupedOrLinkedShape(source), true);
+  controller.ToggleLatex();
+  await settle(env);
+  assert.deepEqual(host.main.list, [source]);
+  assert.equal(controller.g_lastToggleSummary.converted, 0);
+  assert.equal(controller.g_lastToggleSummary.skipped, 1);
+  assert.ok(env.alerts.some(msg => /Grouped or linked targets cannot be replaced safely/i.test(msg)));
+
+  env.alerts.length = 0;
+  controller.EditEquation();
+  await settle(env);
+  assert.deepEqual(host.main.list, [source]);
+  assert.ok(env.alerts.some(msg => /Grouped or linked targets cannot be replaced safely/i.test(msg)));
+});
+
+test('S2_CO02: single-line LaTeX span inside a multiline bulleted textbox is declined before deletion', () => {
+  const { c: controller, host } = setup();
+  const bulleted = host.addShape(host.main, 'textbox', 40, 40, 260, 80);
+  bulleted.text = 'Item 1 $u_1$\rItem 2 $u_2$';
+  const full = bulleted.TextFrame.TextRange;
+  full.Characters(8, 1).ParagraphFormat.Bullet.Type = 1;
+  assert.throws(
+    () => controller.spanReplacer(full, 7, '$u_1$'),
+    /Multiline bulleted text cannot be recovered safely/
+  );
+  assert.equal(bulleted.text, 'Item 1 $u_1$\rItem 2 $u_2$');
+});

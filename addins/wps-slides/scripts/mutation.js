@@ -33,6 +33,14 @@ function isGroupedOrLinkedShape(shape) {
     var type = Number(shape.Type);
     if (type === 6 || type === 10 || type === 11 || type === 28 || type === 29) return true;
   } catch (_) {}
+  try {
+    var link = shape.LinkFormat;
+    if (link) {
+      var sourceName = "";
+      try { sourceName = String(link.SourceFullName || "").trim(); } catch (_) {}
+      if (sourceName.length > 0) return true;
+    }
+  } catch (_) {}
   return false;
 }
 
