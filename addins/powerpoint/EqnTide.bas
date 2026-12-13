@@ -1890,6 +1890,14 @@ Private Sub CapturePptText(ByVal shape As Object, ByVal source As Object, ByRef 
         If spanLen > 0 Then CapturePptRunWithBisection shape, snapshot, cuts(idx), spanLen
     Next idx
 
+    If InStr(snapshot.SourceText, vbCr) > 0 Or InStr(snapshot.SourceText, vbLf) > 0 Then
+        Dim targetParaChar As Object
+        Set targetParaChar = snapshot.FullRange.Characters(snapshot.Start, 1)
+        If targetParaChar.ParagraphFormat.Bullet.Type <> 0 Or targetParaChar.ParagraphFormat.Bullet.Visible <> 0 Then
+            Err.Raise vbObjectError + 143, , "Multiline bulleted text cannot be recovered safely."
+        End If
+    End If
+
     If InStr(snapshot.RawText, vbCr) > 0 Or InStr(snapshot.RawText, vbLf) > 0 Then
         Dim character As Object, beginsParagraph As Boolean
         For idx = 1 To rawLen
@@ -1961,7 +1969,10 @@ Private Sub CollectPptRunCuts(ByVal shape As Object, ByRef snapshot As PptTextSn
     Next leftIdx
     uniqueCount = 0
     For leftIdx = 0 To cutCount - 1
-        If uniqueCount = 0 Or cuts(leftIdx) <> cuts(uniqueCount - 1) Then
+        If uniqueCount = 0 Then
+            cuts(uniqueCount) = cuts(leftIdx)
+            uniqueCount = uniqueCount + 1
+        ElseIf cuts(leftIdx) <> cuts(uniqueCount - 1) Then
             cuts(uniqueCount) = cuts(leftIdx)
             uniqueCount = uniqueCount + 1
         End If

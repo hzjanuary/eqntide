@@ -412,6 +412,13 @@ class PowerPointRibbonTests(unittest.TestCase):
         ack_sub = source.split('Private Sub AcknowledgeBridgeSession(', 1)[1].split('End Sub', 1)[0]
         self.assertIn('"/session/" & sessionId & "/ack"', ack_sub)
 
+        collect_cuts = source.split('Private Sub CollectPptRunCuts(', 1)[1].split('End Sub', 1)[0]
+        self.assertNotIn('uniqueCount = 0 Or cuts(', collect_cuts)
+        self.assertIn('If uniqueCount = 0 Then', collect_cuts)
+        self.assertIn('ElseIf cuts(leftIdx) <> cuts(uniqueCount - 1) Then', collect_cuts)
+        self.assertIn('InStr(snapshot.SourceText, vbCr) > 0 Or InStr(snapshot.SourceText, vbLf) > 0', capture_text)
+        self.assertIn('Multiline bulleted text cannot be recovered safely.', capture_text)
+
 
 if __name__ == "__main__":
     unittest.main()
