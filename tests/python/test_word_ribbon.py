@@ -211,7 +211,7 @@ class WordRibbon(unittest.TestCase):
     def test_word_recovery_stays_within_the_snapshot_story(self):
         source = self.modules['EqnTideMacros']
         for name, mutation in [('InsertFlatOpcInline', 'target.InsertXML flatOpc'),
-                               ('ReplaceWordRangeWithLatex', 'target.Delete')]:
+                               ('ReplaceWordRangeWithLatex', 'nativeMath.Remove')]:
             body = source.split(f'Private Sub {name}(', 1)[1].split('End Sub', 1)[0]
             self.assertLess(body.index('CaptureWordMutation target, snapshot'), body.index(mutation))
             self.assertIn('FailWordMutation snapshot, Err.Number, Err.Description', body)
@@ -316,6 +316,16 @@ class WordRibbon(unittest.TestCase):
         self.assertIn('AcknowledgeBridgeSession sessionId', edit_macro)
         ack_sub = source.split('Private Sub AcknowledgeBridgeSession(', 1)[1].split('End Sub', 1)[0]
         self.assertIn('"/session/" & sessionId & "/ack"', ack_sub)
+
+        story_fn = source.split('Private Function WordStorySupportsFlatOpcInsert(', 1)[1].split('End Function', 1)[0]
+        self.assertIn('storyKind = 1 Or (storyKind >= 6 And storyKind <= 11)', story_fn)
+        insert_sub = source.split('Private Sub InsertFlatOpcInline(', 1)[1].split('End Sub', 1)[0]
+        self.assertIn('If Not WordStorySupportsFlatOpcInsert(target) Then', insert_sub)
+        self.assertIn('If nativeMath Is Nothing Then TrimTrailingRangeBreaks target', insert_sub)
+        self.assertIn('If tail.OMaths.Count > 0 Then Exit For', insert_sub)
+        self.assertLess(insert_sub.index('nativeMath.Remove'), insert_sub.index('remMathRng.Delete'))
+        restore_fn = source.split('Private Function RestoreWordMutation(', 1)[1].split('End Function', 1)[0]
+        self.assertIn('probe.Text = snapshot.SourceText', restore_fn)
 
 
 if __name__ == '__main__':

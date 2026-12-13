@@ -1009,12 +1009,19 @@ Private Sub ReplaceWordRangeWithLatex(ByVal target As Object, ByVal latexText As
     On Error GoTo Failed
     snapshot.Phase = "mutating"
     If Not nativeMath Is Nothing Then
-        target.Delete
+        Dim expectedAfterRemove As Long, leftoverLen As Long, cleanMathRng As Object
+        expectedAfterRemove = snapshot.StoryLength - (snapshot.Finish - snapshot.Start)
         On Error Resume Next
         nativeMath.Remove
         Err.Clear
         On Error GoTo Failed
-        If snapshot.Anchor.StoryLength <> snapshot.StoryLength - (snapshot.Finish - snapshot.Start) Then
+        leftoverLen = snapshot.Anchor.StoryLength - expectedAfterRemove
+        If leftoverLen > 0 Then
+            Set cleanMathRng = snapshot.Anchor.Duplicate
+            cleanMathRng.SetRange snapshot.Start, snapshot.Start + leftoverLen
+            cleanMathRng.Delete
+        End If
+        If snapshot.Anchor.StoryLength <> expectedAfterRemove Then
             Err.Raise vbObjectError + 131, , "Word did not remove the complete equation source."
         End If
         target.SetRange snapshot.Start, snapshot.Start
@@ -1332,7 +1339,6 @@ Private Sub EditInNativeDesktop(ByVal editExisting As Boolean)
             GoTo EditorActionCleanup
         ElseIf omEditCount = 1 Then
             Set target = editNativeMath.Range.Duplicate
-            TrimTrailingRangeBreaks target
             inputData = CompactFlatOpc(target.WordOpenXML)
             inputFormat = "flat_opc"
         Else
@@ -1913,9 +1919,24 @@ Private Sub RestoreContinuationFont(ByVal values As Variant)
     On Error GoTo 0
 End Sub
 
+Private Function WordStorySupportsFlatOpcInsert(ByVal target As Object) As Boolean
+    On Error GoTo Unsupported
+    Dim storyKind As Long
+    storyKind = CLng(target.StoryType)
+    ' Word rejects Flat OPC InsertXML in footnotes (2), endnotes (3), comments (4),
+    ' text frames (5), and separator stories (12-17). Main text (1) and headers/footers (6-11) are supported.
+    WordStorySupportsFlatOpcInsert = (storyKind = 1 Or (storyKind >= 6 And storyKind <= 11))
+    Exit Function
+Unsupported:
+    WordStorySupportsFlatOpcInsert = False
+End Function
+
 Private Sub InsertFlatOpcInline(ByVal target As Object, ByVal flatOpc As String, ByVal moveCursorAfter As Boolean, Optional ByVal continuation As Variant, Optional ByVal nativeMath As Object = Nothing)
+    If Not WordStorySupportsFlatOpcInsert(target) Then
+        Err.Raise vbObjectError + 134, , "Word does not support inserting equation XML in footnotes, endnotes, comments, or text boxes."
+    End If
     If IsMissing(continuation) Then continuation = CaptureContinuationFont(target, False)
-    TrimTrailingRangeBreaks target
+    If nativeMath Is Nothing Then TrimTrailingRangeBreaks target
     ValidateWordPackage flatOpc
     Dim snapshot As WordMutationSnapshot
     CaptureWordMutation target, snapshot
@@ -1942,12 +1963,32 @@ Private Sub InsertFlatOpcInline(ByVal target As Object, ByVal flatOpc As String,
 
     snapshot.Phase = "mutating"
     If Not nativeMath Is Nothing Then
-        target.Delete
+        Dim expectedMathEnd As Long, remMathLen As Long, remMathRng As Object, insertRng As Object
+        Dim mathStoryType As Long
+        mathStoryType = 0
+        On Error Resume Next
+        mathStoryType = snapshot.Anchor.StoryType
+        Err.Clear
+        On Error GoTo Failed
+        expectedMathEnd = originalEnd - replaced
         On Error Resume Next
         nativeMath.Remove
         Err.Clear
         On Error GoTo Failed
-        target.SetRange insertPos, insertPos
+        If mathStoryType = 1 Then
+            Set insertRng = snapshot.Anchor.Document.Range(insertPos, insertPos)
+        Else
+            Set insertRng = snapshot.Anchor.Duplicate
+            insertRng.SetRange insertPos, insertPos
+        End If
+        remMathLen = insertRng.StoryLength - expectedMathEnd
+        If remMathLen > 0 Then
+            Set remMathRng = insertRng.Duplicate
+            remMathRng.SetRange insertPos, insertPos + remMathLen
+            remMathRng.Delete
+        End If
+        insertRng.SetRange insertPos, insertPos
+        Set target = insertRng
     End If
     target.InsertXML flatOpc
 
@@ -1981,6 +2022,7 @@ Private Sub InsertFlatOpcInline(ByVal target As Object, ByVal flatOpc As String,
             For breaks = 1 To 2
                 If insertedEnd <= insertPos Then Exit For
                 tail.SetRange insertedEnd - 1, insertedEnd
+                If tail.OMaths.Count > 0 Then Exit For
                 ch = tail.Text
                 If ch <> vbCr And ch <> vbLf Then Exit For
                 tail.Delete
@@ -2142,10 +2184,26 @@ Private Function RestoreWordMutation(ByRef snapshot As WordMutationSnapshot) As 
     probe.SetRange snapshot.Start, changedEnd
     snapshot.Phase = "recovering"
     On Error Resume Next
+    Dim xmlRestoreErr As Long
+    xmlRestoreErr = 0
     If snapshot.Finish = snapshot.Start Then
         If changedEnd > snapshot.Start Then probe.Delete
     Else
         probe.InsertXML snapshot.SourceXml
+        xmlRestoreErr = Err.Number
+        If xmlRestoreErr <> 0 And Len(snapshot.SourceText) > 0 Then
+            Err.Clear
+            probe.SetRange snapshot.Start, changedEnd
+            probe.Text = snapshot.SourceText
+            If Err.Number = 0 Then
+                probe.SetRange snapshot.Start, snapshot.Finish
+                If probe.Text = snapshot.SourceText Then
+                    On Error GoTo Unavailable
+                    RestoreWordMutation = True
+                    Exit Function
+                End If
+            End If
+        End If
     End If
     Err.Clear
     On Error GoTo Unavailable
