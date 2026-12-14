@@ -5,7 +5,9 @@ use super::UpdateInstallOutcome;
 use flate2::read::GzDecoder;
 #[cfg(target_os = "linux")]
 use std::io::Read;
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
+#[cfg(any(target_os = "linux", test))]
+use std::path::{Component, PathBuf};
 #[cfg(target_os = "linux")]
 use std::process::Command;
 
@@ -31,6 +33,7 @@ pub(super) fn run_linux_portable_install(
 }
 
 /// Validates an archive entry path, ensuring it stays within a single top-level directory.
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn validate_archive_entry_path(
     raw_path: &str,
     expected_root: &mut Option<String>,
@@ -60,6 +63,7 @@ pub(super) fn validate_archive_entry_path(
 }
 
 /// Validates that a symlink target relative to `entry_rel_path`'s parent stays inside the root.
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn validate_symlink_target(
     entry_rel_path: &Path,
     link_target: &str,
@@ -681,6 +685,7 @@ fn skip_tar_padding(reader: &mut impl Read, size: u64) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn validate_relative_path_no_escape(raw_path: &str) -> Result<PathBuf, String> {
     if raw_path.is_empty() || raw_path.contains('\0') || raw_path.starts_with(['/', '\\']) {
         return Err(format!("Rejected unsafe archive path: '{raw_path}'."));
