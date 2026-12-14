@@ -1,18 +1,21 @@
 use super::*;
+use crate::shortcuts;
 use directories::ProjectDirs;
 use image::{ImageFormat, Rgba, RgbaImage};
 
 #[test]
-fn default_path_points_to_settings_json_in_eqntide_config_dir() {
+fn default_path_points_to_versioned_settings_in_eqntide_config_dir() {
     let path = Settings::default_path().expect("platform config directory");
+    let expected_name =
+        eqntide::config::settings_filename_for_version(eqntide::version::release_version());
     assert_eq!(
         path.file_name().and_then(|name| name.to_str()),
-        Some("settings.json")
+        Some(expected_name.as_str())
     );
     let expected = ProjectDirs::from("com", "eqntide", "EqnTide")
         .unwrap()
         .config_dir()
-        .join("settings.json");
+        .join(expected_name);
     assert_eq!(path, expected);
 }
 
@@ -492,5 +495,445 @@ fn batch_size_sanitizes_and_roundtrips_independently() {
         let path = directory.path().join("settings.json");
         settings.save_to_path(&path).unwrap();
         assert_eq!(Settings::load_from_path(&path).batch_font_pt, expected);
+    }
+}
+
+#[test]
+fn per_field_fault_isolation_preserves_valid_fields_across_wrong_types_and_bad_choices() {
+    let dir = tempfile::tempdir().unwrap();
+    let custom_reports = dir.path().join("reports");
+    let raw_json = serde_json::json!({
+        "theme": "removed-theme",
+        "batch_target": "invalid",
+        "startup_focus": 42,
+        "background_mode": "tile",
+        "background_image": 999,
+        "background_accent": [300, 0, 0],
+        "background_opacity": "opaque",
+        "canvas_opacity": 1e308_f64,
+        "background_accent_enabled": "yes",
+        "sidebar_collapsed": 1,
+        "batch_overwrite": "true",
+        "target": 123,
+        "category": ["Scripts"],
+        "latex_font_pt": "huge",
+        "batch_font_pt": "auto",
+        "zoom": 2.75,
+        "font_pt": 16.0,
+        "caret_underline": true,
+        "error_report_dir": custom_reports.to_string_lossy(),
+        "palette_shortcuts": {
+            "\\frac{#?}{#?}": null,
+            "\\sqrt{#?}": "Ctrl+F",
+            "\\alpha": 123,
+            "\\beta": ["Ctrl+B"],
+            "\\gamma": {"nested": true}
+        },
+        "removed_future_key": {"nested": [1, 2, 3]}
+    });
+
+    let loaded: Settings = serde_json::from_value(raw_json).unwrap();
+    // Invalid/wrong-type fields fall back independently to their defaults.
+    assert_eq!(loaded.theme, ThemeMode::System);
+    assert_eq!(loaded.batch_target, 0);
+    assert_eq!(loaded.startup_focus, StartupFocus::Canvas);
+    assert_eq!(loaded.background_mode, BackgroundMode::Solid);
+    assert_eq!(loaded.background_image, None);
+    assert_eq!(loaded.background_accent, None);
+    assert_eq!(loaded.background_opacity, DEFAULT_BACKGROUND_OPACITY);
+    assert_eq!(loaded.canvas_opacity, DEFAULT_CANVAS_OPACITY);
+    assert!(loaded.background_accent_enabled);
+    assert!(!loaded.sidebar_collapsed);
+    assert!(!loaded.batch_overwrite);
+    assert_eq!(loaded.target, DEFAULT_TARGET);
+    assert_eq!(loaded.category, palette::DEFAULT_GROUP);
+    assert_eq!(loaded.latex_font_pt, DEFAULT_LATEX_FONT_PT);
+    assert_eq!(loaded.batch_font_pt, None);
+
+    // Valid fields in the same object survive untouched.
+    assert_eq!(loaded.zoom, 2.75);
+    assert_eq!(loaded.font_pt, 16.0);
+    assert!(loaded.caret_underline);
+    assert_eq!(
+        loaded.error_report_dir.as_deref(),
+        Some(custom_reports.to_string_lossy().as_ref())
+    );
+    // Valid entries inside palette_shortcuts survive while wrong-type entries are dropped.
+    let map = shortcuts::ShortcutMap::from_overrides(&loaded.palette_shortcuts);
+    assert_eq!(map.binding_for(r"\frac{#?}{#?}"), None);
+    assert_eq!(
+        map.binding_for(r"\sqrt{#?}"),
+        shortcuts::ShortcutChord::parse("Ctrl+F")
+    );
+    assert_eq!(map.binding_for(r"\alpha"), None);
+
+    // Non-object palette_shortcuts and wrong-type error_report_dir reset only those fields.
+    let bad_containers = serde_json::json!({
+        "zoom": 3.5,
+        "palette_shortcuts": ["Ctrl+F"],
+        "error_report_dir": 12345,
+        "caret_underline": "not-a-bool"
+    });
+    let loaded_containers: Settings = serde_json::from_value(bad_containers).unwrap();
+    assert_eq!(loaded_containers.zoom, 3.5);
+    assert!(loaded_containers.palette_shortcuts.is_empty());
+    assert_eq!(loaded_containers.error_report_dir, None);
+    assert!(!loaded_containers.caret_underline);
+}
+
+#[test]
+fn first_launch_upgrades_legacy_settings_and_preserves_existing_1_9_0() {
+    let dir = tempfile::tempdir().unwrap();
+    let legacy_path = dir.path().join("settings.json");
+    let custom_reports = dir.path().join("reports");
+    let legacy_body = serde_json::json!({
+        "zoom": 3.0,
+        "theme": "dark",
+        "category": "Recent",
+        "recent_palette": ["\\alpha"],
+        "canvas_light": "legacy-light",
+        "canvas_dark": "legacy-dark",
+        "background_image": "app-background-legacy.png",
+        "error_report_dir": custom_reports.to_string_lossy()
+    })
+    .to_string();
+    std::fs::write(&legacy_path, &legacy_body).unwrap();
+
+    let (migrated, target_path) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(target_path, dir.path().join("settings.1.10.0.json"));
+    assert!(
+        !legacy_path.exists(),
+        "legacy settings.json must be renamed"
+    );
+    let renamed_legacy = dir.path().join("settings.1.9.0.json");
+    assert!(renamed_legacy.is_file());
+    assert_eq!(
+        std::fs::read_to_string(&renamed_legacy).unwrap(),
+        legacy_body
+    );
+    assert_eq!(migrated.zoom, 3.0);
+    assert_eq!(migrated.theme, ThemeMode::Dark);
+    assert_eq!(migrated.category, palette::DEFAULT_GROUP);
+    assert_eq!(migrated.background_mode, BackgroundMode::Image);
+    assert_eq!(
+        migrated.background_image.as_deref(),
+        Some("app-background-legacy.png")
+    );
+    assert_eq!(
+        migrated.error_report_dir.as_deref(),
+        Some(custom_reports.to_string_lossy().as_ref())
+    );
+
+    let saved_json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&target_path).unwrap()).unwrap();
+    assert!(saved_json.get("recent_palette").is_none());
+    assert!(saved_json.get("canvas_light").is_none());
+    assert!(saved_json.get("canvas_dark").is_none());
+
+    // When settings.1.9.0.json already exists, legacy settings.json must NOT overwrite it.
+    let dir2 = tempfile::tempdir().unwrap();
+    let existing_190 = dir2.path().join("settings.1.9.0.json");
+    let existing_190_body = r#"{"zoom": 3.5, "theme": "light"}"#;
+    std::fs::write(&existing_190, existing_190_body).unwrap();
+    std::fs::write(
+        dir2.path().join("settings.json"),
+        r#"{"zoom": 1.75, "theme": "dark"}"#,
+    )
+    .unwrap();
+
+    let (migrated2, _path2) = Settings::load_or_migrate_in_dir(dir2.path(), "1.10.0");
+    assert_eq!(
+        std::fs::read_to_string(&existing_190).unwrap(),
+        existing_190_body
+    );
+    assert_eq!(migrated2.zoom, 3.5);
+    assert_eq!(migrated2.theme, ThemeMode::Light);
+}
+
+#[test]
+fn first_launch_uses_semver_ordering_across_prerelease_stable_and_multidigit_minors() {
+    // 1. Pre-release -> stable picks 1.10.0-beta.10 over 1.10.0-beta.2 and 1.9.0.
+    let dir = tempfile::tempdir().unwrap();
+    let v190 = dir.path().join("settings.1.9.0.json");
+    let vbeta2 = dir.path().join("settings.1.10.0-beta.2.json");
+    let vbeta10 = dir.path().join("settings.1.10.0-beta.10.json");
+    let body_190 = r#"{"zoom": 1.6, "theme": "light"}"#;
+    let body_beta2 = r#"{"zoom": 2.2, "theme": "dark"}"#;
+    let body_beta10 = r#"{"zoom": 3.25, "theme": "dark", "beta_only_removed": true}"#;
+    std::fs::write(&v190, body_190).unwrap();
+    std::fs::write(&vbeta2, body_beta2).unwrap();
+    std::fs::write(&vbeta10, body_beta10).unwrap();
+
+    let (migrated, target) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(target, dir.path().join("settings.1.10.0.json"));
+    assert_eq!(migrated.zoom, 3.25);
+    assert_eq!(migrated.theme, ThemeMode::Dark);
+    let written: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&target).unwrap()).unwrap();
+    assert!(written.get("beta_only_removed").is_none());
+    // Prior files stay untouched.
+    assert_eq!(std::fs::read_to_string(&v190).unwrap(), body_190);
+    assert_eq!(std::fs::read_to_string(&vbeta2).unwrap(), body_beta2);
+    assert_eq!(std::fs::read_to_string(&vbeta10).unwrap(), body_beta10);
+
+    // 2. Multi-digit minor: 1.10.0 beats 1.9.0 when migrating to 1.11.0.
+    let dir_minor = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir_minor.path().join("settings.1.9.0.json"),
+        r#"{"zoom": 1.75, "font_pt": 10.0}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir_minor.path().join("settings.1.10.0.json"),
+        r#"{"zoom": 3.75, "font_pt": 18.0}"#,
+    )
+    .unwrap();
+
+    let (migrated_minor, target_minor) =
+        Settings::load_or_migrate_in_dir(dir_minor.path(), "1.11.0");
+    assert_eq!(target_minor, dir_minor.path().join("settings.1.11.0.json"));
+    assert_eq!(migrated_minor.zoom, 3.75);
+    assert_eq!(migrated_minor.font_pt, 18.0);
+}
+
+#[test]
+fn first_launch_skips_corrupt_newest_sources_handles_fresh_install_and_supports_rollback() {
+    // 1. Corrupt newest files fall back to the next newest valid file.
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("settings.1.9.0.json"),
+        r#"{"zoom": 2.8, "caret_underline": true}"#,
+    )
+    .unwrap();
+    std::fs::write(dir.path().join("settings.1.10.0-beta.1.json"), "[1, 2, 3]").unwrap();
+    std::fs::write(
+        dir.path().join("settings.1.10.0-beta.2.json"),
+        "{ broken json",
+    )
+    .unwrap();
+
+    let (migrated, target) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(target, dir.path().join("settings.1.10.0.json"));
+    assert_eq!(migrated.zoom, 2.8);
+    assert!(migrated.caret_underline);
+
+    // 2. Fresh install (missing config dir) creates settings.<V>.json with defaults.
+    let fresh_root = tempfile::tempdir().unwrap();
+    let fresh_cfg = fresh_root.path().join("nested").join("config");
+    let (fresh, fresh_path) = Settings::load_or_migrate_in_dir(&fresh_cfg, "1.10.0");
+    assert_eq!(fresh, Settings::default());
+    assert_eq!(fresh_path, fresh_cfg.join("settings.1.10.0.json"));
+    assert!(fresh_path.is_file());
+    assert_eq!(Settings::load_from_path(&fresh_path), Settings::default());
+
+    // 3. Rollback to 1.10.0 reuses settings.1.10.0.json and leaves settings.1.11.0.json untouched.
+    let rollback_dir = tempfile::tempdir().unwrap();
+    let settings_110 = Settings {
+        zoom: 2.5,
+        theme: ThemeMode::Light,
+        ..Settings::default()
+    };
+    let settings_111 = Settings {
+        zoom: 3.5,
+        theme: ThemeMode::Dark,
+        ..Settings::default()
+    };
+    let path_110 = rollback_dir.path().join("settings.1.10.0.json");
+    let path_111 = rollback_dir.path().join("settings.1.11.0.json");
+    settings_110.save_to_path(&path_110).unwrap();
+    settings_111.save_to_path(&path_111).unwrap();
+    let bytes_111_before = std::fs::read(&path_111).unwrap();
+
+    let (rolled_back, rolled_path) =
+        Settings::load_or_migrate_in_dir(rollback_dir.path(), "1.10.0");
+    assert_eq!(rolled_path, path_110);
+    assert_eq!(rolled_back, settings_110);
+    assert_eq!(std::fs::read(&path_111).unwrap(), bytes_111_before);
+}
+
+#[test]
+fn same_version_drift_reconciles_once_and_matching_file_performs_zero_disk_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.1.10.0.json");
+
+    // 1. Existing file with missing keys, removed key, and invalid value reconciles once on load.
+    std::fs::write(
+        &path,
+        r#"{
+            "zoom": 99.0,
+            "theme": "removed-theme",
+            "font_pt": 15.0,
+            "caret_underline": true,
+            "removed_key": "drop-me"
+        }"#,
+    )
+    .unwrap();
+    let (reconciled, loaded_path) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(loaded_path, path);
+    assert_eq!(reconciled.zoom, *ZOOM_RANGE.end());
+    assert_eq!(reconciled.theme, ThemeMode::System);
+    assert_eq!(reconciled.font_pt, 15.0);
+    assert!(reconciled.caret_underline);
+    let reconciled_json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert!(reconciled_json.get("removed_key").is_none());
+    assert_eq!(reconciled_json["zoom"], 4.0);
+    assert_eq!(reconciled_json["latex_font_pt"], 13.0);
+
+    // 2. Subsequent load on the matching canonical file performs ZERO disk writes (inode & mtime preserved).
+    let file_before = std::fs::File::open(&path).unwrap();
+    let bytes_before = std::fs::read(&path).unwrap();
+    let (reloaded, _) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(reloaded, reconciled);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes_before);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().ino(),
+            file_before.metadata().unwrap().ino()
+        );
+    }
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().modified().unwrap(),
+        file_before.metadata().unwrap().modified().unwrap()
+    );
+
+    // 3. Corrupt same-version file resets cleanly to defaults and rewrites atomically.
+    std::fs::write(&path, "{ corrupt json").unwrap();
+    let (recovered, _) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(recovered, Settings::default());
+    assert_eq!(Settings::load_from_path(&path), Settings::default());
+}
+
+#[test]
+fn schema_covers_every_serialized_settings_field() {
+    let dir = tempfile::tempdir().unwrap();
+    let populated = Settings {
+        background_mode: BackgroundMode::Image,
+        background_image: Some("app-background-schema.png".into()),
+        background_accent: Some([32, 128, 224]),
+        batch_font_pt: Some(14.5),
+        palette_shortcuts: BTreeMap::from([(r"\frac{#?}{#?}".into(), Some("Ctrl+Shift+F".into()))]),
+        error_report_dir: Some(dir.path().join("reports").to_string_lossy().into_owned()),
+        ..Settings::default()
+    };
+
+    let serialized = serde_json::to_value(&populated).unwrap();
+    let serialized_keys: std::collections::BTreeSet<&str> = serialized
+        .as_object()
+        .expect("Settings must serialize as a JSON object")
+        .keys()
+        .map(String::as_str)
+        .collect();
+
+    let schema_keys = schema::schema_keys();
+    let schema_key_set: std::collections::BTreeSet<&str> = schema_keys.iter().copied().collect();
+    assert_eq!(
+        schema_key_set.len(),
+        schema_keys.len(),
+        "SETTINGS_SCHEMA must not contain duplicate keys"
+    );
+    assert_eq!(serialized_keys, schema_key_set);
+}
+
+#[test]
+fn first_launch_ranks_unrenamed_legacy_settings_at_1_9_0_ahead_of_1_8_0() {
+    // 1. Corrupt settings.1.9.0.json + valid legacy settings.json + valid settings.1.8.0.json
+    // keeps legacy settings.json unrenamed and picks it (virtual 1.9.0) ahead of 1.8.0.
+    let dir = tempfile::tempdir().unwrap();
+    let corrupt_190 = dir.path().join("settings.1.9.0.json");
+    let legacy_path = dir.path().join("settings.json");
+    let valid_180 = dir.path().join("settings.1.8.0.json");
+    let corrupt_190_body = "{ broken 1.9.0";
+    let legacy_body = r#"{"zoom": 3.25, "theme": "dark"}"#;
+    let valid_180_body = r#"{"zoom": 1.75, "theme": "light"}"#;
+    std::fs::write(&corrupt_190, corrupt_190_body).unwrap();
+    std::fs::write(&legacy_path, legacy_body).unwrap();
+    std::fs::write(&valid_180, valid_180_body).unwrap();
+
+    let (migrated, target_path) = Settings::load_or_migrate_in_dir(dir.path(), "1.10.0");
+    assert_eq!(target_path, dir.path().join("settings.1.10.0.json"));
+    assert_eq!(migrated.zoom, 3.25);
+    assert_eq!(migrated.theme, ThemeMode::Dark);
+    assert_eq!(
+        std::fs::read_to_string(&corrupt_190).unwrap(),
+        corrupt_190_body
+    );
+    assert_eq!(std::fs::read_to_string(&legacy_path).unwrap(), legacy_body);
+    assert_eq!(std::fs::read_to_string(&valid_180).unwrap(), valid_180_body);
+
+    // 2. When both settings.1.9.0.json and legacy settings.json are corrupt, fall through to 1.8.0.
+    let dir_fallback = tempfile::tempdir().unwrap();
+    std::fs::write(dir_fallback.path().join("settings.1.9.0.json"), "{ broken").unwrap();
+    std::fs::write(dir_fallback.path().join("settings.json"), "[not-an-object]").unwrap();
+    std::fs::write(
+        dir_fallback.path().join("settings.1.8.0.json"),
+        valid_180_body,
+    )
+    .unwrap();
+
+    let (migrated_fallback, _) = Settings::load_or_migrate_in_dir(dir_fallback.path(), "1.10.0");
+    assert_eq!(migrated_fallback.zoom, 1.75);
+    assert_eq!(migrated_fallback.theme, ThemeMode::Light);
+}
+
+#[test]
+fn unreadable_existing_settings_file_returns_defaults_without_overwriting() {
+    // 1. Cross-platform I/O read failure (directory occupying settings.<V>.json) leaves it intact.
+    let dir_case = tempfile::tempdir().unwrap();
+    let dir_target = dir_case.path().join("settings.1.10.0.json");
+    std::fs::create_dir(&dir_target).unwrap();
+    let sentinel = dir_target.join("keep.txt");
+    std::fs::write(&sentinel, "do-not-clobber").unwrap();
+
+    let (loaded_dir, returned_dir_path) =
+        Settings::load_or_migrate_in_dir(dir_case.path(), "1.10.0");
+    assert_eq!(returned_dir_path, dir_target);
+    assert_eq!(loaded_dir, Settings::default());
+    assert!(dir_target.is_dir());
+    assert_eq!(
+        std::fs::read_to_string(&sentinel).unwrap(),
+        "do-not-clobber"
+    );
+
+    // 2. On Unix (non-root), chmod 000 existing settings.<V>.json is not overwritten on read error.
+    #[cfg(unix)]
+    if eqntide::config::effective_uid() != 0 {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+        struct RestoreModeOnDrop {
+            path: PathBuf,
+            mode: u32,
+        }
+
+        impl Drop for RestoreModeOnDrop {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(
+                    &self.path,
+                    std::fs::Permissions::from_mode(self.mode),
+                );
+            }
+        }
+
+        let dir_file = tempfile::tempdir().unwrap();
+        let target = dir_file.path().join("settings.1.10.0.json");
+        let original_body = r#"{"zoom": 3.5, "theme": "dark"}"#;
+        std::fs::write(&target, original_body).unwrap();
+        let inode_before = std::fs::metadata(&target).unwrap().ino();
+
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let restore_guard = RestoreModeOnDrop {
+            path: target.clone(),
+            mode: 0o600,
+        };
+
+        let (loaded, returned_path) = Settings::load_or_migrate_in_dir(dir_file.path(), "1.10.0");
+        assert_eq!(returned_path, target);
+        assert_eq!(loaded, Settings::default());
+
+        drop(restore_guard);
+        assert_eq!(std::fs::metadata(&target).unwrap().ino(), inode_before);
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), original_body);
     }
 }

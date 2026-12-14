@@ -30,6 +30,12 @@ def same_geometry(before, after):
     return all(abs(before[name] - after[name]) < .1 for name in ('x', 'y', 'width', 'height'))
 
 
+def resolve_settings_filename(binary):
+    output = subprocess.check_output([str(binary), '--version'], text=True).strip()
+    version = output.split()[-1]
+    return f'settings.{version}.json'
+
+
 class Session:
     """Own an isolated editor and its fixture state, preserving the display session."""
 
@@ -38,11 +44,12 @@ class Session:
         self.root = Path(self.temporary.name)
         self.output = output
         self.binary = binary
-        self.settings = self.root / 'config/eqntide/settings.json'
+        settings_filename = resolve_settings_filename(binary)
+        self.settings = self.root / 'config/eqntide' / settings_filename
         self.settings.parent.mkdir(parents=True)
         self.settings.write_text(json.dumps(dict(sidebar_collapsed=True, zoom=2.4,
                                                 theme='dark', category='Fractions', font_pt=13)))
-        self.original_path = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config'))) / 'eqntide/settings.json'
+        self.original_path = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config'))) / 'eqntide' / settings_filename
         self.original = fingerprint(self.original_path)
         environment = os.environ.copy()
         environment.update(XDG_CONFIG_HOME=str(self.root / 'config'),

@@ -1,14 +1,15 @@
 //! Persisted desktop application settings, atomic JSON save, and managed background images.
 //!
-//! [`Settings`] are stored in the platform config directory (`settings.json`) and sanitized on load
-//! so out-of-range numeric preferences or invalid palette entries fall back
-//! safely to defaults. User-selected background images are downscaled and re-encoded as managed
-//! PNG files beside `settings.json` via temporary files so crashes never corrupt stored assets.
+//! [`Settings`] are stored per version (`settings.<version>.json`) in the platform config
+//! directory and validated per field so out-of-range numeric preferences or invalid entries
+//! fall back safely without resetting unrelated fields. User-selected background images are
+//! downscaled and re-encoded as managed PNG files in the config directory via temporary files.
 
 mod background;
+mod schema;
 pub(crate) use background::*;
 
-use crate::{batch, palette, shortcuts, theme};
+use crate::{palette, theme};
 use eframe::egui;
 use image::{
     codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder},
@@ -60,7 +61,7 @@ pub struct PreparedBackground {
 
 /// Newly imported managed background PNG, decoded RGBA dimensions, and extracted accent seed.
 pub(crate) struct ImportedBackground {
-    /// Managed PNG filename stored beside `settings.json`.
+    /// Managed PNG filename stored beside the active settings file.
     pub(crate) filename: String,
     /// Decoded unmultiplied RGBA pixel buffer.
     pub(crate) rgba: Vec<u8>,
@@ -125,22 +126,12 @@ impl ThemeMode {
 }
 
 /// Which editor pane receives initial keyboard focus when the desktop app starts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum StartupFocus {
     #[default]
     Canvas,
     Latex,
-}
-
-impl<'de> Deserialize<'de> for StartupFocus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let raw = Option::<String>::deserialize(deserializer)?;
-        Ok(match raw.as_deref() {
-            Some("latex") => Self::Latex,
-            _ => Self::Canvas,
-        })
-    }
 }
 
 /// Persisted user preferences and workspace defaults for the desktop application.
@@ -209,108 +200,16 @@ impl Default for Settings {
 
 impl<'de> Deserialize<'de> for Settings {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(default)]
-        struct RawSettings {
-            zoom: f32,
-            theme: ThemeMode,
-            #[serde(deserialize_with = "deserialize_optional_background_mode")]
-            background_mode: Option<BackgroundMode>,
-            background_image: Option<String>,
-            background_opacity: f32,
-            canvas_opacity: f32,
-            background_accent_enabled: bool,
-            background_accent: Option<[u8; 3]>,
-            startup_focus: StartupFocus,
-            caret_underline: bool,
-            font_pt: f32,
-            batch_font_pt: Option<f32>,
-            latex_font_pt: f32,
-            target: String,
-            category: String,
-            sidebar_collapsed: bool,
-            #[serde(deserialize_with = "deserialize_palette_shortcuts")]
-            palette_shortcuts: BTreeMap<String, Option<String>>,
-            batch_target: usize,
-            batch_overwrite: bool,
-            error_report_dir: Option<String>,
+        match serde_json::Value::deserialize(deserializer)? {
+            serde_json::Value::Object(map) => Ok(Self::merge_from_object(&map)),
+            _ => Err(serde::de::Error::custom("expected settings JSON object")),
         }
-
-        impl Default for RawSettings {
-            fn default() -> Self {
-                let defaults = Settings::default();
-                Self {
-                    zoom: defaults.zoom,
-                    theme: defaults.theme,
-                    background_mode: None,
-                    background_image: defaults.background_image,
-                    background_opacity: defaults.background_opacity,
-                    canvas_opacity: defaults.canvas_opacity,
-                    background_accent_enabled: defaults.background_accent_enabled,
-                    background_accent: defaults.background_accent,
-                    startup_focus: defaults.startup_focus,
-                    caret_underline: defaults.caret_underline,
-                    font_pt: defaults.font_pt,
-                    batch_font_pt: defaults.batch_font_pt,
-                    latex_font_pt: defaults.latex_font_pt,
-                    target: defaults.target,
-                    category: defaults.category,
-                    sidebar_collapsed: defaults.sidebar_collapsed,
-                    palette_shortcuts: defaults.palette_shortcuts,
-                    batch_target: defaults.batch_target,
-                    batch_overwrite: defaults.batch_overwrite,
-                    error_report_dir: defaults.error_report_dir,
-                }
-            }
-        }
-
-        let raw = RawSettings::deserialize(deserializer)?;
-        let sanitized_bg = raw
-            .background_image
-            .as_deref()
-            .and_then(sanitize_background_filename);
-        let sanitized_error_report_dir = raw
-            .error_report_dir
-            .as_deref()
-            .and_then(sanitize_error_report_dir);
-        let background_mode = match raw.background_mode {
-            Some(mode) => mode,
-            None => {
-                if sanitized_bg.is_some() {
-                    BackgroundMode::Image
-                } else {
-                    BackgroundMode::Solid
-                }
-            }
-        };
-
-        Ok(Self {
-            zoom: raw.zoom,
-            theme: raw.theme,
-            background_mode,
-            background_image: sanitized_bg,
-            background_opacity: raw.background_opacity,
-            canvas_opacity: raw.canvas_opacity,
-            background_accent_enabled: raw.background_accent_enabled,
-            background_accent: raw.background_accent,
-            startup_focus: raw.startup_focus,
-            caret_underline: raw.caret_underline,
-            font_pt: raw.font_pt,
-            batch_font_pt: raw.batch_font_pt,
-            latex_font_pt: raw.latex_font_pt,
-            target: raw.target,
-            category: raw.category,
-            sidebar_collapsed: raw.sidebar_collapsed,
-            palette_shortcuts: raw.palette_shortcuts,
-            batch_target: raw.batch_target,
-            batch_overwrite: raw.batch_overwrite,
-            error_report_dir: sanitized_error_report_dir,
-        })
     }
 }
 
 impl Settings {
-    /// Locate the platform-standard `settings.json` path under the EqnTide config directory.
+    /// Locate the active versioned settings path under the EqnTide config directory.
+    #[cfg(test)]
     pub(crate) fn default_path() -> Option<PathBuf> {
         eqntide::config::settings_json_path()
     }
@@ -329,6 +228,11 @@ impl Settings {
             .or_else(Self::default_error_report_dir)
     }
 
+    /// Merge only intersecting keys from a parsed JSON object using per-field validation.
+    pub(crate) fn merge_from_object(raw: &serde_json::Map<String, serde_json::Value>) -> Self {
+        schema::merge_from_object(raw)
+    }
+
     /// Clamp fields to valid ranges and normalize fallbacks by value.
     pub(crate) fn sanitized(mut self) -> Self {
         self.sanitize();
@@ -337,89 +241,22 @@ impl Settings {
 
     /// Clamp numeric settings, normalize palette selections, and drop unsafe paths in place.
     pub(crate) fn sanitize(&mut self) {
-        self.zoom = if self.zoom.is_finite() {
-            let clamped = self.zoom.clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
-            (clamped * 100.0).round() / 100.0
-        } else {
-            DEFAULT_ZOOM
-        };
-
-        self.batch_font_pt = self
-            .batch_font_pt
-            .filter(|points| points.is_finite())
-            .map(|points| {
-                (points.clamp(*FONT_PT_RANGE.start(), *FONT_PT_RANGE.end()) * 2.0).round() / 2.0
-            });
-
-        self.font_pt = if self.font_pt.is_finite() {
-            let clamped = self
-                .font_pt
-                .clamp(*FONT_PT_RANGE.start(), *FONT_PT_RANGE.end());
-            (clamped * 2.0).round() / 2.0
-        } else {
-            DEFAULT_FONT_PT
-        };
-
-        self.latex_font_pt = if self.latex_font_pt.is_finite() {
-            let clamped = self
-                .latex_font_pt
-                .clamp(*LATEX_FONT_PT_RANGE.start(), *LATEX_FONT_PT_RANGE.end());
-            (clamped * 2.0).round() / 2.0
-        } else {
-            DEFAULT_LATEX_FONT_PT
-        };
-
-        if self.target != "omml" && self.target != "mathtype" {
-            self.target = DEFAULT_TARGET.into();
-        }
-
-        self.palette_shortcuts = shortcuts::sanitize_overrides(&self.palette_shortcuts);
-
-        if palette::ui_group(&self.category).is_none() {
-            self.category = palette::DEFAULT_GROUP.into();
-        }
-
-        if self.batch_target >= batch::TARGETS.len() {
-            self.batch_target = 0;
-        }
-
-        self.background_image = self
-            .background_image
-            .as_deref()
-            .and_then(sanitize_background_filename);
-        if self.background_image.is_none() {
-            self.background_mode = BackgroundMode::Solid;
-            self.background_accent = None;
-        }
-        self.background_opacity = if self.background_opacity.is_finite() {
-            let clamped = self.background_opacity.clamp(
-                *BACKGROUND_OPACITY_RANGE.start(),
-                *BACKGROUND_OPACITY_RANGE.end(),
-            );
-            (clamped * 100.0).round() / 100.0
-        } else {
-            DEFAULT_BACKGROUND_OPACITY
-        };
-        self.canvas_opacity = if self.canvas_opacity.is_finite() {
-            let clamped = self
-                .canvas_opacity
-                .clamp(*CANVAS_OPACITY_RANGE.start(), *CANVAS_OPACITY_RANGE.end());
-            (clamped * 100.0).round() / 100.0
-        } else {
-            DEFAULT_CANVAS_OPACITY
-        };
-
-        self.error_report_dir = self
-            .error_report_dir
-            .as_deref()
-            .and_then(sanitize_error_report_dir);
+        schema::sanitize_settings(self);
     }
 
     /// Load and sanitize settings from `path`, falling back to defaults when missing or invalid.
+    #[cfg(test)]
     pub(crate) fn load_from_path(path: &Path) -> Self {
         match std::fs::read_to_string(path) {
-            Ok(raw) => match serde_json::from_str::<Self>(&raw) {
-                Ok(settings) => settings.sanitized(),
+            Ok(raw) => match serde_json::from_str::<serde_json::Value>(&raw) {
+                Ok(serde_json::Value::Object(map)) => Self::merge_from_object(&map),
+                Ok(_) => {
+                    eprintln!(
+                        "Failed to parse settings {}: expected JSON object",
+                        path.display()
+                    );
+                    Self::default()
+                }
                 Err(err) => {
                     eprintln!("Failed to parse settings {}: {err}", path.display());
                     Self::default()
@@ -431,6 +268,14 @@ impl Settings {
                 Self::default()
             }
         }
+    }
+
+    /// Load, migrate, or reconcile versioned settings in `config_dir` for `current_version`.
+    pub(crate) fn load_or_migrate_in_dir(
+        config_dir: &Path,
+        current_version: &str,
+    ) -> (Self, PathBuf) {
+        schema::load_or_migrate_in_dir(config_dir, current_version)
     }
 
     /// Persist settings to `path` via an fsynced sibling temporary file.
@@ -449,29 +294,6 @@ impl Settings {
 /// Accept only non-empty, null-byte-free, absolute directory paths for error reports.
 pub(crate) fn sanitize_error_report_dir(raw: &str) -> Option<String> {
     eqntide::config::sanitize_error_report_dir(raw).map(|path| path.to_string_lossy().into_owned())
-}
-
-fn deserialize_optional_background_mode<'de, D>(
-    deserializer: D,
-) -> Result<Option<BackgroundMode>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let raw = Option::<String>::deserialize(deserializer)?;
-    Ok(match raw.as_deref() {
-        Some("solid") => Some(BackgroundMode::Solid),
-        Some("image") => Some(BackgroundMode::Image),
-        _ => None,
-    })
-}
-
-fn deserialize_palette_shortcuts<'de, D>(
-    deserializer: D,
-) -> Result<BTreeMap<String, Option<String>>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Ok(Option::<BTreeMap<String, Option<String>>>::deserialize(deserializer)?.unwrap_or_default())
 }
 
 fn config_parent_dir(settings_path: &Path) -> &Path {

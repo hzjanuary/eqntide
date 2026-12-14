@@ -337,9 +337,9 @@ pub struct App {
     pub(super) error_recorder: eqntide::diagnostics::ErrorReportRecorder,
 
     // ── Persisted Settings, Appearance & Focus ───────────────────────────────
-    /// Resolved on-disk path to `settings.json` (None in isolated unit tests).
+    /// Resolved on-disk path to the active versioned settings file (None in isolated unit tests).
     pub(super) settings_path: Option<PathBuf>,
-    /// Last applied settings snapshot written to `settings.json` when dirty.
+    /// Last applied settings snapshot written to the active settings file when dirty.
     pub(super) persisted: Settings,
     /// True when `persisted` has unsaved changes waiting for flush.
     pub(super) settings_dirty: bool,
@@ -440,13 +440,31 @@ impl App {
         let mut app = Self::from_parts(Some(instance), tx, rx, args);
         app.gpu_profile = gpu_profile;
         app.native_software_background = is_software_backend;
-        if let Some(path) = Settings::default_path() {
-            app = app.with_settings_path(path, Some(egui_ctx));
+        if let Some(config_dir) = eqntide::config::config_dir() {
+            app = app.with_settings_in_dir(
+                &config_dir,
+                eqntide::version::release_version(),
+                Some(egui_ctx),
+            );
         }
         app
     }
 
-    /// Attaches a `settings.json` path and immediately loads and applies any stored preferences.
+    /// Migrates or loads versioned settings in `config_dir` for `version` and applies them.
+    pub(crate) fn with_settings_in_dir(
+        mut self,
+        config_dir: &std::path::Path,
+        version: &str,
+        egui_ctx: Option<&egui::Context>,
+    ) -> Self {
+        let (loaded, path) = Settings::load_or_migrate_in_dir(config_dir, version);
+        self.settings_path = Some(path);
+        self.apply_settings(loaded, egui_ctx);
+        self
+    }
+
+    /// Attaches an explicit settings file path and immediately loads and applies any stored preferences.
+    #[cfg(test)]
     pub(crate) fn with_settings_path(
         mut self,
         path: PathBuf,
