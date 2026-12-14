@@ -297,7 +297,14 @@ fn run_linux_rpm_install(
 fn build_linux_deb_pkexec_args(deb_path: &Path, has_apt_get: bool) -> Vec<String> {
     let path_str = deb_path.to_string_lossy().into_owned();
     if has_apt_get {
-        vec!["apt-get".into(), "install".into(), "-y".into(), path_str]
+        vec![
+            "apt-get".into(),
+            "-o".into(),
+            "APT::Sandbox::User=root".into(),
+            "install".into(),
+            "-y".into(),
+            path_str,
+        ]
     } else {
         vec!["dpkg".into(), "-i".into(), path_str]
     }
@@ -308,6 +315,7 @@ fn build_linux_rpm_pkexec_args(rpm_path: &Path) -> Vec<String> {
         "rpm".into(),
         "-U".into(),
         "--replacepkgs".into(),
+        "--nosignature".into(),
         rpm_path.to_string_lossy().into_owned(),
     ]
 }
@@ -528,7 +536,14 @@ mod tests {
 
         assert_eq!(
             build_linux_deb_pkexec_args(Path::new("/tmp/app.deb"), true),
-            vec!["apt-get", "install", "-y", "/tmp/app.deb"]
+            vec![
+                "apt-get",
+                "-o",
+                "APT::Sandbox::User=root",
+                "install",
+                "-y",
+                "/tmp/app.deb"
+            ]
         );
         assert_eq!(
             build_linux_deb_pkexec_args(Path::new("/tmp/app.deb"), false),
@@ -536,7 +551,13 @@ mod tests {
         );
         assert_eq!(
             build_linux_rpm_pkexec_args(Path::new("/tmp/app.rpm")),
-            vec!["rpm", "-U", "--replacepkgs", "/tmp/app.rpm"]
+            vec![
+                "rpm",
+                "-U",
+                "--replacepkgs",
+                "--nosignature",
+                "/tmp/app.rpm"
+            ]
         );
     }
 }

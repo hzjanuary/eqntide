@@ -120,7 +120,7 @@ After SHA-256 verification succeeds, the desktop application SHALL install the u
 
 #### Scenario: Linux DEB and RPM installations elevate via pkexec and restart cleanly
 - **WHEN** SHA-256 verification passes on a Linux `.deb` or `.rpm` system package installation
-- **THEN** the desktop application installs the package via `pkexec` (`apt-get install -y` / `dpkg -i` for DEB; `rpm -U --replacepkgs` for RPM), releases its single-instance lock upon exit code `0`, spawns the updated `/usr/bin/eqntide-desktop`, and exits
+- **THEN** the desktop application installs the package via `pkexec` (`apt-get -o APT::Sandbox::User=root install -y` / `dpkg -i` for DEB; `rpm -U --replacepkgs --nosignature` for RPM), releases its single-instance lock upon exit code `0`, spawns the updated `/usr/bin/eqntide-desktop`, and exits
 
 #### Scenario: Linux portable `.tar.gz` extracts safely, refreshes add-ins, and restarts
 - **WHEN** SHA-256 verification passes on a user-writable Linux portable installation
