@@ -4,14 +4,16 @@ param(
     [switch]$Stop,
     [switch]$IncludeDesktop,
     [switch]$Launch,
+    [switch]$NoStartup,
     [string]$BaseDir = (Split-Path -Parent $PSScriptRoot)
 )
 $ErrorActionPreference = 'Stop'
 $SourceRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$SourceLayout = (Test-Path (Join-Path $SourceRoot 'Cargo.toml')) -and (Test-Path (Join-Path $SourceRoot 'addins'))
+$SourceLayout = $SourceRoot -and (Test-Path (Join-Path $SourceRoot 'Cargo.toml')) -and (Test-Path (Join-Path $SourceRoot 'addins'))
 if ($SourceLayout -and -not $PSBoundParameters.ContainsKey('BaseDir')) {
     $BaseDir = $SourceRoot
 }
+$BaseDir = [IO.Path]::GetFullPath($BaseDir.TrimEnd('\', '/'))
 $Exe = [IO.Path]::GetFullPath((Join-Path $BaseDir 'eqntide-cli.exe'))
 $Desktop = [IO.Path]::GetFullPath((Join-Path $BaseDir 'eqntide-desktop.exe'))
 $LaunchScript = $PSCommandPath
@@ -41,13 +43,80 @@ function Get-OwnedDesktop {
     })
 }
 
+function Get-HklmValue {
+    param(
+        [Parameter(Mandatory)][string]$SubKey,
+        [string]$Name = ''
+    )
+    $View = if ([Environment]::Is64BitOperatingSystem) {
+        [Microsoft.Win32.RegistryView]::Registry64
+    } else {
+        [Microsoft.Win32.RegistryView]::Default
+    }
+    $BaseKey = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, $View)
+    try {
+        $Key = $BaseKey.OpenSubKey($SubKey, $false)
+        if (-not $Key) { return $null }
+        try {
+            return $Key.GetValue($Name, $null)
+        } finally {
+            $Key.Dispose()
+        }
+    } finally {
+        $BaseKey.Dispose()
+    }
+}
+
+function Test-AllUserInstall {
+    param([Parameter(Mandatory)][string]$InstallDir)
+    $ProgramFilesDirs = @(
+        $env:ProgramW6432,
+        $env:ProgramFiles,
+        ${env:ProgramFiles(x86)},
+        [Environment]::GetFolderPath('ProgramFiles'),
+        [Environment]::GetFolderPath('ProgramFilesX86')
+    ) | Where-Object { $_ } | ForEach-Object { [IO.Path]::GetFullPath(([string]$_).TrimEnd('\', '/')) } | Select-Object -Unique
+
+    foreach ($Root in $ProgramFilesDirs) {
+        if ($InstallDir.Equals($Root, [StringComparison]::OrdinalIgnoreCase) -or
+            $InstallDir.StartsWith(($Root + '\'), [StringComparison]::OrdinalIgnoreCase)) {
+            return $true
+        }
+    }
+
+    $Loc = Get-HklmValue -SubKey 'Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide' -Name 'InstallLocation'
+    if ($Loc -and [IO.Path]::GetFullPath(([string]$Loc).TrimEnd('\', '/')).Equals($InstallDir, [StringComparison]::OrdinalIgnoreCase)) {
+        return $true
+    }
+
+    $RunCmd = Get-HklmValue -SubKey 'Software\Microsoft\Windows\CurrentVersion\Run' -Name 'EqnTideSession'
+    if ($RunCmd -and ([string]$RunCmd).IndexOf($InstallDir, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        return $true
+    }
+
+    return $false
+}
+
 if ($Uninstall -or $Stop) {
     if ($Uninstall) { Remove-Item -LiteralPath $Startup -Force -ErrorAction SilentlyContinue }
-    # Stop our hidden supervisor first so it cannot restart the child.
+    # Stop our hidden supervisor first so it cannot restart the child; match both the
+    # invoked script path (e.g. NSIS $PLUGINSDIR) and the installed script under $BaseDir.
+    $MatchScripts = @(
+        $LaunchScript,
+        [IO.Path]::GetFullPath((Join-Path $BaseDir 'scripts\install-bridge-startup.ps1')),
+        [IO.Path]::GetFullPath((Join-Path $BaseDir 'install-bridge-startup.ps1'))
+    ) | Select-Object -Unique
     foreach ($Runner in @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object {
-        $_.ProcessId -ne $PID -and $_.CommandLine -and
-        $_.CommandLine.IndexOf($LaunchScript, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
-        $_.CommandLine -match '(?:^|\s)-Launch(?:\s|$)'
+        if ($_.ProcessId -eq $PID -or -not $_.CommandLine -or ($_.CommandLine -notmatch '(?:^|\s)-Launch(?:\s|$)')) {
+            return $false
+        }
+        $Cmd = $_.CommandLine
+        foreach ($Candidate in $MatchScripts) {
+            if ($Candidate -and $Cmd.IndexOf($Candidate, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                return $true
+            }
+        }
+        return $false
     })) {
         Stop-Process -Id $Runner.ProcessId -Force -ErrorAction Stop
         Wait-Process -Id $Runner.ProcessId -Timeout 10 -ErrorAction SilentlyContinue
@@ -95,13 +164,28 @@ if ($Uninstall -or $Stop) {
 
 if (!(Test-Path -LiteralPath $Exe)) { throw "Bridge executable missing: $Exe" }
 if (!$Launch) {
-    $Command = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Launch'
-    $Vbs = 'CreateObject("WScript.Shell").Run "' + $Command.Replace('"', '""') + '", 0, False'
-    New-Item -ItemType Directory -Path (Split-Path -Parent $Startup) -Force | Out-Null
-    Set-Content -LiteralPath $Startup -Value $Vbs -Encoding Unicode
-}
-if (!$Launch) {
-    Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $Startup + '"') | Out-Null
+    $UseStartupVbs = (-not $NoStartup) -and (-not (Test-AllUserInstall -InstallDir $BaseDir))
+    if ($UseStartupVbs) {
+        $Command = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Launch -BaseDir "' + $BaseDir + '"'
+        $Vbs = 'CreateObject("WScript.Shell").Run "' + $Command.Replace('"', '""') + '", 0, False'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $Startup) -Force | Out-Null
+        Set-Content -LiteralPath $Startup -Value $Vbs -Encoding Unicode
+        Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $Startup + '"') | Out-Null
+    } else {
+        if (Test-Path -LiteralPath $Startup) {
+            Remove-Item -LiteralPath $Startup -Force -ErrorAction SilentlyContinue
+        }
+        $PsArgs = @(
+            '-NoProfile',
+            '-NonInteractive',
+            '-WindowStyle', 'Hidden',
+            '-ExecutionPolicy', 'Bypass',
+            '-File', ('"' + $PSCommandPath + '"'),
+            '-Launch',
+            '-BaseDir', ('"' + $BaseDir + '"')
+        )
+        Start-Process -FilePath 'powershell.exe' -ArgumentList $PsArgs -WindowStyle Hidden | Out-Null
+    }
     for ($Attempt = 0; $Attempt -lt 30; $Attempt++) {
         Start-Sleep -Milliseconds 250
         try {

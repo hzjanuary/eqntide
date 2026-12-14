@@ -12,6 +12,8 @@ SCRIPTS_DIR = ROOT / "scripts/install"
 PACKAGING_DIR = ROOT / "scripts/packaging"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
+if str(PACKAGING_DIR) not in sys.path:
+    sys.path.insert(0, str(PACKAGING_DIR))
 
 spec = importlib.util.spec_from_file_location("package_native", PACKAGING_DIR / "package_native.py")
 pack = importlib.util.module_from_spec(spec)
@@ -96,6 +98,168 @@ class NativeIntegration(unittest.TestCase):
                 (stage / "scripts/install-bridge-startup.bat").read_bytes(),
                 (SCRIPTS_DIR / "install-bridge-startup.bat").read_bytes(),
             )
+            for script in ("install-session-addins.ps1", "launch-session-setup.vbs"):
+                self.assertEqual(
+                    (stage / "scripts" / script).read_bytes(),
+                    (SCRIPTS_DIR / script).read_bytes(),
+                )
+            self.assertEqual(
+                (stage / "register-uri.ps1").read_bytes(),
+                (SCRIPTS_DIR / "register-uri.ps1").read_bytes(),
+            )
+
+    def test_windows_all_user_nsis_configuration_legacy_retirement_and_restart(self):
+        installer = (pack.ROOT / "scripts/packaging/installer.nsi").read_text(encoding="utf-8")
+
+        # 64-bit all-user NSIS configuration
+        self.assertIn('RequestExecutionLevel admin', installer)
+        self.assertNotIn('RequestExecutionLevel user', installer)
+        self.assertIn(r'InstallDir "$PROGRAMFILES64\EqnTide"', installer)
+        self.assertNotIn(r'InstallDir "$LOCALAPPDATA\Programs\EqnTide"', installer)
+        self.assertIn(
+            r'InstallDirRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide" "InstallLocation"',
+            installer,
+        )
+        self.assertIn(r'IfFileExists "$WINDIR\sysnative\WindowsPowerShell\v1.0\powershell.exe"', installer)
+        self.assertNotIn('WriteRegStr HKCU', installer)
+
+        # Machine-wide HKLM protocol, uninstall metadata, and per-user login hook
+        self.assertIn(r'WriteRegStr HKLM "Software\Classes\eqntide" "" "URL:EqnTide Protocol"', installer)
+        self.assertIn(
+            r"""WriteRegStr HKLM "Software\Classes\eqntide\shell\open\command" "" '$\"$INSTDIR\eqntide-desktop.exe$\" $\"%1$\"'""",
+            installer,
+        )
+        self.assertIn(r'WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide" "InstallLocation" "$INSTDIR"', installer)
+        self.assertIn(
+            r"""WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'""",
+            installer,
+        )
+        self.assertIn(
+            r"""WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "EqnTideSession" 'wscript.exe "$INSTDIR\scripts\launch-session-setup.vbs"'""",
+            installer,
+        )
+
+        # De-elevated relaunch from Finish page and silent /RESTART flag
+        self.assertIn('!define MUI_FINISHPAGE_RUN_FUNCTION LaunchDesktopAsUser', installer)
+        self.assertNotIn(r'!define MUI_FINISHPAGE_RUN "$INSTDIR\eqntide-desktop.exe"', installer)
+        self.assertIn(r"""Exec '"$WINDIR\explorer.exe" "$INSTDIR\eqntide-desktop.exe"'""", installer)
+        self.assertIn('${GetParameters} $0', installer)
+        self.assertIn('${GetOptions} $0 "/RESTART" $1', installer)
+        self.assertIn('IfSilent 0 +2\n            Call LaunchDesktopAsUser', installer)
+
+        # Every MessageBox must declare /SD so silent /S installs/uninstalls never block
+        for line in installer.splitlines():
+            if "MessageBox " in line and not line.lstrip().startswith(";"):
+                self.assertIn("/SD ", line, line)
+
+        # Verify section-level shell/registry contexts and safe $APPDATA scoping
+        sec01 = installer.split('Section "MainSection" SEC01', 1)[1].split('SectionEnd', 1)[0]
+        uninstall = installer.split('Section "Uninstall"', 1)[1].split('SectionEnd', 1)[0]
+        on_init = installer.split('Function .onInit', 1)[1].split('FunctionEnd', 1)[0]
+        un_on_init = installer.split('Function un.onInit', 1)[1].split('FunctionEnd', 1)[0]
+
+        for block_name, block in (("onInit", on_init), ("un.onInit", un_on_init), ("SEC01", sec01), ("Uninstall", uninstall)):
+            self.assertIn('SetRegView 64', block, block_name)
+            self.assertIn('SetShellVarContext all', block, block_name)
+
+        # Legacy <= v1.10.0 per-user retirement must preserve %APPDATA%\eqntide\EqnTide\config\
+        self.assertIn(r'-BaseDir "$LOCALAPPDATA\Programs\EqnTide" -Stop -IncludeDesktop', sec01)
+        self.assertIn(r'DeleteRegKey HKCU "Software\Classes\eqntide"', sec01)
+        self.assertIn(r'DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide"', sec01)
+        self.assertIn(r'${If} $INSTDIR != "$LOCALAPPDATA\Programs\EqnTide"', sec01)
+        self.assertIn(r'RMDir /r "$LOCALAPPDATA\Programs\EqnTide"', sec01)
+        self.assertNotIn(r'$appdata\eqntide', installer.lower())
+
+        # Every $APPDATA path deletion/removal must execute while SetShellVarContext current is active
+        # and restore SetShellVarContext all afterward.
+        for block_name, block in (("SEC01", sec01), ("Uninstall", uninstall)):
+            context = "all"
+            for line in block.splitlines():
+                stripped = line.strip()
+                if stripped == "SetShellVarContext current":
+                    context = "current"
+                elif stripped == "SetShellVarContext all":
+                    context = "all"
+                elif "$APPDATA" in stripped and not stripped.startswith(";"):
+                    self.assertEqual(context, "current", f"{block_name}: $APPDATA used under SetShellVarContext {context}: {stripped}")
+            self.assertEqual(context, "all", f"{block_name} must end with SetShellVarContext all")
+
+        # Uninstaller cleans HKLM keys and All Users shortcuts while running under all-user context
+        self.assertIn(r'DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "EqnTideSession"', uninstall)
+        self.assertIn(r'DeleteRegKey HKLM "Software\Classes\eqntide"', uninstall)
+        self.assertIn(r'DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide"', uninstall)
+
+    def test_windows_session_setup_and_all_user_powershell_helpers(self):
+        session_ps = (SCRIPTS_DIR / "install-session-addins.ps1").read_text(encoding="utf-8")
+        launcher_vbs = (SCRIPTS_DIR / "launch-session-setup.vbs").read_text(encoding="utf-8")
+        bridge_ps = (SCRIPTS_DIR / "install-bridge-startup.ps1").read_text(encoding="utf-8")
+        uri_ps = (SCRIPTS_DIR / "register-uri.ps1").read_text(encoding="utf-8")
+
+        # Hidden VBS launcher runs install-session-addins.ps1 without flashing a console
+        self.assertIn('install-session-addins.ps1', launcher_vbs)
+        self.assertIn('-WindowStyle Hidden', launcher_vbs)
+        self.assertIn('Run cmd, 0, False', launcher_vbs)
+
+        # Per-user session setup script: idempotent stamp, WPS 1.0.0 paths, legacy cleanup, no service
+        self.assertIn("session-setup-stamp.txt", session_ps)
+        self.assertIn("$Version|$BaseDir", session_ps)
+        self.assertIn("$null -ne $RawStamp", session_ps)
+        self.assertIn("Move-Item -LiteralPath $TempStamp -Destination $StampFile -Force", session_ps)
+        self.assertIn(r"Microsoft\Word\STARTUP\EqnTide.dotm", session_ps)
+        self.assertIn(r"Microsoft\AddIns\EqnTide.ppam", session_ps)
+        self.assertIn(r"EqnTide_1.0.0\main.js", session_ps)
+        self.assertIn(r"EqnTideSlides_1.0.0\main.js", session_ps)
+        self.assertIn(r"HKCU:\Software\Classes\eqntide", session_ps)
+        self.assertIn(r"Startup\EqnTide Bridge.vbs", session_ps)
+        self.assertIn(r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\EqnTide", session_ps)
+        self.assertIn("& $BridgeScript -BaseDir $BaseDir -NoStartup", session_ps)
+
+        # WOW64-safe 64-bit Program Files + HKLM Registry64 handling across all 3 scripts
+        for name, script in (
+            ("install-session-addins.ps1", session_ps),
+            ("install-bridge-startup.ps1", bridge_ps),
+            ("register-uri.ps1", uri_ps),
+        ):
+            self.assertIn("$env:ProgramW6432", script, name)
+            self.assertIn("[Microsoft.Win32.RegistryView]::Registry64", script, name)
+            self.assertNotIn("New-Service", script, name)
+            self.assertNotIn("sc.exe", script.lower(), name)
+
+        # Bridge startup script skips duplicate per-user Startup VBS in all-user installs & quotes spaces
+        self.assertIn("[switch]$NoStartup", bridge_ps)
+        self.assertIn("Test-AllUserInstall", bridge_ps)
+        self.assertIn('''('"' + $PSCommandPath + '"')''', bridge_ps)
+        self.assertIn('''('"' + $BaseDir + '"')''', bridge_ps)
+
+        # URI registration script targets HKLM when elevated under Program Files and clears stale HKCU
+        self.assertIn("[switch]$AllUsers", uri_ps)
+        self.assertIn("Set-HklmUriProtocol", uri_ps)
+        self.assertIn("Remove-HklmUriProtocol", uri_ps)
+        self.assertIn("""$CommandValue = '"' + $Exe + '" "%1"'""", uri_ps)
+
+    def test_windows_nsis_compiles_without_warnings_when_makensis_is_available(self):
+        import shutil
+        makensis = shutil.which("makensis")
+        if makensis is None:
+            self.skipTest("makensis not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            stage = self.stage(base, True)
+            pkg = base / "pkg"
+            shutil.copytree(stage, pkg / "windows-stage")
+            pack.windows_installer_config(pkg, pack.VERSION, "x64")
+            flag = "/" if sys.platform == "win32" else "-"
+            result = subprocess.run(
+                [makensis, f"{flag}WX", f"{flag}DPACKAGE_DIR={pkg}", str(PACKAGING_DIR / "installer.nsi")],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stderr.strip(), "")
+            output_exe = pkg / f"eqntide-{pack.VERSION}-windows-x64-setup.exe"
+            self.assertTrue(output_exe.is_file())
+            self.assertGreater(output_exe.stat().st_size, 0)
 
     def test_staged_fonts_exclude_pdfs_and_keep_licenses(self):
         with tempfile.TemporaryDirectory() as tmp:

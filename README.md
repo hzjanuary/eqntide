@@ -72,7 +72,7 @@ The detailed workspace module tree, including OMML decoder/encoder submodules an
 
 ### Windows
 
-- **Installer (`eqntide-<version>-windows-x64-setup.exe`):** Installs `eqntide-desktop.exe` and `eqntide-cli.exe`, registers the `eqntide://` URI handler, installs `EqnTide.dotm` into Word `STARTUP`, deploys `EqnTide.ppam` to `%APPDATA%\Microsoft\AddIns\` with `AutoLoad = 1` under `HKCU\Software\Microsoft\Office\<ver>\PowerPoint\AddIns\EqnTide`, registers both WPS Writer (`wps`) and WPS Presentation (`wpp`) add-ins, and configures the hidden per-user login bridge. Close Word, PowerPoint, and WPS before upgrading.
+- **Installer (`eqntide-<version>-windows-x64-setup.exe`):** Prompts for administrator UAC elevation and installs 64-bit EqnTide machine-wide under `C:\Program Files\EqnTide` (`$PROGRAMFILES64\EqnTide`), registers the `eqntide://` URI handler, Add/Remove Programs entry, and All Users shortcuts under 64-bit `HKLM`, and registers a hidden per-user login hook (`HKLM\Software\Microsoft\Windows\CurrentVersion\Run\EqnTideSession` -> `scripts\launch-session-setup.vbs` / `scripts\install-session-addins.ps1`) so each Windows account automatically receives per-user Word (`EqnTide.dotm` in `STARTUP`), PowerPoint (`%APPDATA%\Microsoft\AddIns\EqnTide.ppam` with `AutoLoad = 1`), and WPS (`wps`/`wpp`) add-ins plus the per-user local bridge on `127.0.0.1:17890` (never a machine-wide bridge service). Upgrading from legacy per-user installations (`<= v1.10.0` under `%LOCALAPPDATA%\Programs\EqnTide`) automatically retires old binaries, `HKCU` URI/uninstall keys, and per-user shortcuts while preserving `%APPDATA%\eqntide\EqnTide\config\`. Supports `/S` for silent installs and `/S /RESTART` to relaunch `eqntide-desktop.exe` non-elevated. Close Word, PowerPoint, and WPS before upgrading.
 
 ### Linux
 
@@ -102,7 +102,7 @@ The paths below refer to the installed or extracted package. In a source checkou
   systemctl --user status eqntide.service
   journalctl --user -u eqntide.service -n 50 --no-pager
   ```
-- **Windows bridge logs:** Stored under `%LOCALAPPDATA%\EqnTide\logs`. Run `scripts\install-bridge-startup.bat` from an installed package, or `scripts\install\install-bridge-startup.bat` from a source checkout, to repair login startup (`-Stop` to stop it, `-Uninstall` to remove it). Both invoke the adjacent PowerShell script.
+- **Windows bridge logs:** Stored under `%LOCALAPPDATA%\EqnTide\logs` (per-user session setup logs to `session-setup.log` with stamp `session-setup-stamp.txt`). Run `scripts\install-bridge-startup.bat` from an installed package, or `scripts\install\install-bridge-startup.bat` from a source checkout, to repair bridge startup (`-Stop` to stop it, `-Uninstall` to remove it), or run `scripts\install-session-addins.ps1 -Force` to resynchronize per-user add-ins. Both invoke the adjacent PowerShell scripts.
 - **Privacy & Issue Reporting:** All conversion, UI sessions, and error reports stay local; no background cloud service or telemetry is used. Clicking **Check for updates** in **About** performs an on-demand HTTPS lookup against GitHub Releases, and **Report an Issue on GitHub** opens a pre-filled GitHub issue form with your EqnTide version and OS/architecture.
 
 ---

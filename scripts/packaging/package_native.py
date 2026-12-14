@@ -151,14 +151,10 @@ def populate(stage, binary_dir, windows):
         if script.endswith('.sh'):
             (stage / "scripts" / script).chmod(0o755)
     if windows:
+        for script in ("install-session-addins.ps1", "launch-session-setup.vbs"):
+            shutil.copy2(ROOT / "scripts/install" / script, stage / "scripts" / script)
         (stage / "install-addins.bat").write_text('@echo off\ncall "%~dp0scripts\\install-addin.bat"\nexit /b %errorlevel%\n')
-        (stage / "register-uri.ps1").write_text(r'''$exe = Join-Path $PSScriptRoot 'eqntide-desktop.exe'
-$key = 'HKCU:\Software\Classes\eqntide'
-New-Item $key -Force | Out-Null
-New-ItemProperty $key -Name 'URL Protocol' -Value '' -Force | Out-Null
-New-Item ($key + '\shell\open\command') -Force | Out-Null
-Set-Item ($key + '\shell\open\command') ('"' + $exe + '" "%1"')
-''')
+        shutil.copy2(ROOT / "scripts/install/register-uri.ps1", stage / "register-uri.ps1")
         (stage / "start-server.bat").write_text('@echo off\ncd /d "%~dp0"\nset "EQNTIDE_DESKTOP_BIN=%~dp0eqntide-desktop.exe"\neqntide-cli.exe --server\n')
     else:
         (stage / "eqntide.desktop").write_text(desktop_entry("eqntide-desktop"))
