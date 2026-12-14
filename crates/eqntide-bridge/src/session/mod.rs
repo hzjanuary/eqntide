@@ -130,7 +130,7 @@ impl Default for SessionManager {
 }
 
 impl SessionManager {
-    /// Create a new session manager instance, seeding the default target mode from `settings.json`.
+    /// Create a new session manager instance, seeding the default target mode from persisted settings.
     pub fn new() -> Self {
         let initial_target = if cfg!(test) {
             DEFAULT_TARGET_MODE.to_owned()
@@ -814,7 +814,7 @@ fn lock_unpoisoned<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn load_default_target_mode() -> String {
-    eqntide::config::settings_json_path()
+    eqntide::config::resolve_settings_path_for_read()
         .map(|path| eqntide::config::load_target_mode_from_settings(&path))
         .unwrap_or_else(|| DEFAULT_TARGET_MODE.to_owned())
 }

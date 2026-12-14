@@ -59,6 +59,7 @@ pub mod omml;
 pub mod render;
 pub mod service;
 pub mod symbols;
+pub mod version;
 pub mod xml;
 
 pub use docx::{

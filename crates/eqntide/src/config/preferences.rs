@@ -1,9 +1,11 @@
 //! Read-only shared preference projections and invocation-local report overrides.
 
-use super::{default_error_report_dir, settings_json_path};
+use super::{
+    default_error_report_dir, resolve_settings_path_for_read, resolve_settings_path_for_read_in_dir,
+};
 use std::path::{Path, PathBuf};
 
-/// Validate and normalize a raw `error_report_dir` string from `settings.json`.
+/// Validate and normalize a raw `error_report_dir` string from persisted settings.
 ///
 /// Rejects empty/whitespace-only strings, embedded null bytes, and relative paths.
 pub fn sanitize_error_report_dir(raw: &str) -> Option<PathBuf> {
@@ -18,7 +20,7 @@ pub fn sanitize_error_report_dir(raw: &str) -> Option<PathBuf> {
     Some(path)
 }
 
-/// Read and sanitize `"error_report_dir"` from the given `settings.json` file.
+/// Read and sanitize `"error_report_dir"` from the given settings JSON file.
 pub fn load_error_report_dir_from_settings(settings_path: &Path) -> Option<PathBuf> {
     let parsed = read_preferences(settings_path)?;
     let configured = parsed.get("error_report_dir")?.as_str()?;
@@ -27,14 +29,25 @@ pub fn load_error_report_dir_from_settings(settings_path: &Path) -> Option<PathB
 
 /// Resolve the active error report export directory.
 ///
-/// Precedence: `override_dir` -> `settings.json` `"error_report_dir"` -> [`default_error_report_dir`].
+/// Precedence: `override_dir` -> active versioned settings `"error_report_dir"` -> [`default_error_report_dir`].
 pub fn resolve_error_report_dir(override_dir: Option<&Path>) -> Option<PathBuf> {
-    let settings_path = settings_json_path();
+    let settings_path = resolve_settings_path_for_read();
     resolve_error_report_dir_with(
         override_dir,
         settings_path.as_deref(),
         default_error_report_dir(),
     )
+}
+
+/// Resolve the export directory using read-only versioned settings discovery in `config_dir`.
+pub fn resolve_error_report_dir_in_dir(
+    override_dir: Option<&Path>,
+    config_dir: &Path,
+    current_version: &str,
+    default_dir: Option<PathBuf>,
+) -> Option<PathBuf> {
+    let settings_path = resolve_settings_path_for_read_in_dir(config_dir, current_version);
+    resolve_error_report_dir_with(override_dir, settings_path.as_deref(), default_dir)
 }
 
 /// Resolve the export directory from explicit inputs (for isolated unit testing).
@@ -75,6 +88,13 @@ pub fn load_target_mode_from_settings(settings_path: &Path) -> String {
         Some("mathtype") => "mathtype".to_owned(),
         _ => "omml".to_owned(),
     }
+}
+
+/// Read the standalone target preference read-only from `config_dir` for `current_version`.
+pub fn load_target_mode_in_dir(config_dir: &Path, current_version: &str) -> String {
+    resolve_settings_path_for_read_in_dir(config_dir, current_version)
+        .map(|path| load_target_mode_from_settings(&path))
+        .unwrap_or_else(|| "omml".to_owned())
 }
 
 fn read_preferences(path: &Path) -> Option<serde_json::Value> {

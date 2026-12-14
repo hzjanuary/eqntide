@@ -491,3 +491,41 @@ fn ready_session_evicts_after_short_grace_while_waiting_persists_and_ack_cleans_
         "acknowledge must be idempotent"
     );
 }
+
+#[test]
+fn bridge_read_only_versioned_preferences_fallback_never_mutates_config_dir() {
+    let config_dir = tempfile::tempdir().unwrap();
+    let custom_reports = config_dir.path().join("bridge-reports");
+    let fallback_reports = config_dir.path().join("default-reports");
+
+    let prior = config_dir.path().join("settings.1.10.0-beta.2.json");
+    let prior_body = serde_json::json!({
+        "target": "mathtype",
+        "error_report_dir": custom_reports.to_string_lossy()
+    })
+    .to_string();
+    std::fs::write(&prior, &prior_body).unwrap();
+    std::fs::write(
+        config_dir.path().join("settings.1.9.0.json"),
+        r#"{"target":"omml"}"#,
+    )
+    .unwrap();
+
+    // Before Desktop launches 1.10.0, Bridge reads target and error_report_dir from 1.10.0-beta.2.
+    assert_eq!(
+        eqntide::config::load_target_mode_in_dir(config_dir.path(), "1.10.0"),
+        "mathtype"
+    );
+    assert_eq!(
+        eqntide::config::resolve_error_report_dir_in_dir(
+            None,
+            config_dir.path(),
+            "1.10.0",
+            Some(fallback_reports),
+        ),
+        Some(custom_reports)
+    );
+    // Neither settings.1.10.0.json nor temporary files were created, and prior files remain untouched.
+    assert!(!config_dir.path().join("settings.1.10.0.json").exists());
+    assert_eq!(std::fs::read_to_string(&prior).unwrap(), prior_body);
+}

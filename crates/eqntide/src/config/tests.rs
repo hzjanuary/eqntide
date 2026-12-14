@@ -10,7 +10,9 @@ fn platform_identity_preserves_settings_token_log_and_report_roots() {
     );
     assert_eq!(
         settings_json_path(),
-        Some(directories.config_dir().join("settings.json"))
+        Some(directories.config_dir().join(settings_filename_for_version(
+            crate::version::release_version()
+        )))
     );
     assert_eq!(
         default_error_report_dir(),
@@ -48,6 +50,243 @@ fn projections_ignore_appearance_and_leave_persisted_bytes_unchanged() {
         load_target_mode_from_settings(&directory.path().join("missing")),
         "omml"
     );
+}
+
+#[test]
+fn parse_and_discover_versioned_settings_files_use_semver_2_descending_order() {
+    use crate::version::SemVer;
+
+    assert_eq!(
+        parse_versioned_settings_filename("settings.1.9.0.json"),
+        Some(SemVer::new(1, 9, 0))
+    );
+    assert_eq!(
+        parse_versioned_settings_filename("settings.1.10.0-beta.10.json"),
+        SemVer::parse("1.10.0-beta.10")
+    );
+    for ignored in [
+        "settings.json",
+        "settings..json",
+        "settings.v1.10.0.json",
+        "settings.1.10.json",
+        "settings.01.10.0.json",
+        "settings.1.10.0+build.json",
+        "settings.1.10.0.json.tmp",
+        "app-background-123.png",
+    ] {
+        assert_eq!(
+            parse_versioned_settings_filename(ignored),
+            None,
+            "expected '{ignored}' to be ignored"
+        );
+    }
+
+    let directory = tempfile::tempdir().unwrap();
+    for filename in [
+        "settings.1.9.0.json",
+        "settings.1.10.0-beta.1.json",
+        "settings.1.10.0-beta.10.json",
+        "settings.1.10.0-beta.2.json",
+        "settings.1.10.0.json",
+        "settings.1.11.0.json",
+        "settings.json",
+        "settings.bad.json",
+        "notes.json",
+    ] {
+        std::fs::write(directory.path().join(filename), "{}").unwrap();
+    }
+    // Directory wearing a versioned settings filename must be ignored.
+    std::fs::create_dir(directory.path().join("settings.9.9.9.json")).unwrap();
+
+    let discovered: Vec<String> = discover_versioned_settings_files(directory.path())
+        .into_iter()
+        .map(|(version, _path)| version.to_string())
+        .collect();
+    assert_eq!(
+        discovered,
+        vec![
+            "1.11.0",
+            "1.10.0",
+            "1.10.0-beta.10",
+            "1.10.0-beta.2",
+            "1.10.0-beta.1",
+            "1.9.0",
+        ]
+    );
+}
+
+#[test]
+fn read_only_settings_resolution_and_preferences_honor_semver_and_legacy_without_mutating() {
+    let directory = tempfile::tempdir().unwrap();
+    let default_reports = directory.path().join("default-reports");
+    let reports_180 = directory.path().join("reports-180");
+    let reports_legacy = directory.path().join("reports-legacy");
+    let reports_190 = directory.path().join("reports-190");
+    let reports_beta = directory.path().join("reports-beta");
+    let reports_110 = directory.path().join("reports-110");
+    let cli_override = directory.path().join("cli-override");
+
+    // Empty config directory returns None and falls back to defaults.
+    assert_eq!(
+        resolve_settings_path_for_read_in_dir(directory.path(), "1.10.0"),
+        None
+    );
+    assert_eq!(load_target_mode_in_dir(directory.path(), "1.10.0"), "omml");
+    assert_eq!(
+        resolve_error_report_dir_in_dir(
+            None,
+            directory.path(),
+            "1.10.0",
+            Some(default_reports.clone())
+        ),
+        Some(default_reports.clone())
+    );
+
+    // 1. Legacy settings.json acts as virtual 1.9.0 and beats 1.8.0 without renaming.
+    let v180 = directory.path().join("settings.1.8.0.json");
+    let legacy = directory.path().join("settings.json");
+    std::fs::write(
+        &v180,
+        serde_json::json!({
+            "target": "omml",
+            "error_report_dir": reports_180.to_string_lossy()
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let legacy_json = serde_json::json!({
+        "target": "mathtype",
+        "error_report_dir": reports_legacy.to_string_lossy()
+    })
+    .to_string();
+    std::fs::write(&legacy, &legacy_json).unwrap();
+
+    assert_eq!(
+        resolve_settings_path_for_read_in_dir(directory.path(), "1.10.0"),
+        Some(legacy.clone())
+    );
+    assert_eq!(
+        load_target_mode_in_dir(directory.path(), "1.10.0"),
+        "mathtype"
+    );
+    assert_eq!(
+        resolve_error_report_dir_in_dir(
+            None,
+            directory.path(),
+            "1.10.0",
+            Some(default_reports.clone())
+        ),
+        Some(reports_legacy.clone())
+    );
+    // Read-only guarantee: legacy settings.json is not renamed and settings.1.10.0.json is not created.
+    assert!(legacy.is_file());
+    assert_eq!(std::fs::read_to_string(&legacy).unwrap(), legacy_json);
+    assert!(!directory.path().join("settings.1.9.0.json").exists());
+    assert!(!directory.path().join("settings.1.10.0.json").exists());
+
+    // 2. Explicit settings.1.9.0.json wins tie-break over unrenamed legacy settings.json.
+    let v190 = directory.path().join("settings.1.9.0.json");
+    std::fs::write(
+        &v190,
+        serde_json::json!({
+            "target": "omml",
+            "error_report_dir": reports_190.to_string_lossy()
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert_eq!(
+        resolve_settings_path_for_read_in_dir(directory.path(), "1.10.0"),
+        Some(v190.clone())
+    );
+    assert_eq!(
+        resolve_error_report_dir_in_dir(
+            None,
+            directory.path(),
+            "1.10.0",
+            Some(default_reports.clone())
+        ),
+        Some(reports_190)
+    );
+
+    // 3. Highest SemVer prior file (1.10.0-beta.2) wins before 1.10.0 exists.
+    let vbeta = directory.path().join("settings.1.10.0-beta.2.json");
+    std::fs::write(
+        &vbeta,
+        serde_json::json!({
+            "target": "mathtype",
+            "error_report_dir": reports_beta.to_string_lossy()
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert_eq!(
+        resolve_settings_path_for_read_in_dir(directory.path(), "1.10.0"),
+        Some(vbeta.clone())
+    );
+    assert_eq!(
+        load_target_mode_in_dir(directory.path(), "1.10.0"),
+        "mathtype"
+    );
+    assert_eq!(
+        resolve_error_report_dir_in_dir(
+            None,
+            directory.path(),
+            "1.10.0",
+            Some(default_reports.clone())
+        ),
+        Some(reports_beta)
+    );
+    assert!(!directory.path().join("settings.1.10.0.json").exists());
+
+    // 4. Active version settings.<V>.json takes precedence even if a newer version also exists.
+    let v110 = directory.path().join("settings.1.10.0.json");
+    let v111 = directory.path().join("settings.1.11.0.json");
+    std::fs::write(
+        &v110,
+        serde_json::json!({
+            "target": "omml",
+            "error_report_dir": reports_110.to_string_lossy()
+        })
+        .to_string(),
+    )
+    .unwrap();
+    std::fs::write(
+        &v111,
+        serde_json::json!({
+            "target": "mathtype",
+            "error_report_dir": directory.path().join("reports-111").to_string_lossy()
+        })
+        .to_string(),
+    )
+    .unwrap();
+    assert_eq!(
+        resolve_settings_path_for_read_in_dir(directory.path(), "1.10.0"),
+        Some(v110.clone())
+    );
+    assert_eq!(load_target_mode_in_dir(directory.path(), "1.10.0"), "omml");
+    assert_eq!(
+        resolve_error_report_dir_in_dir(
+            None,
+            directory.path(),
+            "1.10.0",
+            Some(default_reports.clone())
+        ),
+        Some(reports_110)
+    );
+
+    // 5. CLI override takes precedence without modifying any persisted settings file.
+    let before_v110 = std::fs::read_to_string(&v110).unwrap();
+    assert_eq!(
+        resolve_error_report_dir_in_dir(
+            Some(&cli_override),
+            directory.path(),
+            "1.10.0",
+            Some(default_reports)
+        ),
+        Some(cli_override)
+    );
+    assert_eq!(std::fs::read_to_string(&v110).unwrap(), before_v110);
 }
 
 #[cfg(unix)]

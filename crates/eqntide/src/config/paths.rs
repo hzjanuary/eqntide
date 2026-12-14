@@ -1,9 +1,17 @@
 //! Stable EqnTide directory identity and managed state locations.
 
-use std::path::PathBuf;
+use crate::version::{release_version, SemVer};
+use std::path::{Path, PathBuf};
 
 /// Default subdirectory for privacy-safe reports.
 pub const ERROR_REPORTS_DIR_NAME: &str = "error-reports";
+/// Legacy unversioned settings filename used prior to `1.10.0`.
+pub const LEGACY_SETTINGS_FILENAME: &str = "settings.json";
+/// Synthetic SemVer assigned to legacy unversioned `settings.json` files.
+pub const LEGACY_SETTINGS_VERSION: &str = "1.9.0";
+
+const SETTINGS_FILENAME_PREFIX: &str = "settings.";
+const SETTINGS_FILENAME_SUFFIX: &str = ".json";
 
 /// Platform configuration directory, retaining the original application identity.
 pub fn config_dir() -> Option<PathBuf> {
@@ -17,9 +25,74 @@ pub fn data_local_dir() -> Option<PathBuf> {
         .map(|directories| directories.data_local_dir().to_path_buf())
 }
 
-/// Return the shared `settings.json` path used by Desktop, Bridge, and CLI.
+/// Build the versioned settings filename (`settings.<version>.json`) for `version`.
+pub fn settings_filename_for_version(version: &str) -> String {
+    format!("{SETTINGS_FILENAME_PREFIX}{version}{SETTINGS_FILENAME_SUFFIX}")
+}
+
+/// Parse `settings.<ver>.json` into a strict SemVer 2.0.0 version, ignoring non-matching names.
+pub fn parse_versioned_settings_filename(filename: &str) -> Option<SemVer> {
+    let version_part = filename
+        .strip_prefix(SETTINGS_FILENAME_PREFIX)?
+        .strip_suffix(SETTINGS_FILENAME_SUFFIX)?;
+    SemVer::parse(version_part)
+}
+
+/// Discover all `settings.<ver>.json` files in `dir`, sorted by SemVer 2.0.0 descending.
+pub fn discover_versioned_settings_files(dir: &Path) -> Vec<(SemVer, PathBuf)> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut discovered = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(filename) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if let Some(version) = parse_versioned_settings_filename(&filename) {
+            discovered.push((version, path));
+        }
+    }
+    discovered.sort_by(|lhs, rhs| rhs.0.cmp(&lhs.0).then_with(|| lhs.1.cmp(&rhs.1)));
+    discovered
+}
+
+/// Resolve the active settings path in `dir` for read-only consumers without mutating files.
+///
+/// Checks `settings.<current_version>.json` first, then falls back to the highest SemVer
+/// `settings.<ver>.json` file, treating unrenamed `settings.json` as virtual `1.9.0` with
+/// lower tie-break priority than an explicit `settings.1.9.0.json`.
+pub fn resolve_settings_path_for_read_in_dir(dir: &Path, current_version: &str) -> Option<PathBuf> {
+    let active_path = dir.join(settings_filename_for_version(current_version));
+    if active_path.is_file() {
+        return Some(active_path);
+    }
+
+    let discovered = discover_versioned_settings_files(dir);
+    let legacy_path = dir.join(LEGACY_SETTINGS_FILENAME);
+    let legacy_version = SemVer::new(1, 9, 0);
+    if let Some((newest_version, newest_path)) = discovered.into_iter().next() {
+        if newest_version >= legacy_version || !legacy_path.is_file() {
+            return Some(newest_path);
+        }
+        return Some(legacy_path);
+    }
+
+    legacy_path.is_file().then_some(legacy_path)
+}
+
+/// Resolve the active settings path read-only inside the platform configuration directory.
+pub fn resolve_settings_path_for_read() -> Option<PathBuf> {
+    config_dir()
+        .and_then(|directory| resolve_settings_path_for_read_in_dir(&directory, release_version()))
+}
+
+/// Return the active versioned settings path (`settings.<release_version>.json`).
 pub fn settings_json_path() -> Option<PathBuf> {
-    config_dir().map(|directory| directory.join("settings.json"))
+    config_dir().map(|directory| directory.join(settings_filename_for_version(release_version())))
 }
 
 /// Return the default per-user error report directory (`<data_local_dir>/error-reports`).
