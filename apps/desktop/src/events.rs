@@ -101,6 +101,10 @@ pub(crate) enum Event {
     BatchReportSaved(std::path::PathBuf),
     BatchDone,
     UpdateCheck(u64, Result<update::UpdateCheckOutcome, String>),
+    UpdateDownloadProgress(u64, update::UpdateProgress),
+    UpdateVerifying(u64),
+    UpdateInstalling(u64),
+    UpdateInstallFinished(u64, Result<update::UpdateInstallOutcome, String>),
     ErrorReportDir(std::path::PathBuf),
 }
 

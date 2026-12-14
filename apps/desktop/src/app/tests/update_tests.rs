@@ -65,6 +65,9 @@ fn update_check_events_ignore_stale_sequences_and_deduplicate_in_flight() {
         download_url:
             "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-windows-x64-setup.exe"
                 .into(),
+        asset: None,
+        checksums_url: None,
+        install_mode: crate::update::InstallMode::ManualFallback,
     };
     app.tx
         .send(Event::UpdateCheck(
@@ -134,6 +137,9 @@ fn about_update_states_render_expected_controls_and_open_validated_url() {
         download_url:
             "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-windows-x64-setup.exe"
                 .into(),
+        asset: None,
+        checksums_url: None,
+        install_mode: crate::update::InstallMode::ManualFallback,
     };
     app.update_state = UpdateState::Available(release.clone());
     let _ = run_ui_pass_frame(&ctx, &mut app, vec![]);
@@ -162,6 +168,9 @@ fn about_update_states_render_expected_controls_and_open_validated_url() {
         version: "0.12.0".into(),
         release_url: "javascript:alert(1)".into(),
         download_url: "https://evil.example.com/setup.exe".into(),
+        asset: None,
+        checksums_url: None,
+        install_mode: crate::update::InstallMode::ManualFallback,
     });
     let _ = run_ui_pass_frame(&ctx, &mut app, vec![]);
     let bad_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
@@ -290,4 +299,213 @@ fn about_error_reports_and_support_controls_persist_reset_and_open_issue_url() {
         std::env::consts::ARCH,
     );
     assert!(has_open_url(&clicked_out, &expected_url));
+}
+
+fn eligible_update_release() -> UpdateRelease {
+    UpdateRelease {
+        version: "1.11.0".into(),
+        release_url: "https://github.com/vananh2801/eqntide/releases/tag/v1.11.0".into(),
+        download_url: "https://github.com/vananh2801/eqntide/releases/tag/v1.11.0".into(),
+        asset: Some(crate::update::UpdateAsset {
+            name: "eqntide-1.11.0-linux-x64.deb".into(),
+            url: "https://github.com/vananh2801/eqntide/releases/download/v1.11.0/eqntide-1.11.0-linux-x64.deb".into(),
+        }),
+        checksums_url: Some(
+            "https://github.com/vananh2801/eqntide/releases/download/v1.11.0/SHA256SUMS.txt"
+                .into(),
+        ),
+        install_mode: crate::update::InstallMode::LinuxDeb {
+            exe_path: std::path::PathBuf::from("/usr/bin/eqntide-desktop"),
+        },
+    }
+}
+
+#[test]
+fn about_eligible_release_renders_update_and_restart_and_guards_active_session_or_draft() {
+    let ctx = egui::Context::default();
+    ThemeTokens::apply_style(&ctx);
+    ctx.set_theme(egui::Theme::Dark);
+    let mut app = crate::app::tests::helpers::app();
+    app.tab = 3;
+
+    let release = eligible_update_release();
+    assert!(release.can_self_update());
+
+    // 1. Active Office session triggers inline ConfirmRestart warning instead of downloading immediately.
+    app.session = Some("sess-42".into());
+    app.update_state = UpdateState::Available(release.clone());
+    let _ = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let avail_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let avail_texts = all_texts(&avail_out);
+    assert!(avail_texts.iter().any(|text| text == "Update & Restart"));
+    assert!(avail_texts.iter().any(|text| text == "Release notes"));
+
+    let update_btn = find_text_center(&avail_out, |text| text == "Update & Restart");
+    let _ = run_ui_pass_frame(&ctx, &mut app, click_events(update_btn));
+    assert_eq!(
+        app.update_state,
+        UpdateState::ConfirmRestart(release.clone())
+    );
+
+    let confirm_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let confirm_texts = all_texts(&confirm_out);
+    assert!(confirm_texts
+        .iter()
+        .any(|text| text.contains("active Office session or unsaved equation")));
+    assert!(confirm_texts.iter().any(|text| text == "Proceed anyway"));
+    assert!(confirm_texts.iter().any(|text| text == "Cancel"));
+
+    // Clicking Cancel returns cleanly to Available without starting download.
+    let cancel_pos = find_text_center(&confirm_out, |text| text == "Cancel");
+    let _ = run_ui_pass_frame(&ctx, &mut app, click_events(cancel_pos));
+    assert_eq!(app.update_state, UpdateState::Available(release.clone()));
+
+    // 2. Unsaved LaTeX draft also triggers inline ConfirmRestart guard.
+    app.session = None;
+    app.draft_dirty = true;
+    let _ = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let dirty_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let dirty_update_btn = find_text_center(&dirty_out, |text| text == "Update & Restart");
+    let _ = run_ui_pass_frame(&ctx, &mut app, click_events(dirty_update_btn));
+    assert_eq!(app.update_state, UpdateState::ConfirmRestart(release));
+}
+
+#[test]
+fn update_progress_cancel_verifying_installing_and_error_events_transition_cleanly() {
+    let ctx = egui::Context::default();
+    ThemeTokens::apply_style(&ctx);
+    ctx.set_theme(egui::Theme::Light);
+    let mut app = crate::app::tests::helpers::app();
+    app.tab = 3;
+
+    let release = eligible_update_release();
+    app.update_check_seq = 5;
+    app.update_state = UpdateState::Downloading {
+        release: release.clone(),
+        progress: crate::update::UpdateProgress {
+            downloaded: 0,
+            total: None,
+        },
+    };
+
+    // Stale sequence events must be ignored.
+    app.tx
+        .send(Event::UpdateDownloadProgress(
+            4,
+            crate::update::UpdateProgress {
+                downloaded: 500,
+                total: Some(1000),
+            },
+        ))
+        .unwrap();
+    app.tx.send(Event::UpdateVerifying(4)).unwrap();
+    app.tx.send(Event::UpdateInstalling(4)).unwrap();
+    app.tx
+        .send(Event::UpdateInstallFinished(4, Err("stale".into())))
+        .unwrap();
+    app.process_events(&ctx);
+    assert!(matches!(
+        app.update_state,
+        UpdateState::Downloading {
+            progress: crate::update::UpdateProgress { downloaded: 0, .. },
+            ..
+        }
+    ));
+
+    // Current-sequence download progress renders inline progress bar + Cancel button.
+    app.tx
+        .send(Event::UpdateDownloadProgress(
+            5,
+            crate::update::UpdateProgress {
+                downloaded: 512 * 1024,
+                total: Some(1024 * 1024),
+            },
+        ))
+        .unwrap();
+    app.process_events(&ctx);
+    let _ = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let dl_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let dl_texts = all_texts(&dl_out);
+    assert!(dl_texts.iter().any(|text| text.contains("50%")));
+    assert!(dl_texts.iter().any(|text| text == "Cancel"));
+
+    // Clicking Cancel sets the shared cancellation flag.
+    let cancel_pos = find_text_center(&dl_out, |text| text == "Cancel");
+    let _ = run_ui_pass_frame(&ctx, &mut app, click_events(cancel_pos));
+    assert!(app.update_cancel.load(std::sync::atomic::Ordering::Acquire));
+
+    // Receiving Cancelled restores Available with notice without closing the app.
+    app.tx
+        .send(Event::UpdateInstallFinished(
+            5,
+            Ok(crate::update::UpdateInstallOutcome::Cancelled),
+        ))
+        .unwrap();
+    app.process_events(&ctx);
+    assert_eq!(app.update_state, UpdateState::Available(release.clone()));
+    assert_eq!(app.update_notice.as_deref(), Some("Update cancelled."));
+    assert!(!app.allow_close);
+    let cancelled_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert!(all_texts(&cancelled_out)
+        .iter()
+        .any(|text| text == "Update cancelled."));
+
+    // Verifying -> Installing -> Error transitions render expected labels.
+    app.update_state = UpdateState::Downloading {
+        release: release.clone(),
+        progress: crate::update::UpdateProgress {
+            downloaded: 1024,
+            total: Some(1024),
+        },
+    };
+    app.tx.send(Event::UpdateVerifying(5)).unwrap();
+    app.process_events(&ctx);
+    assert_eq!(app.update_state, UpdateState::Verifying(release.clone()));
+    let verifying_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert!(all_texts(&verifying_out)
+        .iter()
+        .any(|text| text.contains("Verifying v1.11.0 SHA-256 checksum")));
+
+    app.tx.send(Event::UpdateInstalling(5)).unwrap();
+    app.process_events(&ctx);
+    assert_eq!(app.update_state, UpdateState::Installing(release));
+    let installing_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert!(all_texts(&installing_out)
+        .iter()
+        .any(|text| text.contains("Installing v1.11.0")));
+
+    app.tx
+        .send(Event::UpdateInstallFinished(
+            5,
+            Err("SHA-256 verification failed".into()),
+        ))
+        .unwrap();
+    app.process_events(&ctx);
+    assert_eq!(
+        app.update_state,
+        UpdateState::Error("SHA-256 verification failed".into())
+    );
+    assert_eq!(app.update_notice, None);
+}
+
+#[test]
+fn perform_update_restart_drops_instance_lock_and_requests_viewport_close() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = egui::Context::default();
+    let mut app = crate::app::tests::helpers::app();
+
+    let locked = crate::instance::acquire_in(dir.path(), &[], app.tx.clone())
+        .unwrap()
+        .expect("first instance acquires lock");
+    app._instance = Some(locked);
+
+    app.perform_update_restart(&ctx, None);
+    assert!(app._instance.is_none());
+    assert!(app.allow_close);
+
+    // A newly spawned desktop process can immediately acquire the single-instance lock.
+    let reacquired = crate::instance::acquire_in(dir.path(), &[], app.tx.clone())
+        .unwrap()
+        .expect("lock must be released before restart");
+    drop(reacquired);
 }

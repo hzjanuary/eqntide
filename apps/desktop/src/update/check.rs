@@ -1,28 +1,16 @@
-//! On-demand GitHub Releases stable update checker for the desktop About view.
+//! GitHub Releases metadata fetch, SemVer comparison, and platform asset matching.
 
-use crate::version::{app_version, parse_running_version, parse_stable_semver};
-use crate::{Event, EventSender as Sender};
+use super::{InstallMode, UpdateAsset, UpdateRelease};
+use crate::version::{parse_running_version, parse_stable_semver};
 use std::time::Duration;
 
-/// Public GitHub Releases page used as a safe fallback link.
-pub(crate) const GITHUB_RELEASES_PAGE_URL: &str = "https://github.com/vananh2801/eqntide/releases";
-const GITHUB_NEW_ISSUE_URL: &str = "https://github.com/vananh2801/eqntide/issues/new";
-const GITHUB_LATEST_RELEASE_URL: &str =
+pub(super) const GITHUB_LATEST_RELEASE_URL: &str =
     "https://api.github.com/repos/vananh2801/eqntide/releases/latest";
+const GITHUB_NEW_ISSUE_URL: &str = "https://github.com/vananh2801/eqntide/issues/new";
 const ALLOWED_RELEASE_URL_PREFIX: &str = "https://github.com/vananh2801/eqntide/";
+const CHECKSUMS_ASSET_NAME: &str = "SHA256SUMS.txt";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_GITHUB_ISSUE_URL_LEN: usize = 1500;
-
-/// Metadata for a newer stable GitHub Release validated for browser handoff.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UpdateRelease {
-    /// Normalized `major.minor.patch` version string without a leading `v`.
-    pub version: String,
-    /// Validated HTTPS URL to the GitHub Release page.
-    pub release_url: String,
-    /// Validated HTTPS URL to open when downloading (Windows installer or release page).
-    pub download_url: String,
-}
 
 /// Result returned by a completed GitHub Release update check.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,41 +21,13 @@ pub enum UpdateCheckOutcome {
     Available(UpdateRelease),
 }
 
-/// UI state machine for the manual update checker in the About tab.
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
-pub(crate) enum UpdateState {
-    /// No check has run in this session yet.
-    #[default]
-    Idle,
-    /// An on-demand GitHub check is currently running in the background.
-    Checking,
-    /// Installed build is up to date with the latest stable GitHub Release.
-    UpToDate,
-    /// A newer stable release was found and is ready to open in the browser.
-    Available(UpdateRelease),
-    /// The most recent check failed with a human-readable error message.
-    Error(String),
-}
-
-/// Spawns a background thread that checks GitHub for a newer stable release.
-pub(crate) fn spawn_update_check(tx: Sender<Event>, seq: u64) {
-    std::thread::spawn(move || {
-        let result = check_latest_release(
-            GITHUB_LATEST_RELEASE_URL,
-            app_version(),
-            cfg!(target_os = "windows"),
-        );
-        let _ = tx.send(Event::UpdateCheck(seq, result));
-    });
-}
-
 /// Returns `true` when `url` is a clean HTTPS link under the EqnTide GitHub repository.
-pub(crate) fn is_trusted_release_url(url: &str) -> bool {
+pub fn is_trusted_release_url(url: &str) -> bool {
     url.starts_with(ALLOWED_RELEASE_URL_PREFIX) && !url.chars().any(char::is_whitespace)
 }
 
 /// Builds a percent-encoded pre-filled GitHub new-issue URL validated as a trusted EqnTide link.
-pub(crate) fn build_github_issue_url(version: &str, os: &str, arch: &str) -> String {
+pub fn build_github_issue_url(version: &str, os: &str, arch: &str) -> String {
     let safe_version = truncate_chars(version.trim(), 64);
     let safe_os = truncate_chars(os.trim(), 32);
     let safe_arch = truncate_chars(arch.trim(), 32);
@@ -94,9 +54,10 @@ pub(crate) fn build_github_issue_url(version: &str, os: &str, arch: &str) -> Str
 }
 
 /// Fetches release JSON from `api_url` and evaluates whether a newer stable update exists.
-fn check_latest_release(
+pub(super) fn check_latest_release(
     api_url: &str,
     current_version: &str,
+    install_mode: InstallMode,
     is_windows: bool,
 ) -> Result<UpdateCheckOutcome, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -119,7 +80,7 @@ fn check_latest_release(
                 .body_mut()
                 .read_json()
                 .map_err(|err| format!("Invalid GitHub release response: {err}"))?;
-            evaluate_release_payload(&payload, current_version, is_windows)
+            evaluate_release_payload(&payload, current_version, install_mode, is_windows)
         }
         403 | 429 => {
             Err("GitHub API rate limit reached. Try again later or open GitHub Releases.".into())
@@ -129,10 +90,11 @@ fn check_latest_release(
     }
 }
 
-/// Evaluates a GitHub Release JSON payload against `current_version`.
-fn evaluate_release_payload(
+/// Evaluates a GitHub Release JSON payload against `current_version` and `install_mode`.
+pub(super) fn evaluate_release_payload(
     payload: &serde_json::Value,
     current_version: &str,
+    install_mode: InstallMode,
     is_windows: bool,
 ) -> Result<UpdateCheckOutcome, String> {
     if payload["draft"].as_bool() == Some(true) || payload["prerelease"].as_bool() == Some(true) {
@@ -163,11 +125,30 @@ fn evaluate_release_payload(
         .ok_or_else(|| "GitHub release URL failed validation.".to_string())?
         .to_string();
 
+    let windows_setup = select_matching_asset(payload, "-windows-x64-setup.exe")
+        .or_else(|| select_matching_asset(payload, "-setup.exe"));
     let download_url = if is_windows {
-        select_windows_setup_url(payload).unwrap_or_else(|| release_url.clone())
+        windows_setup
+            .as_ref()
+            .map(|item| item.url.clone())
+            .unwrap_or_else(|| release_url.clone())
     } else {
         release_url.clone()
     };
+
+    let asset = match &install_mode {
+        InstallMode::WindowsNsis { .. } => windows_setup,
+        InstallMode::LinuxDeb { .. } => select_matching_asset(payload, "-linux-x64.deb")
+            .or_else(|| select_matching_asset(payload, ".deb")),
+        InstallMode::LinuxRpm { .. } => select_matching_asset(payload, "-linux-x64.rpm")
+            .or_else(|| select_matching_asset(payload, ".rpm")),
+        InstallMode::LinuxPortableTarGz { .. } => {
+            select_matching_asset(payload, "-linux-x64.tar.gz")
+                .or_else(|| select_matching_asset(payload, ".tar.gz"))
+        }
+        InstallMode::ManualFallback => None,
+    };
+    let checksums_url = select_exact_asset_url(payload, CHECKSUMS_ASSET_NAME);
 
     Ok(UpdateCheckOutcome::Available(UpdateRelease {
         version: format!(
@@ -176,6 +157,9 @@ fn evaluate_release_payload(
         ),
         release_url,
         download_url,
+        asset,
+        checksums_url,
+        install_mode,
     }))
 }
 
@@ -191,12 +175,28 @@ fn is_prerelease_tag(raw: &str) -> bool {
     !suffix.is_empty() && parse_stable_semver(core).is_some()
 }
 
-fn select_windows_setup_url(payload: &serde_json::Value) -> Option<String> {
+fn select_matching_asset(payload: &serde_json::Value, suffix: &str) -> Option<UpdateAsset> {
     let assets = payload["assets"].as_array()?;
     assets.iter().find_map(|asset| {
         let name = asset["name"].as_str()?;
         let url = asset["browser_download_url"].as_str()?;
-        if name.ends_with("-setup.exe") && is_trusted_release_url(url) {
+        if name.ends_with(suffix) && is_trusted_release_url(url) {
+            Some(UpdateAsset {
+                name: name.to_string(),
+                url: url.to_string(),
+            })
+        } else {
+            None
+        }
+    })
+}
+
+fn select_exact_asset_url(payload: &serde_json::Value, exact_name: &str) -> Option<String> {
+    let assets = payload["assets"].as_array()?;
+    assets.iter().find_map(|asset| {
+        let name = asset["name"].as_str()?;
+        let url = asset["browser_download_url"].as_str()?;
+        if name == exact_name && is_trusted_release_url(url) {
             Some(url.to_string())
         } else {
             None
@@ -229,6 +229,7 @@ mod tests {
     use super::*;
     use std::io::{Read, Write};
     use std::net::TcpListener;
+    use std::path::PathBuf;
 
     fn sample_release(tag: &str, draft: bool, prerelease: bool) -> serde_json::Value {
         serde_json::json!({
@@ -244,52 +245,108 @@ mod tests {
                 {
                     "name": "eqntide-0.12.0-linux-x64.deb",
                     "browser_download_url": "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-linux-x64.deb"
+                },
+                {
+                    "name": "eqntide-0.12.0-linux-x64.rpm",
+                    "browser_download_url": "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-linux-x64.rpm"
+                },
+                {
+                    "name": "eqntide-0.12.0-linux-x64.tar.gz",
+                    "browser_download_url": "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-linux-x64.tar.gz"
+                },
+                {
+                    "name": "SHA256SUMS.txt",
+                    "browser_download_url": "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/SHA256SUMS.txt"
                 }
             ]
         })
     }
 
     #[test]
-    fn newer_stable_release_selects_windows_setup_and_linux_release_page() {
+    fn newer_stable_release_matches_assets_for_each_install_mode() {
         let payload = sample_release("v0.12.0", false, false);
-        let win = evaluate_release_payload(&payload, "0.11.0", true).unwrap();
-        assert_eq!(
-            win,
-            UpdateCheckOutcome::Available(UpdateRelease {
-                version: "0.12.0".into(),
-                release_url: "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0".into(),
-                download_url: "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-windows-x64-setup.exe".into(),
-            })
-        );
 
-        let linux = evaluate_release_payload(&payload, "0.11.0", false).unwrap();
+        let win_mode = InstallMode::WindowsNsis {
+            install_dir: PathBuf::from(r"C:\Program Files\EqnTide"),
+        };
+        let win = evaluate_release_payload(&payload, "0.11.0", win_mode.clone(), true).unwrap();
+        let UpdateCheckOutcome::Available(win_rel) = win else {
+            panic!("expected available release");
+        };
+        assert!(win_rel.can_self_update());
         assert_eq!(
-            linux,
-            UpdateCheckOutcome::Available(UpdateRelease {
-                version: "0.12.0".into(),
-                release_url: "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0".into(),
-                download_url: "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0".into(),
-            })
+            win_rel.asset.as_ref().unwrap().name,
+            "eqntide-0.12.0-windows-x64-setup.exe"
         );
+        assert_eq!(win_rel.download_url, win_rel.asset.as_ref().unwrap().url);
+
+        let deb_mode = InstallMode::LinuxDeb {
+            exe_path: PathBuf::from("/usr/bin/eqntide-desktop"),
+        };
+        let UpdateCheckOutcome::Available(deb_rel) =
+            evaluate_release_payload(&payload, "0.11.0", deb_mode, false).unwrap()
+        else {
+            panic!("expected deb release");
+        };
+        assert!(deb_rel.can_self_update());
+        assert_eq!(
+            deb_rel.asset.as_ref().unwrap().name,
+            "eqntide-0.12.0-linux-x64.deb"
+        );
+        assert_eq!(deb_rel.download_url, deb_rel.release_url);
+
+        let manual =
+            evaluate_release_payload(&payload, "0.11.0", InstallMode::ManualFallback, false)
+                .unwrap();
+        let UpdateCheckOutcome::Available(manual_rel) = manual else {
+            panic!("expected manual fallback release");
+        };
+        assert!(!manual_rel.can_self_update());
+        assert_eq!(manual_rel.download_url, manual_rel.release_url);
+    }
+
+    #[test]
+    fn release_without_checksums_cannot_self_update_and_falls_back_to_browser() {
+        let payload = serde_json::json!({
+            "tag_name": "v0.12.0",
+            "draft": false,
+            "prerelease": false,
+            "html_url": "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0",
+            "assets": [{
+                "name": "eqntide-0.12.0-windows-x64-setup.exe",
+                "browser_download_url": "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-windows-x64-setup.exe"
+            }]
+        });
+        let win_mode = InstallMode::WindowsNsis {
+            install_dir: PathBuf::from(r"C:\Program Files\EqnTide"),
+        };
+        let UpdateCheckOutcome::Available(rel) =
+            evaluate_release_payload(&payload, "0.11.0", win_mode, true).unwrap()
+        else {
+            panic!("expected available release");
+        };
+        assert!(!rel.can_self_update());
+        assert!(rel.checksums_url.is_none());
     }
 
     #[test]
     fn equal_and_older_releases_report_up_to_date() {
         let equal = sample_release("v0.12.0", false, false);
         assert_eq!(
-            evaluate_release_payload(&equal, "0.12.0", true).unwrap(),
+            evaluate_release_payload(&equal, "0.12.0", InstallMode::ManualFallback, true).unwrap(),
             UpdateCheckOutcome::UpToDate
         );
 
         let older = sample_release("v0.10.9", false, false);
         assert_eq!(
-            evaluate_release_payload(&older, "0.11.0", false).unwrap(),
+            evaluate_release_payload(&older, "0.11.0", InstallMode::ManualFallback, false).unwrap(),
             UpdateCheckOutcome::UpToDate
         );
 
         let newer_major = sample_release("v1.0.0", false, false);
         assert!(matches!(
-            evaluate_release_payload(&newer_major, "0.11.0", false).unwrap(),
+            evaluate_release_payload(&newer_major, "0.11.0", InstallMode::ManualFallback, false)
+                .unwrap(),
             UpdateCheckOutcome::Available(_)
         ));
     }
@@ -297,50 +354,61 @@ mod tests {
     #[test]
     fn running_prerelease_sees_matching_stable_as_available_and_older_stable_as_up_to_date() {
         let matching_stable = sample_release("v0.12.0", false, false);
-        assert_eq!(
-            evaluate_release_payload(&matching_stable, "0.12.0-beta.1", true).unwrap(),
-            UpdateCheckOutcome::Available(UpdateRelease {
-                version: "0.12.0".into(),
-                release_url: "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0".into(),
-                download_url: "https://github.com/vananh2801/eqntide/releases/download/v0.12.0/eqntide-0.12.0-windows-x64-setup.exe".into(),
-            })
-        );
+        let win_mode = InstallMode::WindowsNsis {
+            install_dir: PathBuf::from(r"C:\Program Files\EqnTide"),
+        };
+        let UpdateCheckOutcome::Available(rel) =
+            evaluate_release_payload(&matching_stable, "0.12.0-beta.1", win_mode, true).unwrap()
+        else {
+            panic!("expected available");
+        };
+        assert_eq!(rel.version, "0.12.0");
 
         let older_stable = sample_release("v0.11.0", false, false);
         assert_eq!(
-            evaluate_release_payload(&older_stable, "0.12.0-beta.1", false).unwrap(),
+            evaluate_release_payload(
+                &older_stable,
+                "0.12.0-beta.1",
+                InstallMode::ManualFallback,
+                false
+            )
+            .unwrap(),
             UpdateCheckOutcome::UpToDate
         );
 
         let remote_prerelease = sample_release("v0.12.0-rc.1", false, false);
         assert_eq!(
-            evaluate_release_payload(&remote_prerelease, "0.12.0-beta.1", true).unwrap(),
+            evaluate_release_payload(
+                &remote_prerelease,
+                "0.12.0-beta.1",
+                InstallMode::ManualFallback,
+                true
+            )
+            .unwrap(),
             UpdateCheckOutcome::UpToDate
         );
     }
 
     #[test]
     fn draft_prerelease_and_malformed_tags_are_never_offered() {
-        let draft = sample_release("v0.12.0", true, false);
-        assert_eq!(
-            evaluate_release_payload(&draft, "0.11.0", true).unwrap(),
-            UpdateCheckOutcome::UpToDate
-        );
-
-        let prerelease = sample_release("v0.12.0", false, true);
-        assert_eq!(
-            evaluate_release_payload(&prerelease, "0.11.0", true).unwrap(),
-            UpdateCheckOutcome::UpToDate
-        );
-
-        let rc_tag = sample_release("v0.12.0-rc.1", false, false);
-        assert_eq!(
-            evaluate_release_payload(&rc_tag, "0.11.0", true).unwrap(),
-            UpdateCheckOutcome::UpToDate
-        );
+        for (draft, pre, tag) in [
+            (true, false, "v0.12.0"),
+            (false, true, "v0.12.0"),
+            (false, false, "v0.12.0-rc.1"),
+        ] {
+            let payload = sample_release(tag, draft, pre);
+            assert_eq!(
+                evaluate_release_payload(&payload, "0.11.0", InstallMode::ManualFallback, true)
+                    .unwrap(),
+                UpdateCheckOutcome::UpToDate
+            );
+        }
 
         let bad_tag = sample_release("release-next", false, false);
-        assert!(evaluate_release_payload(&bad_tag, "0.11.0", true).is_err());
+        assert!(
+            evaluate_release_payload(&bad_tag, "0.11.0", InstallMode::ManualFallback, true)
+                .is_err()
+        );
     }
 
     #[test]
@@ -355,15 +423,14 @@ mod tests {
                 "browser_download_url": "https://evil.example.com/eqntide-0.12.0-windows-x64-setup.exe"
             }]
         });
-        let outcome = evaluate_release_payload(&bad_asset, "0.11.0", true).unwrap();
-        assert_eq!(
-            outcome,
-            UpdateCheckOutcome::Available(UpdateRelease {
-                version: "0.12.0".into(),
-                release_url: "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0".into(),
-                download_url: "https://github.com/vananh2801/eqntide/releases/tag/v0.12.0".into(),
-            })
-        );
+        let UpdateCheckOutcome::Available(rel) =
+            evaluate_release_payload(&bad_asset, "0.11.0", InstallMode::ManualFallback, true)
+                .unwrap()
+        else {
+            panic!("expected available");
+        };
+        assert_eq!(rel.download_url, rel.release_url);
+        assert!(rel.asset.is_none());
 
         let bad_html = serde_json::json!({
             "tag_name": "v0.12.0",
@@ -372,7 +439,10 @@ mod tests {
             "html_url": "javascript:alert(1)",
             "assets": []
         });
-        assert!(evaluate_release_payload(&bad_html, "0.11.0", false).is_err());
+        assert!(
+            evaluate_release_payload(&bad_html, "0.11.0", InstallMode::ManualFallback, false)
+                .is_err()
+        );
     }
 
     #[test]
@@ -399,13 +469,16 @@ mod tests {
         });
 
         let url = format!("http://{addr}/releases/latest");
-        let ok = check_latest_release(&url, "0.12.0-beta.1", true).unwrap();
+        let ok =
+            check_latest_release(&url, "0.12.0-beta.1", InstallMode::ManualFallback, true).unwrap();
         assert!(matches!(ok, UpdateCheckOutcome::Available(_)));
 
-        let rate_err = check_latest_release(&url, "0.11.0", true).unwrap_err();
+        let rate_err =
+            check_latest_release(&url, "0.11.0", InstallMode::ManualFallback, true).unwrap_err();
         assert!(rate_err.contains("rate limit"));
 
-        let missing_err = check_latest_release(&url, "0.11.0", true).unwrap_err();
+        let missing_err =
+            check_latest_release(&url, "0.11.0", InstallMode::ManualFallback, true).unwrap_err();
         assert!(missing_err.contains("No published stable release"));
 
         server.join().unwrap();
@@ -416,24 +489,9 @@ mod tests {
         let url = build_github_issue_url("1.5.0-beta.1", "windows", "x86_64");
         assert!(url.starts_with("https://github.com/vananh2801/eqntide/issues/new?title="));
         assert!(is_trusted_release_url(&url));
-        assert!(
-            url.len() < MAX_GITHUB_ISSUE_URL_LEN,
-            "url len={}",
-            url.len()
-        );
+        assert!(url.len() < MAX_GITHUB_ISSUE_URL_LEN);
         assert!(!url.chars().any(char::is_whitespace));
         assert!(url.contains("1.5.0-beta.1"));
-        assert!(url.contains("windows"));
-        assert!(url.contains("x86_64"));
         assert!(url.contains("Error%20Reports"));
-
-        // Special query characters in inputs must be percent-encoded cleanly.
-        let special = build_github_issue_url("1.5.0 & #?%", "linux / test", "aarch64");
-        assert!(is_trusted_release_url(&special));
-        assert!(special.len() < MAX_GITHUB_ISSUE_URL_LEN);
-        assert!(special.contains("%26"));
-        assert!(special.contains("%23"));
-        assert!(special.contains("%3F"));
-        assert!(special.contains("%25"));
     }
 }

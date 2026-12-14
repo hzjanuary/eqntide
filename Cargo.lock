@@ -1311,6 +1311,7 @@ dependencies = [
  "eqntide",
  "eqntide-bridge",
  "eqntide-editor",
+ "flate2",
  "fs2",
  "hdrshot-egui-backend",
  "image",

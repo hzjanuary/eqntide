@@ -11,6 +11,8 @@ use crate::{
 };
 use eframe::egui::{self, Vec2};
 
+use std::sync::atomic::Ordering;
+
 const ABOUT_LOGO_SIZE: f32 = 80.0;
 
 impl App {
@@ -182,28 +184,50 @@ impl App {
                         .strong()
                         .color(tokens.accent),
                 );
+                if let Some(notice) = &self.update_notice {
+                    ui.add_space(theme::SPACE_XS);
+                    ui.label(egui::RichText::new(notice).small().color(tokens.text_muted));
+                }
                 ui.add_space(theme::SPACE_XS);
                 ui.horizontal_wrapped(|ui| {
-                    let button_label = if cfg!(target_os = "windows")
-                        && release.download_url != release.release_url
-                    {
-                        format!("Download v{}", release.version)
+                    if release.can_self_update() {
+                        if ui::widgets::primary_button_with(ui, tokens, true, |ui| {
+                            ui.add(
+                                egui::Button::new("Update & Restart")
+                                    .min_size(Vec2::new(0.0, theme::BUTTON_HEIGHT)),
+                            )
+                        })
+                        .clicked()
+                        {
+                            if self.session.is_some() || self.draft_dirty || self.is_dirty() {
+                                self.update_notice = None;
+                                self.update_state = UpdateState::ConfirmRestart(release.clone());
+                            } else {
+                                self.start_update_install(release.clone());
+                            }
+                        }
                     } else {
-                        format!("Open release v{}", release.version)
-                    };
-                    if ui::widgets::primary_button_with(ui, tokens, true, |ui| {
-                        ui.add(
-                            egui::Button::new(button_label)
-                                .min_size(Vec2::new(0.0, theme::BUTTON_HEIGHT)),
-                        )
-                    })
-                    .clicked()
-                        && update::is_trusted_release_url(&release.download_url)
-                    {
-                        ui.ctx()
-                            .open_url(egui::OpenUrl::new_tab(release.download_url.clone()));
+                        let button_label = if cfg!(target_os = "windows")
+                            && release.download_url != release.release_url
+                        {
+                            format!("Download v{}", release.version)
+                        } else {
+                            format!("Open release v{}", release.version)
+                        };
+                        if ui::widgets::primary_button_with(ui, tokens, true, |ui| {
+                            ui.add(
+                                egui::Button::new(button_label)
+                                    .min_size(Vec2::new(0.0, theme::BUTTON_HEIGHT)),
+                            )
+                        })
+                        .clicked()
+                            && update::is_trusted_release_url(&release.download_url)
+                        {
+                            ui.ctx()
+                                .open_url(egui::OpenUrl::new_tab(release.download_url.clone()));
+                        }
                     }
-                    if release.download_url != release.release_url
+                    if (release.can_self_update() || release.download_url != release.release_url)
                         && ui::widgets::standard_button(ui, "Release notes").clicked()
                         && update::is_trusted_release_url(&release.release_url)
                     {
@@ -213,6 +237,119 @@ impl App {
                     if ui::widgets::standard_button(ui, "Check again").clicked() {
                         self.start_update_check();
                     }
+                });
+                if cfg!(target_os = "windows") && release.can_self_update() {
+                    ui.add_space(theme::SPACE_XS);
+                    ui.label(
+                        egui::RichText::new(
+                            "Close Word, PowerPoint, and WPS before updating so add-ins update cleanly.",
+                        )
+                        .small()
+                        .color(tokens.text_muted),
+                    );
+                }
+            }
+            UpdateState::ConfirmRestart(release) => {
+                ui.label(
+                    egui::RichText::new(format!("Update available: v{}", release.version))
+                        .strong()
+                        .color(tokens.accent),
+                );
+                ui.add_space(theme::SPACE_XS);
+                ui.label(
+                    egui::RichText::new(
+                        "You have an active Office session or unsaved equation. Save or close it before updating, or click Proceed anyway.",
+                    )
+                    .small()
+                    .color(tokens.error_fg),
+                );
+                if cfg!(target_os = "windows") {
+                    ui.add_space(theme::SPACE_XS);
+                    ui.label(
+                        egui::RichText::new(
+                            "Close Word, PowerPoint, and WPS before updating so add-ins update cleanly.",
+                        )
+                        .small()
+                        .color(tokens.text_muted),
+                    );
+                }
+                ui.add_space(theme::SPACE_XS);
+                ui.horizontal_wrapped(|ui| {
+                    if ui::widgets::primary_button_with(ui, tokens, true, |ui| {
+                        ui.add(
+                            egui::Button::new("Proceed anyway")
+                                .min_size(Vec2::new(0.0, theme::BUTTON_HEIGHT)),
+                        )
+                    })
+                    .clicked()
+                    {
+                        self.start_update_install(release.clone());
+                    }
+                    if ui::widgets::standard_button(ui, "Cancel").clicked() {
+                        self.update_state = UpdateState::Available(release);
+                    }
+                });
+            }
+            UpdateState::Downloading { release, progress } => {
+                let status_label = match progress.total {
+                    Some(total) if total > 0 => {
+                        let percent =
+                            ((progress.downloaded as f64 / total as f64) * 100.0).clamp(0.0, 100.0);
+                        format!(
+                            "Downloading v{}… {:.0}% ({} / {})",
+                            release.version,
+                            percent,
+                            format_byte_size(progress.downloaded),
+                            format_byte_size(total)
+                        )
+                    }
+                    _ => format!(
+                        "Downloading v{}… ({})",
+                        release.version,
+                        format_byte_size(progress.downloaded)
+                    ),
+                };
+                ui.label(egui::RichText::new(status_label).color(tokens.text_primary));
+                ui.add_space(theme::SPACE_XS);
+                let fraction = match progress.total {
+                    Some(total) if total > 0 => {
+                        (progress.downloaded as f32 / total as f32).clamp(0.0, 1.0)
+                    }
+                    _ => 0.0,
+                };
+                let mut bar = egui::ProgressBar::new(fraction).desired_width(280.0);
+                if progress.total.is_none_or(|total| total == 0) {
+                    bar = bar.animate(true);
+                }
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(bar);
+                    if ui::widgets::standard_button(ui, "Cancel").clicked() {
+                        self.update_cancel.store(true, Ordering::Release);
+                    }
+                });
+            }
+            UpdateState::Verifying(release) => {
+                ui.horizontal_wrapped(|ui| {
+                    ui.add_enabled_ui(false, |ui| ui::widgets::standard_button(ui, "Verifying…"));
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Verifying v{} SHA-256 checksum…",
+                            release.version
+                        ))
+                        .color(tokens.text_muted),
+                    );
+                });
+            }
+            UpdateState::Installing(release) => {
+                ui.horizontal_wrapped(|ui| {
+                    ui.add_enabled_ui(false, |ui| ui::widgets::standard_button(ui, "Installing…"));
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Installing v{}… Confirm any administrator prompt to restart.",
+                            release.version
+                        ))
+                        .color(tokens.text_muted),
+                    );
                 });
             }
             UpdateState::Error(err) => {
@@ -309,5 +446,17 @@ impl App {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(issue_url));
             }
         }
+    }
+}
+
+fn format_byte_size(bytes: u64) -> String {
+    const MIB: f64 = 1024.0 * 1024.0;
+    const KIB: f64 = 1024.0;
+    if bytes >= 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / MIB)
+    } else if bytes >= 1024 {
+        format!("{:.0} KB", bytes as f64 / KIB)
+    } else {
+        format!("{bytes} B")
     }
 }

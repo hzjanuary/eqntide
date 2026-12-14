@@ -35,8 +35,9 @@ jobs:
           pattern: eqntide-*
           path: dist
           merge-multiple: true
-      - name: Verify complete release asset set
-        run: python scripts/packaging/check_release.py --artifacts dist
+      - name: Generate and verify release checksums and assets
+        run: |
+          python scripts/packaging/check_release.py --write-checksums dist --artifacts dist
       - name: Publish release assets
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
@@ -47,3 +48,4 @@ jobs:
             dist/*/*/*.deb
             dist/*/*/*.rpm
             dist/*/*/*.exe
+            dist/SHA256SUMS.txt

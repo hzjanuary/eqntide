@@ -285,6 +285,10 @@ pub struct App {
     pub(super) update_state: UpdateState,
     /// Monotonic sequence ID discarding stale background update check responses.
     pub(super) update_check_seq: u64,
+    /// Cancellation flag shared with the active update download worker.
+    pub(super) update_cancel: Arc<std::sync::atomic::AtomicBool>,
+    /// Inline status note shown under `UpdateState::Available` (e.g., `"Update cancelled."`).
+    pub(super) update_notice: Option<String>,
     /// Transient informational or error message displayed in the status bar.
     pub(super) status: String,
     /// Cached compatibility warning `(render_key, latex_gen, target, message)`.
@@ -437,6 +441,7 @@ impl App {
         );
         gpu::register_fonts(egui_ctx);
         runtime::start_bridge(tx.clone());
+        std::thread::spawn(crate::update::cleanup_updates_dir);
         let mut app = Self::from_parts(Some(instance), tx, rx, args);
         app.gpu_profile = gpu_profile;
         app.native_software_background = is_software_backend;
@@ -537,6 +542,8 @@ impl App {
             logo_texture: None,
             update_state: UpdateState::Idle,
             update_check_seq: 0,
+            update_cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            update_notice: None,
             status: String::new(),
             texture: None,
             rendered: None,

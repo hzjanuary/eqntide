@@ -38,6 +38,7 @@ directories = { workspace = true }
 zip = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 smithay-clipboard = "0.7.3"
 x11rb = { version = "0.13", default-features = false }
 url = "2"

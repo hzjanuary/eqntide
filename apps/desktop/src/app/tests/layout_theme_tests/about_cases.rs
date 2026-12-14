@@ -43,6 +43,9 @@ fn about_long_paths_and_update_feedback_stay_inside_their_cards() {
                 version: "99.0.0".into(),
                 release_url: "https://github.com/vananh2801/eqntide/releases/tag/v99.0.0".into(),
                 download_url: "https://github.com/vananh2801/eqntide/releases/tag/v99.0.0".into(),
+                asset: None,
+                checksums_url: None,
+                install_mode: crate::update::InstallMode::ManualFallback,
             }),
         ] {
             let ctx = egui::Context::default();

@@ -11,7 +11,7 @@ use eqntide::MathNode;
 use eqntide_editor::Editor;
 use std::{
     path::{Path, PathBuf},
-    sync::atomic::Ordering,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 
@@ -326,6 +326,7 @@ impl App {
                 }
                 Event::UpdateCheck(seq, result) => {
                     if seq == self.update_check_seq {
+                        self.update_notice = None;
                         self.update_state = match result {
                             Ok(UpdateCheckOutcome::UpToDate) => UpdateState::UpToDate,
                             Ok(UpdateCheckOutcome::Available(release)) => {
@@ -333,6 +334,62 @@ impl App {
                             }
                             Err(err) => UpdateState::Error(err),
                         };
+                    }
+                }
+                Event::UpdateDownloadProgress(seq, progress) => {
+                    if seq == self.update_check_seq {
+                        if let UpdateState::Downloading { release, .. } = &self.update_state {
+                            self.update_state = UpdateState::Downloading {
+                                release: release.clone(),
+                                progress,
+                            };
+                        }
+                    }
+                }
+                Event::UpdateVerifying(seq) => {
+                    if seq == self.update_check_seq {
+                        if let UpdateState::Downloading { release, .. } = &self.update_state {
+                            self.update_state = UpdateState::Verifying(release.clone());
+                        }
+                    }
+                }
+                Event::UpdateInstalling(seq) => {
+                    if seq == self.update_check_seq {
+                        let active_release = match &self.update_state {
+                            UpdateState::Downloading { release, .. }
+                            | UpdateState::Verifying(release) => Some(release.clone()),
+                            _ => None,
+                        };
+                        if let Some(release) = active_release {
+                            self.update_state = UpdateState::Installing(release);
+                        }
+                    }
+                }
+                Event::UpdateInstallFinished(seq, result) => {
+                    if seq == self.update_check_seq {
+                        let active_release = match &self.update_state {
+                            UpdateState::Downloading { release, .. }
+                            | UpdateState::Verifying(release)
+                            | UpdateState::Installing(release) => Some(release.clone()),
+                            _ => None,
+                        };
+                        match result {
+                            Ok(update::UpdateInstallOutcome::Cancelled) => {
+                                self.update_notice = Some("Update cancelled.".into());
+                                if let Some(release) = active_release {
+                                    self.update_state = UpdateState::Available(release);
+                                } else {
+                                    self.update_state = UpdateState::Idle;
+                                }
+                            }
+                            Ok(update::UpdateInstallOutcome::ReadyToRestart(maybe_exe)) => {
+                                self.perform_update_restart(ctx, maybe_exe);
+                            }
+                            Err(err) => {
+                                self.update_notice = None;
+                                self.update_state = UpdateState::Error(err);
+                            }
+                        }
                     }
                 }
                 Event::ErrorReportDir(path) => {
@@ -349,12 +406,68 @@ impl App {
 
     /// Starts a manual GitHub Release check off-thread unless one is already in flight.
     pub(super) fn start_update_check(&mut self) {
-        if matches!(self.update_state, UpdateState::Checking) {
+        if matches!(
+            self.update_state,
+            UpdateState::Checking
+                | UpdateState::Downloading { .. }
+                | UpdateState::Verifying(_)
+                | UpdateState::Installing(_)
+        ) {
             return;
         }
         self.update_check_seq = self.update_check_seq.wrapping_add(1);
+        self.update_notice = None;
         self.update_state = UpdateState::Checking;
         update::spawn_update_check(self.tx.clone(), self.update_check_seq);
+    }
+
+    /// Starts downloading, verifying, and installing `release` on a background thread.
+    pub(super) fn start_update_install(&mut self, release: update::UpdateRelease) {
+        if matches!(
+            self.update_state,
+            UpdateState::Checking
+                | UpdateState::Downloading { .. }
+                | UpdateState::Verifying(_)
+                | UpdateState::Installing(_)
+        ) {
+            return;
+        }
+        self.update_check_seq = self.update_check_seq.wrapping_add(1);
+        self.update_notice = None;
+        self.update_cancel = std::sync::Arc::new(AtomicBool::new(false));
+        self.update_state = UpdateState::Downloading {
+            release: release.clone(),
+            progress: update::UpdateProgress {
+                downloaded: 0,
+                total: None,
+            },
+        };
+        update::spawn_update_download_and_install(
+            self.tx.clone(),
+            self.update_check_seq,
+            release,
+            self.update_cancel.clone(),
+        );
+    }
+
+    /// Drops the single-instance lock, spawns `maybe_exe` on Linux, and exits cleanly.
+    pub(super) fn perform_update_restart(
+        &mut self,
+        ctx: &egui::Context,
+        maybe_exe: Option<PathBuf>,
+    ) {
+        self.flush_settings();
+        self.bridge.take();
+        self._instance.take();
+        if let Some(exe_path) = maybe_exe {
+            if let Err(err) = std::process::Command::new(&exe_path).spawn() {
+                self.update_state =
+                    UpdateState::Error(format!("Updated successfully, but restart failed: {err}"));
+                return;
+            }
+        }
+        self.allow_close = true;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 
     /// Synchronizes the active output target mode (`omml` or `mathtype`) with the local bridge.
