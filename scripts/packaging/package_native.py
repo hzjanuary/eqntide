@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
@@ -15,6 +16,17 @@ from workspace_version import validate_workspace, workspace_version
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = workspace_version(ROOT)
 
+MAX_LINUX_GLIBC = (2, 34)
+MAX_LINUX_GLIBC_LABEL = ".".join(str(part) for part in MAX_LINUX_GLIBC)
+ALLOWED_LINUX_DT_NEEDED = {
+    "eqntide-cli": frozenset({"libc.so.6", "libm.so.6", "libgcc_s.so.1"}),
+    "eqntide-desktop": frozenset(
+        {"libc.so.6", "libm.so.6", "libgcc_s.so.1", "libfreetype.so.6", "libfontconfig.so.1"}
+    ),
+}
+DT_NEEDED_RE = re.compile(r"\(NEEDED\)\s+Shared library:\s+\[([^\]]+)\]")
+GLIBC_VERSION_NEED_RE = re.compile(r"\bName:\s+GLIBC_([0-9]+(?:\.[0-9]+)+)\b")
+
 # Both package managers run this as root; the helper drops privileges first.
 SESSION_POSTINSTALL = """/usr/bin/python3 /usr/lib/eqntide/scripts/install-session-addins.py --package-install || true
 """
@@ -23,6 +35,72 @@ SESSION_POSTINSTALL = """/usr/bin/python3 /usr/lib/eqntide/scripts/install-sessi
 def validate_versions(package_version, root=ROOT, metadata=None):
     """Validate inherited versions using the complete Cargo workspace membership."""
     return validate_workspace(root, package_version, metadata=metadata)
+
+
+def parse_glibc_version(version_str):
+    """Parse a dotted GLIBC version label such as '2.34' into an integer tuple."""
+    return tuple(int(part) for part in version_str.split("."))
+
+
+def parse_readelf_output(readelf_text):
+    """Extract DT_NEEDED library names and GLIBC version requirements from `readelf -d -V`."""
+    needed = set(DT_NEEDED_RE.findall(readelf_text))
+    glibc_versions = set(GLIBC_VERSION_NEED_RE.findall(readelf_text))
+    return needed, glibc_versions
+
+
+def validate_linux_elf_abi(
+    binary_dir,
+    allow_host_glibc=False,
+    max_glibc=MAX_LINUX_GLIBC,
+    run=None,
+    which=None,
+):
+    """Verify Linux binaries meet the portable GLIBC ceiling and approved DT_NEEDED surface."""
+    run_cmd = subprocess.run if run is None else run
+    which_cmd = shutil.which if which is None else which
+    readelf = which_cmd("readelf")
+    if readelf is None:
+        raise RuntimeError(
+            "Missing 'readelf' in PATH (install binutils) to validate Linux ELF ABI compatibility."
+        )
+    max_label = ".".join(str(part) for part in max_glibc)
+    for name in ("eqntide-cli", "eqntide-desktop"):
+        binary = binary_dir / name
+        if not binary.is_file():
+            raise FileNotFoundError(
+                f"Missing built binary '{binary}'. Build portable Linux binaries first "
+                "(e.g. `python3 scripts/packaging/build_linux_portable.py`)."
+            )
+        result = run_cmd(
+            [readelf, "-d", "-V", str(binary)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        needed, glibc_versions = parse_readelf_output(result.stdout)
+        unexpected = sorted(needed - ALLOWED_LINUX_DT_NEEDED[name])
+        if unexpected:
+            raise RuntimeError(
+                f"Unexpected DT_NEEDED shared libraries in {name} ({binary}): {', '.join(unexpected)}. "
+                f"Approved set: {', '.join(sorted(ALLOWED_LINUX_DT_NEEDED[name]))}."
+            )
+        exceeding = sorted(
+            (ver for ver in glibc_versions if parse_glibc_version(ver) > max_glibc),
+            key=parse_glibc_version,
+        )
+        if exceeding:
+            formatted = ", ".join(f"GLIBC_{ver}" for ver in exceeding)
+            message = (
+                f"Linux binary {name} ({binary}) requires {formatted}, exceeding the portable "
+                f"GLIBC_{max_label} ceiling. Build portable Linux binaries with "
+                "`python3 scripts/packaging/build_linux_portable.py` before packaging "
+                "(or pass `--allow-host-glibc` for local same-machine testing only)."
+            )
+            if allow_host_glibc:
+                print(f"WARNING: {message}", file=sys.stderr)
+            else:
+                raise RuntimeError(message)
 
 
 def _is_valid_prerelease_suffix(suffix):
@@ -212,6 +290,11 @@ def main():
     parser.add_argument("--print-version", action="store_true", help="Print the resolved release version and exit")
     parser.add_argument("--profile", default="release")
     parser.add_argument("--format", choices=("portable", "deb", "rpm", "all"), default="portable")
+    parser.add_argument(
+        "--allow-host-glibc",
+        action="store_true",
+        help="Downgrade the Linux GLIBC ceiling check to a warning for local same-machine testing only",
+    )
     parser.add_argument("--output", type=Path, default=ROOT / "dist", help="Output root; packages go under <root>/<platform>/<version>/")
     args = parser.parse_args()
     validate_versions(VERSION)
@@ -239,6 +322,8 @@ def main():
     binary_dir = ROOT / "target" / args.target / args.profile
     if not binary_dir.exists():
         binary_dir = ROOT / "target" / args.profile
+    if not windows:
+        validate_linux_elf_abi(binary_dir, allow_host_glibc=args.allow_host_glibc)
     args.output = output_directory(args.output, args.target, release_version)
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="eqntide-package-") as temp:
@@ -273,7 +358,7 @@ def main():
                 "Conflicts: eqn-tide, eqntide-native-preview\n"
                 "Replaces: eqn-tide, eqntide-native-preview\n"
                 "Provides: eqn-tide, eqntide-native-preview\n"
-                "Depends: libc6, libgcc-s1, libgl1, libx11-6, libxcb1, libxkbcommon0, libwayland-client0, libfontconfig1, libfreetype6, libdbus-1-3, xdg-desktop-portal, zenity, python3\n"
+                f"Depends: libc6 (>= {MAX_LINUX_GLIBC_LABEL}), libgcc-s1, libgl1, libx11-6, libxcb1, libxkbcommon0, libwayland-client0, libfontconfig1, libfreetype6, libdbus-1-3, xdg-desktop-portal, zenity, python3\n"
                 "Description: EqnTide native Rust equation editor, DOCX converter, and Office/WPS bridge\n"
             )
             (control / "postinst").write_text('#!/bin/sh\nset -e\nif [ "$1" = configure ]; then\n' + SESSION_POSTINSTALL + 'fi\nexit 0\n')

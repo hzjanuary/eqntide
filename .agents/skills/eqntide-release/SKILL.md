@@ -70,7 +70,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 cargo deny --all-features --workspace --locked check advisories licenses bans sources
 python3 scripts/packaging/check_release.py
 python3 scripts/assets/render_icons.py --check
-python3 -m py_compile scripts/packaging/package_native.py scripts/packaging/check_release.py scripts/install/configure_wps.py scripts/install/install-session-addins.py addins/word/build_dotm.py addins/powerpoint/build_ppam.py
+python3 -m py_compile scripts/packaging/build_linux_portable.py scripts/packaging/package_native.py scripts/packaging/check_release.py scripts/install/configure_wps.py scripts/install/install-session-addins.py addins/word/build_dotm.py addins/powerpoint/build_ppam.py
 python3 -m unittest discover -s tests/python -p "test_*.py"
 node scripts/checks/check_addin_scripts.js
 npm ci --prefix tests/wps
@@ -87,10 +87,14 @@ Always build the full `--workspace` (root `Cargo.toml` sets `default-members = [
 
 ### Linux (`dist/linux/<version>/`)
 
+Everyday development (`cargo run`, `cargo test`, `cargo clippy`) stays host-native. For distributable Linux packages, compile inside the pinned AlmaLinux 9 (`glibc 2.34`) builder container first so `eqntide-cli` and `eqntide-desktop` pass the `GLIBC <= 2.34` ELF ABI gate enforced by `package_native.py`:
+
 ```bash
-cargo build --workspace --release --locked --target x86_64-unknown-linux-gnu
+python3 scripts/packaging/build_linux_portable.py
 python3 scripts/packaging/package_native.py --target x86_64-unknown-linux-gnu --format all
 ```
+
+`build_linux_portable.py` auto-detects `podman` (Fedora) or `docker` (Ubuntu/Debian/CI) and outputs `target/x86_64-unknown-linux-gnu/release/eqntide-{cli,desktop}`. Pass `--allow-host-glibc` to `package_native.py` only for same-machine local smoke packages; never use it for release artifacts.
 
 Emits `eqntide-<version>-linux-x64.tar.gz`, `eqntide-<version>-linux-x64.deb`, and `eqntide-<version>-linux-x64.rpm`.
 

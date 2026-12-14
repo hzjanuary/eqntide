@@ -31,9 +31,27 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Validate workspace version and release tag
         run: python scripts/packaging/check_release.py
-      - name: Linux build and package dependencies
+      - name: Linux package dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxi-dev libxrandr-dev libxkbcommon-dev libgl1-mesa-dev libwayland-dev libfontconfig1-dev libfreetype-dev pkg-config rpm
+        run: sudo apt-get update && sudo apt-get install -y rpm binutils
+      - name: Resolve portable Linux builder image tag
+        if: runner.os == 'Linux'
+        id: linux_builder
+        run: |
+          echo "image=$(python scripts/packaging/build_linux_portable.py --print-image-tag)" >> "$GITHUB_OUTPUT"
+      - name: Set up Docker Buildx
+        if: runner.os == 'Linux'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build portable Linux builder image
+        if: runner.os == 'Linux'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: scripts/packaging
+          file: scripts/packaging/linux-build.Containerfile
+          load: true
+          tags: ${{ steps.linux_builder.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Rebuild Word and PowerPoint VBA add-ins
         run: |
           python -m pip install -r addins/shared/test-requirements.txt
@@ -41,7 +59,11 @@ jobs:
           python addins/powerpoint/build_ppam.py
       - name: Validate rebuilt add-ins and packaging inputs
         run: python -m unittest discover -s tests/python -p "test_*.py"
-      - name: Build native desktop and CLI
+      - name: Build native desktop and CLI (Linux portable glibc 2.34)
+        if: runner.os == 'Linux'
+        run: python scripts/packaging/build_linux_portable.py --engine docker --image "${{ steps.linux_builder.outputs.image }}" --no-build --target ${{ matrix.target }}
+      - name: Build native desktop and CLI (Windows)
+        if: runner.os == 'Windows'
         run: cargo build --workspace --release --locked --target ${{ matrix.target }}
       - name: Linux executable smoke
         if: runner.os == 'Linux'
@@ -59,6 +81,35 @@ jobs:
       - name: Package Linux
         if: runner.os == 'Linux'
         run: python scripts/packaging/package_native.py --target ${{ matrix.target }} --format all
+      - name: Cross-distro Linux DEB smoke test
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          release_version="$(python scripts/packaging/package_native.py --print-version)"
+          expected_version="$(python -c 'import sys; sys.path.insert(0, "scripts/packaging"); import package_native; print(package_native.VERSION)')"
+          deb_dir="$(realpath "dist/linux/${release_version}")"
+          deb_name="eqntide-${release_version}-linux-x64.deb"
+          for image in \
+            "docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb" \
+            "docker.io/library/debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2"; do
+            echo "=== Smoke testing ${deb_name} on ${image} ==="
+            docker run --rm \
+              -v "${deb_dir}:/pkg:ro" \
+              -e DEBIAN_FRONTEND=noninteractive \
+              -e EXPECTED_VERSION="${expected_version}" \
+              -e DEB_NAME="${deb_name}" \
+              "${image}" \
+              bash -ceu '
+                apt-get -o Acquire::Retries=3 update
+                apt-get -o Acquire::Retries=3 install -y --no-install-recommends "/pkg/${DEB_NAME}"
+                cli_out="$(/usr/bin/eqntide-cli --version)"
+                desktop_out="$(/usr/bin/eqntide-desktop --version)"
+                echo "cli: ${cli_out}"
+                echo "desktop: ${desktop_out}"
+                grep -Fq "${EXPECTED_VERSION}" <<<"${cli_out}"
+                grep -Fq "${EXPECTED_VERSION}" <<<"${desktop_out}"
+              '
+          done
       - name: Package Windows
         if: runner.os == 'Windows'
         run: python scripts/packaging/package_native.py --target ${{ matrix.target }}

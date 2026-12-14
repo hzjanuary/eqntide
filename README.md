@@ -256,10 +256,13 @@ python3 addins/word/build_dotm.py
 python3 addins/powerpoint/build_ppam.py
 
 # Linux packages -> dist/linux/<version>/
+# Build portable binaries inside the AlmaLinux 9 (glibc 2.34) container (uses podman or docker),
+# then package them with the ELF ABI gate enabled. Everyday `cargo run` / `cargo test` stays host-native.
+python3 scripts/packaging/build_linux_portable.py
 python3 scripts/packaging/package_native.py --target x86_64-unknown-linux-gnu --format all
 ```
 
-`--format all` requires both `dpkg-deb` and `rpmbuild` in `PATH`. Install them with
+`build_linux_portable.py` auto-detects `podman` (Fedora) or `docker` (Ubuntu/Debian/CI) and compiles `eqntide-cli` and `eqntide-desktop` against glibc `2.34` so one universal `.deb`/`.rpm`/`.tar.gz` runs across Ubuntu 22.04+, Linux Mint 21+, Debian 12+, LMDE 6/7, RHEL/Rocky/AlmaLinux 9+, Fedora, and Arch. `package_native.py` enforces `GLIBC <= 2.34` via `readelf` before staging; pass `--allow-host-glibc` only for same-machine developer test packages. `--format all` requires both `dpkg-deb` and `rpmbuild` in `PATH`. Install them with
 `sudo dnf install dpkg rpm-build` on Fedora, or `sudo apt install dpkg rpm` on
 Debian/Ubuntu. Use `--format portable` for TAR.GZ only, `--format deb` for DEB only,
 or `--format rpm` for RPM only. Missing tools are reported before staging any output.

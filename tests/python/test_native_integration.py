@@ -311,7 +311,7 @@ class NativeIntegration(unittest.TestCase):
                 shutil.copytree(fixture, target, dirs_exist_ok=True)
             linux_archives = []
             for version in ('1.2.3', '1.3.0', '1.3.0-beta.1'):
-                with patch.object(pack, 'validate_versions'), patch.object(pack, 'VERSION', '1.3.0' if 'beta' in version else version), patch.object(pack, 'resolve_release_version', return_value=version), patch.object(pack, 'populate', side_effect=populate), patch.object(sys, 'argv', ['package_native.py', '--target', 'x86_64-unknown-linux-gnu', '--output', str(output)]):
+                with patch.object(pack, 'validate_versions'), patch.object(pack, 'validate_linux_elf_abi'), patch.object(pack, 'VERSION', '1.3.0' if 'beta' in version else version), patch.object(pack, 'resolve_release_version', return_value=version), patch.object(pack, 'populate', side_effect=populate), patch.object(sys, 'argv', ['package_native.py', '--target', 'x86_64-unknown-linux-gnu', '--output', str(output)]):
                     pack.main()
                 folder = output / 'linux' / version
                 archive = folder / f'eqntide-{version}-linux-x64.tar.gz'
@@ -378,10 +378,15 @@ class NativeIntegration(unittest.TestCase):
         ]
         self.assertEqual(mpl_exceptions, ["dwrote"])
 
-        for workflow_name in ("ci.yml", "build-native.yml"):
-            workflow_text = (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
-            self.assertIn("libfontconfig1-dev", workflow_text, workflow_name)
-            self.assertIn("libfreetype-dev", workflow_text, workflow_name)
+        ci_workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("libfontconfig1-dev", ci_workflow)
+        self.assertIn("libfreetype-dev", ci_workflow)
+
+        build_workflow = (ROOT / ".github/workflows/build-native.yml").read_text(encoding="utf-8")
+        self.assertIn("build_linux_portable.py", build_workflow)
+        containerfile = (PACKAGING_DIR / "linux-build.Containerfile").read_text(encoding="utf-8")
+        self.assertIn("fontconfig-devel", containerfile)
+        self.assertIn("freetype-devel", containerfile)
 
         package_script = (PACKAGING_DIR / "package_native.py").read_text(encoding="utf-8")
         depends_match = re.search(r'"Depends: ([^"\\]+)\\n"', package_script)
@@ -659,6 +664,7 @@ class SessionAddins(unittest.TestCase):
                     (line for line in control_text.splitlines() if line.startswith('Depends: ')),
                     '',
                 )
+                self.assertIn('libc6 (>= 2.34)', depends_line)
                 self.assertIn('libfontconfig1', depends_line)
                 self.assertIn('libfreetype6', depends_line)
                 hook = tree / 'DEBIAN/postinst'
@@ -673,7 +679,7 @@ class SessionAddins(unittest.TestCase):
                 self.assertTrue((tree / 'etc/xdg/autostart/eqntide-addins.desktop').exists())
                 self.assertTrue((tree / 'usr/lib/eqntide/scripts/install-session-addins.py').exists())
             original = subprocess.run
-            with patch.object(pack, 'validate_versions'), patch.object(pack, 'resolve_release_version', return_value=f'{pack.VERSION}-beta.1'), patch.object(pack.shutil, 'which', side_effect=lambda tool: '/test/bin/dpkg-deb' if tool == 'dpkg-deb' else None), patch.object(pack, 'populate', side_effect=populate), patch.object(subprocess, 'run_original', original, create=True), patch.object(pack.subprocess, 'run', side_effect=inspect_deb), patch.object(sys, 'argv', ['package_native.py', '--target', 'x86_64-unknown-linux-gnu', '--format', 'deb', '--output', str(output)]):
+            with patch.object(pack, 'validate_versions'), patch.object(pack, 'validate_linux_elf_abi'), patch.object(pack, 'resolve_release_version', return_value=f'{pack.VERSION}-beta.1'), patch.object(pack.shutil, 'which', side_effect=lambda tool: '/test/bin/dpkg-deb' if tool == 'dpkg-deb' else None), patch.object(pack, 'populate', side_effect=populate), patch.object(subprocess, 'run_original', original, create=True), patch.object(pack.subprocess, 'run', side_effect=inspect_deb), patch.object(sys, 'argv', ['package_native.py', '--target', 'x86_64-unknown-linux-gnu', '--format', 'deb', '--output', str(output)]):
                 pack.main()
 
             def inspect_rpm(args, **kwargs):
@@ -689,7 +695,7 @@ class SessionAddins(unittest.TestCase):
                 built = top_dir / 'RPMS/x86_64/eqntide-1.0.0-0.beta.1.x86_64.rpm'
                 built.parent.mkdir(parents=True, exist_ok=True)
                 built.write_bytes(b'fake-rpm')
-            with patch.object(pack, 'validate_versions'), patch.object(pack, 'resolve_release_version', return_value=f'{pack.VERSION}-beta.1'), patch.object(pack.shutil, 'which', side_effect=lambda tool: '/test/bin/rpmbuild' if tool == 'rpmbuild' else None), patch.object(pack, 'populate', side_effect=populate), patch.object(pack.subprocess, 'run', side_effect=inspect_rpm), patch.object(sys, 'argv', ['package_native.py', '--target', 'x86_64-unknown-linux-gnu', '--format', 'rpm', '--output', str(output)]):
+            with patch.object(pack, 'validate_versions'), patch.object(pack, 'validate_linux_elf_abi'), patch.object(pack, 'resolve_release_version', return_value=f'{pack.VERSION}-beta.1'), patch.object(pack.shutil, 'which', side_effect=lambda tool: '/test/bin/rpmbuild' if tool == 'rpmbuild' else None), patch.object(pack, 'populate', side_effect=populate), patch.object(pack.subprocess, 'run', side_effect=inspect_rpm), patch.object(sys, 'argv', ['package_native.py', '--target', 'x86_64-unknown-linux-gnu', '--format', 'rpm', '--output', str(output)]):
                 pack.main()
             self.assertTrue((output / f'linux/{pack.VERSION}-beta.1/eqntide-{pack.VERSION}-beta.1-linux-x64.rpm').is_file())
 
@@ -853,3 +859,188 @@ class SupportedPlatforms(unittest.TestCase):
                     self.assertIn('macOS support is temporarily disabled', stderr.getvalue())
                     populate.assert_not_called()
                     self.assertFalse(output.exists())
+
+
+class LinuxPortableBuildAndAbiGateTests(unittest.TestCase):
+    def _load_portable_module(self):
+        portable_spec = importlib.util.spec_from_file_location(
+            'build_linux_portable', PACKAGING_DIR / 'build_linux_portable.py'
+        )
+        portable = importlib.util.module_from_spec(portable_spec)
+        portable_spec.loader.exec_module(portable)
+        return portable
+
+    def _sample_readelf(self, libs, glibc_versions):
+        lines = [
+            f' 0x0000000000000001 (NEEDED)             Shared library: [{lib}]'
+            for lib in libs
+        ]
+        lines.append("Version needs section '.gnu.version_r' contains 2 entries:")
+        for index, ver in enumerate(glibc_versions, start=1):
+            lines.append(f'  0x00{index:02x}:   Name: GLIBC_{ver}  Flags: none  Version: {index}')
+        return '\n'.join(lines) + '\n'
+
+    def test_portable_builder_engine_selection_and_image_tag(self):
+        portable = self._load_portable_module()
+        tag = portable.compute_image_tag()
+        self.assertRegex(tag, r'^eqntide-linux-builder:[0-9a-f]{12}$')
+
+        self.assertEqual(
+            portable.detect_container_engine(
+                env={},
+                which=lambda cmd: f'/usr/bin/{cmd}' if cmd in ('podman', 'docker') else None,
+            ),
+            'podman',
+        )
+        self.assertEqual(
+            portable.detect_container_engine(
+                env={},
+                which=lambda cmd: '/usr/bin/docker' if cmd == 'docker' else None,
+            ),
+            'docker',
+        )
+        self.assertEqual(
+            portable.detect_container_engine(
+                env={'EQNTIDE_CONTAINER_ENGINE': 'docker'},
+                which=lambda cmd: f'/usr/bin/{cmd}' if cmd in ('podman', 'docker') else None,
+            ),
+            'docker',
+        )
+        with self.assertRaises(RuntimeError):
+            portable.detect_container_engine(env={'EQNTIDE_CONTAINER_ENGINE': 'nerdctl'}, which=lambda _: '/bin/x')
+        with self.assertRaises(RuntimeError):
+            portable.detect_container_engine(env={}, which=lambda _: None)
+
+    def test_portable_builder_container_run_command_for_podman_and_docker(self):
+        portable = self._load_portable_module()
+        self.assertEqual(
+            portable.default_cargo_cache_dir(env={}, home=Path('/home/alice')),
+            Path('/home/alice/.cache/eqntide-portable-cargo'),
+        )
+        self.assertEqual(
+            portable.default_cargo_cache_dir(env={'XDG_CACHE_HOME': '/tmp/xdg'}, home=Path('/home/alice')),
+            Path('/tmp/xdg/eqntide-portable-cargo'),
+        )
+        self.assertEqual(
+            portable.default_cargo_cache_dir(
+                env={'EQNTIDE_PORTABLE_CARGO_HOME': '/opt/cargo-cache', 'XDG_CACHE_HOME': '/tmp/xdg'},
+                home=Path('/home/alice'),
+            ),
+            Path('/opt/cargo-cache'),
+        )
+        repo = Path('/repo/eqntide')
+        cache = Path('/home/alice/.cache/eqntide-portable-cargo')
+
+        podman_cmd = portable.build_container_run_command(
+            engine='podman',
+            image='eqntide-linux-builder:abcdef123456',
+            repo_root=repo,
+            cargo_cache=cache,
+            selinux_enforcing=True,
+            uid=1000,
+            gid=1000,
+        )
+        self.assertEqual(podman_cmd[:4], ['podman', 'run', '--rm', '--userns=keep-id'])
+        self.assertIn(f'{repo}:/workspace:Z', podman_cmd)
+        self.assertIn(f'{cache}:/cargo-cache:Z', podman_cmd)
+        self.assertNotIn('-u', podman_cmd)
+        self.assertIn('--release', podman_cmd)
+        self.assertIn('x86_64-unknown-linux-gnu', podman_cmd)
+
+        docker_cmd = portable.build_container_run_command(
+            engine='docker',
+            image='eqntide-linux-builder:abcdef123456',
+            repo_root=repo,
+            cargo_cache=cache,
+            selinux_enforcing=True,
+            uid=1001,
+            gid=1002,
+        )
+        self.assertEqual(docker_cmd[:5], ['docker', 'run', '--rm', '-u', '1001:1002'])
+        self.assertIn(f'{repo}:/workspace', docker_cmd)
+        self.assertIn(f'{cache}:/cargo-cache', docker_cmd)
+        self.assertNotIn('--userns=keep-id', docker_cmd)
+
+    def test_linux_elf_abi_gate_accepts_glibc_2_34_and_rejects_newer_or_unexpected_libs(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir = Path(tmp)
+            for name in ('eqntide-cli', 'eqntide-desktop'):
+                binary = bin_dir / name
+                binary.write_bytes(b'elf')
+                binary.chmod(0o755)
+
+            cli_ok = self._sample_readelf(
+                ['libc.so.6', 'libm.so.6', 'libgcc_s.so.1'],
+                ['2.2.5', '2.17', '2.32', '2.34'],
+            )
+            desktop_ok = self._sample_readelf(
+                ['libc.so.6', 'libm.so.6', 'libgcc_s.so.1', 'libfreetype.so.6', 'libfontconfig.so.1'],
+                ['2.2.5', '2.29', '2.33', '2.34'],
+            )
+
+            def fake_run_ok(cmd, **_kwargs):
+                stdout = cli_ok if cmd[-1].endswith('eqntide-cli') else desktop_ok
+                return SimpleNamespace(stdout=stdout, returncode=0)
+
+            pack.validate_linux_elf_abi(
+                bin_dir,
+                allow_host_glibc=False,
+                run=fake_run_ok,
+                which=lambda tool: '/usr/bin/readelf' if tool == 'readelf' else None,
+            )
+
+            # Reject GLIBC_2.43 / GLIBC_2.44 without opt-in flag.
+            desktop_too_new = self._sample_readelf(
+                ['libc.so.6', 'libm.so.6', 'libgcc_s.so.1', 'libfreetype.so.6', 'libfontconfig.so.1'],
+                ['2.2.5', '2.34', '2.43', '2.44'],
+            )
+
+            def fake_run_too_new(cmd, **_kwargs):
+                stdout = cli_ok if cmd[-1].endswith('eqntide-cli') else desktop_too_new
+                return SimpleNamespace(stdout=stdout, returncode=0)
+
+            with self.assertRaises(RuntimeError) as error:
+                pack.validate_linux_elf_abi(
+                    bin_dir,
+                    allow_host_glibc=False,
+                    run=fake_run_too_new,
+                    which=lambda tool: '/usr/bin/readelf' if tool == 'readelf' else None,
+                )
+            self.assertIn('GLIBC_2.43', str(error.exception))
+            self.assertIn('GLIBC_2.44', str(error.exception))
+            self.assertIn('build_linux_portable.py', str(error.exception))
+
+            # Explicit --allow-host-glibc downgrades the GLIBC ceiling check to a warning.
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                pack.validate_linux_elf_abi(
+                    bin_dir,
+                    allow_host_glibc=True,
+                    run=fake_run_too_new,
+                    which=lambda tool: '/usr/bin/readelf' if tool == 'readelf' else None,
+                )
+            self.assertIn('WARNING:', stderr.getvalue())
+            self.assertIn('GLIBC_2.43', stderr.getvalue())
+
+            # Unexpected DT_NEEDED must still fail even when --allow-host-glibc is set.
+            desktop_extra_lib = self._sample_readelf(
+                ['libc.so.6', 'libm.so.6', 'libgcc_s.so.1', 'libfreetype.so.6', 'libfontconfig.so.1', 'libssl.so.3'],
+                ['2.2.5', '2.34'],
+            )
+
+            def fake_run_extra_lib(cmd, **_kwargs):
+                stdout = cli_ok if cmd[-1].endswith('eqntide-cli') else desktop_extra_lib
+                return SimpleNamespace(stdout=stdout, returncode=0)
+
+            with self.assertRaises(RuntimeError) as lib_error:
+                pack.validate_linux_elf_abi(
+                    bin_dir,
+                    allow_host_glibc=True,
+                    run=fake_run_extra_lib,
+                    which=lambda tool: '/usr/bin/readelf' if tool == 'readelf' else None,
+                )
+            self.assertIn('libssl.so.3', str(lib_error.exception))
