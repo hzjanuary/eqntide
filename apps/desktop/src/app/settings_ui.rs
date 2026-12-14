@@ -48,6 +48,7 @@ impl App {
         self.sync_error_report_dir();
         if let Some(ctx) = egui_ctx {
             ctx.set_theme(self.persisted.theme.to_egui());
+            sync_window_theme(ctx, self.persisted.theme);
             self.sync_accent_style(ctx);
         }
     }
@@ -96,6 +97,7 @@ impl App {
                             {
                                 ui.ctx().set_theme(choice);
                                 self.persisted.theme = ThemeMode::from_egui_theme(choice);
+                                sync_window_theme(ui.ctx(), self.persisted.theme);
                                 self.settings_dirty = true;
                             }
                         }
@@ -411,4 +413,12 @@ fn draw_opacity_slider_row(
         });
     });
     changed
+}
+
+fn sync_window_theme(ctx: &egui::Context, theme_mode: ThemeMode) {
+    // Emit SetTheme explicitly on startup and Settings switches so idle frames emit nothing.
+    ctx.options_mut(|options| options.sync_window_theme = false);
+    ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(
+        theme_mode.to_system_theme(),
+    ));
 }

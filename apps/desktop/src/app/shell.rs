@@ -613,11 +613,12 @@ impl App {
         Self::enforce_window_minimum(ctx);
     }
 
-    /// Disables built-in global `egui` UI zoom and quit shortcuts across all backends.
+    /// Disables built-in global `egui` UI zoom, quit shortcuts, and automatic window-theme sync across all backends.
     pub(super) fn configure_egui_options(ctx: &egui::Context) {
         ctx.options_mut(|options| {
             options.zoom_with_keyboard = false;
             options.quit_shortcuts.clear();
+            options.sync_window_theme = false;
         });
     }
 

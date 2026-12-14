@@ -544,3 +544,163 @@ fn settings_ui_active_region_underline_selector_persists_preference() {
     let reloaded = crate::app::tests::helpers::app().with_settings_path(path, Some(&fresh_ctx));
     assert!(reloaded.caret_underline);
 }
+
+fn emitted_window_themes(output: &egui::FullOutput) -> Vec<egui::SystemTheme> {
+    output
+        .viewport_output
+        .get(&egui::ViewportId::ROOT)
+        .map(|viewport| {
+            viewport
+                .commands
+                .iter()
+                .filter_map(|command| match command {
+                    egui::ViewportCommand::SetTheme(theme) => Some(*theme),
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn window_theme_command_syncs_on_startup_and_settings_clicks_without_idle_redundancy() {
+    // 1. Startup apply_settings emits exactly one matching SetTheme command for each ThemeMode,
+    //    and subsequent idle frames emit none.
+    for (mode, expected) in [
+        (ThemeMode::System, egui::SystemTheme::SystemDefault),
+        (ThemeMode::Light, egui::SystemTheme::Light),
+        (ThemeMode::Dark, egui::SystemTheme::Dark),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        Settings {
+            theme: mode,
+            ..Settings::default()
+        }
+        .save_to_path(&path)
+        .unwrap();
+
+        let ctx = egui::Context::default();
+        ThemeTokens::apply_style(&ctx);
+        let mut app = crate::app::tests::helpers::app().with_settings_path(path, Some(&ctx));
+        assert!(
+            ctx.options(|options| !options.sync_window_theme),
+            "apply_settings must keep egui's automatic sync_window_theme disabled"
+        );
+
+        let first_output = run_ui_pass_frame(&ctx, &mut app, vec![]);
+        assert_eq!(emitted_window_themes(&first_output), vec![expected]);
+
+        for idle_index in 0..3 {
+            let mut idle_output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::from(MIN_WINDOW_SIZE))),
+                    time: Some(f64::from(idle_index) + 1.0),
+                    focused: idle_index % 2 == 0,
+                    ..Default::default()
+                },
+                |ui| app.draw_ui(ui),
+            );
+            idle_output.textures_delta.clear();
+            assert!(
+                emitted_window_themes(&idle_output).is_empty(),
+                "idle frame {idle_index} for {mode:?} must not emit SetTheme"
+            );
+        }
+    }
+
+    // 2. Switching Light/Dark in Settings emits SetTheme only when changing mode; re-clicking
+    //    the active button or idling emits zero SetTheme commands.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    Settings {
+        theme: ThemeMode::Light,
+        ..Settings::default()
+    }
+    .save_to_path(&path)
+    .unwrap();
+
+    let ctx = egui::Context::default();
+    ThemeTokens::apply_style(&ctx);
+    let mut app = crate::app::tests::helpers::app().with_settings_path(path.clone(), Some(&ctx));
+    let startup_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert_eq!(
+        emitted_window_themes(&startup_out),
+        vec![egui::SystemTheme::Light]
+    );
+
+    app.tab = 2;
+    let settings_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert!(emitted_window_themes(&settings_out).is_empty());
+
+    // Clicking already-selected Light is a no-op.
+    let light_pos = find_text_center(&settings_out, |text| text == "Light");
+    let noop_out = run_ui_pass_frame(&ctx, &mut app, click_events(light_pos));
+    assert!(emitted_window_themes(&noop_out).is_empty());
+    assert!(!app.settings_dirty);
+
+    // Clicking Dark emits SetTheme(Dark) once and persists Dark.
+    let dark_pos = find_text_center(&noop_out, |text| text == "Dark");
+    let dark_out = run_ui_pass_frame(&ctx, &mut app, click_events(dark_pos));
+    assert_eq!(ctx.theme(), egui::Theme::Dark);
+    assert_eq!(app.persisted.theme, ThemeMode::Dark);
+    assert_eq!(
+        emitted_window_themes(&dark_out),
+        vec![egui::SystemTheme::Dark]
+    );
+    assert_eq!(Settings::load_from_path(&path).theme, ThemeMode::Dark);
+
+    // Idle passes after switching emit zero SetTheme commands.
+    for _ in 0..3 {
+        let idle_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+        assert!(emitted_window_themes(&idle_out).is_empty());
+    }
+
+    // Switching back to Light emits SetTheme(Light) once and persists Light.
+    let settings_dark_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let light_back_pos = find_text_center(&settings_dark_out, |text| text == "Light");
+    let light_out = run_ui_pass_frame(&ctx, &mut app, click_events(light_back_pos));
+    assert_eq!(ctx.theme(), egui::Theme::Light);
+    assert_eq!(app.persisted.theme, ThemeMode::Light);
+    assert_eq!(
+        emitted_window_themes(&light_out),
+        vec![egui::SystemTheme::Light]
+    );
+    assert_eq!(Settings::load_from_path(&path).theme, ThemeMode::Light);
+    let post_light_idle = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert!(emitted_window_themes(&post_light_idle).is_empty());
+}
+
+#[test]
+fn window_theme_startup_command_drains_once_through_background_logic() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    Settings {
+        theme: ThemeMode::Dark,
+        ..Settings::default()
+    }
+    .save_to_path(&path)
+    .unwrap();
+
+    let ctx = egui::Context::default();
+    ThemeTokens::apply_style(&ctx);
+    let mut app = crate::app::tests::helpers::app().with_settings_path(path, Some(&ctx));
+
+    let logic_output = ctx.run_logic(&egui::RawInput::default(), |logic_ctx| {
+        app.process_background(logic_ctx);
+    });
+    let drained: Vec<_> = logic_output
+        .viewport_commands
+        .get(&egui::ViewportId::ROOT)
+        .into_iter()
+        .flatten()
+        .filter_map(|command| match command {
+            egui::ViewportCommand::SetTheme(theme) => Some(*theme),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(drained, vec![egui::SystemTheme::Dark]);
+
+    let first_ui_output = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    assert!(emitted_window_themes(&first_ui_output).is_empty());
+}

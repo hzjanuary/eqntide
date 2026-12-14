@@ -608,6 +608,8 @@ fn show_first_frame(shown: &mut bool, show: impl FnOnce(), activate: impl FnOnce
 #[cfg(test)]
 mod tests {
     use super::show_first_frame;
+    use eframe::egui;
+    use std::num::NonZeroUsize;
 
     #[test]
     fn first_show_runs_once_across_repaints() {
@@ -622,5 +624,57 @@ mod tests {
         }
         assert!(shown);
         assert_eq!(events.into_inner(), ["show", "activate"]);
+    }
+
+    #[test]
+    fn set_theme_command_survives_multipass_layout_without_idle_redundancy() {
+        let ctx = egui::Context::default();
+        ctx.set_embed_viewports(false);
+        ctx.options_mut(|options| {
+            if let Some(passes) = NonZeroUsize::new(2) {
+                options.max_passes = passes;
+            }
+            options.sync_window_theme = false;
+        });
+
+        for system_theme in [
+            egui::SystemTheme::SystemDefault,
+            egui::SystemTheme::Light,
+            egui::SystemTheme::Dark,
+        ] {
+            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(system_theme));
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                if ui.ctx().current_pass_index() == 0 {
+                    ui.ctx()
+                        .request_discard("verify multipass SetTheme preservation");
+                }
+            });
+            output.textures_delta.clear();
+            let set_themes: Vec<_> = output
+                .viewport_output
+                .get(&egui::ViewportId::ROOT)
+                .into_iter()
+                .flat_map(|viewport| viewport.commands.iter())
+                .filter_map(|command| match command {
+                    egui::ViewportCommand::SetTheme(theme) => Some(*theme),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(set_themes, vec![system_theme]);
+
+            let mut idle_output = ctx.run_ui(egui::RawInput::default(), |_| {});
+            idle_output.textures_delta.clear();
+            let idle_themes: Vec<_> = idle_output
+                .viewport_output
+                .get(&egui::ViewportId::ROOT)
+                .into_iter()
+                .flat_map(|viewport| viewport.commands.iter())
+                .filter_map(|command| match command {
+                    egui::ViewportCommand::SetTheme(theme) => Some(*theme),
+                    _ => None,
+                })
+                .collect();
+            assert!(idle_themes.is_empty());
+        }
     }
 }

@@ -937,3 +937,26 @@ fn unreadable_existing_settings_file_returns_defaults_without_overwriting() {
         assert_eq!(std::fs::read_to_string(&target).unwrap(), original_body);
     }
 }
+
+#[test]
+fn theme_mode_maps_to_egui_and_system_theme() {
+    assert_eq!(ThemeMode::System.to_egui(), egui::ThemePreference::System);
+    assert_eq!(ThemeMode::Light.to_egui(), egui::ThemePreference::Light);
+    assert_eq!(ThemeMode::Dark.to_egui(), egui::ThemePreference::Dark);
+
+    assert_eq!(
+        ThemeMode::System.to_system_theme(),
+        egui::SystemTheme::SystemDefault
+    );
+    assert_eq!(ThemeMode::Light.to_system_theme(), egui::SystemTheme::Light);
+    assert_eq!(ThemeMode::Dark.to_system_theme(), egui::SystemTheme::Dark);
+
+    assert_eq!(
+        ThemeMode::from_egui_theme(egui::Theme::Light),
+        ThemeMode::Light
+    );
+    assert_eq!(
+        ThemeMode::from_egui_theme(egui::Theme::Dark),
+        ThemeMode::Dark
+    );
+}

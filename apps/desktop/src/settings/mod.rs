@@ -116,6 +116,15 @@ impl ThemeMode {
         }
     }
 
+    /// Convert this setting into egui's native window frame theme command target.
+    pub(crate) fn to_system_theme(self) -> egui::SystemTheme {
+        match self {
+            Self::System => egui::SystemTheme::SystemDefault,
+            Self::Light => egui::SystemTheme::Light,
+            Self::Dark => egui::SystemTheme::Dark,
+        }
+    }
+
     /// Derive a concrete [`ThemeMode`] from the currently resolved egui theme.
     pub(crate) fn from_egui_theme(theme: egui::Theme) -> Self {
         match theme {
