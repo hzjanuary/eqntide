@@ -350,6 +350,46 @@ class NativeIntegration(unittest.TestCase):
             text = skill_path.read_text(encoding='utf-8')
             self.assertTrue(text.startswith(f'---\nname: {skill_name}\ndescription: '), skill_path)
 
+    def test_linux_wayland_adwaita_csd_dependencies_and_packaging_metadata(self):
+        import tomllib
+
+        desktop_manifest = tomllib.loads((ROOT / "apps/desktop/Cargo.toml").read_text(encoding="utf-8"))
+        shared_winit = desktop_manifest["dependencies"]["winit"]
+        self.assertIs(shared_winit.get("default-features"), False)
+        self.assertEqual(shared_winit.get("features", []), [])
+
+        linux_winit = desktop_manifest["target"]['cfg(target_os = "linux")']["dependencies"]["winit"]
+        self.assertIs(linux_winit.get("default-features"), False)
+        self.assertIn("wayland-csd-adwaita-crossfont", linux_winit["features"])
+        self.assertNotIn("wayland-csd-adwaita", linux_winit["features"])
+
+        cargo_lock = (ROOT / "Cargo.lock").read_text(encoding="utf-8")
+        self.assertNotIn('name = "ab_glyph"', cargo_lock)
+        self.assertNotIn('name = "ttf-parser"', cargo_lock)
+        self.assertIn('name = "sctk-adwaita"', cargo_lock)
+        self.assertIn('name = "crossfont"', cargo_lock)
+
+        deny_config = tomllib.loads((ROOT / "deny.toml").read_text(encoding="utf-8"))
+        self.assertNotIn("MPL-2.0", deny_config["licenses"]["allow"])
+        mpl_exceptions = [
+            exc["name"]
+            for exc in deny_config["licenses"].get("exceptions", [])
+            if "MPL-2.0" in exc.get("allow", [])
+        ]
+        self.assertEqual(mpl_exceptions, ["dwrote"])
+
+        for workflow_name in ("ci.yml", "build-native.yml"):
+            workflow_text = (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
+            self.assertIn("libfontconfig1-dev", workflow_text, workflow_name)
+            self.assertIn("libfreetype-dev", workflow_text, workflow_name)
+
+        package_script = (PACKAGING_DIR / "package_native.py").read_text(encoding="utf-8")
+        depends_match = re.search(r'"Depends: ([^"\\]+)\\n"', package_script)
+        self.assertIsNotNone(depends_match)
+        deb_depends = [item.strip() for item in depends_match.group(1).split(",")]
+        self.assertIn("libfontconfig1", deb_depends)
+        self.assertIn("libfreetype6", deb_depends)
+
     @unittest.skipIf(sys.platform == 'win32', 'Linux systemd installer')
     def test_portable_service_resolves_bundled_executables(self):
         if sys.platform != 'linux':
@@ -615,6 +655,12 @@ class SessionAddins(unittest.TestCase):
                 self.assertIn('Conflicts: eqn-tide, eqntide-native-preview\n', control_text)
                 self.assertIn('Replaces: eqn-tide, eqntide-native-preview\n', control_text)
                 self.assertIn('Provides: eqn-tide, eqntide-native-preview\n', control_text)
+                depends_line = next(
+                    (line for line in control_text.splitlines() if line.startswith('Depends: ')),
+                    '',
+                )
+                self.assertIn('libfontconfig1', depends_line)
+                self.assertIn('libfreetype6', depends_line)
                 hook = tree / 'DEBIAN/postinst'
                 self.assertTrue(hook.stat().st_mode & 0o111)
                 self.assertIn('"$1" = configure', hook.read_text())

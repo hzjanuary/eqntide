@@ -273,7 +273,7 @@ def main():
                 "Conflicts: eqn-tide, eqntide-native-preview\n"
                 "Replaces: eqn-tide, eqntide-native-preview\n"
                 "Provides: eqn-tide, eqntide-native-preview\n"
-                "Depends: libc6, libgcc-s1, libgl1, libx11-6, libxcb1, libxkbcommon0, libwayland-client0, libdbus-1-3, xdg-desktop-portal, zenity, python3\n"
+                "Depends: libc6, libgcc-s1, libgl1, libx11-6, libxcb1, libxkbcommon0, libwayland-client0, libfontconfig1, libfreetype6, libdbus-1-3, xdg-desktop-portal, zenity, python3\n"
                 "Description: EqnTide native Rust equation editor, DOCX converter, and Office/WPS bridge\n"
             )
             (control / "postinst").write_text('#!/bin/sh\nset -e\nif [ "$1" = configure ]; then\n' + SESSION_POSTINSTALL + 'fi\nexit 0\n')

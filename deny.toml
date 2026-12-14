@@ -28,6 +28,12 @@ allow = [
     "Zlib",
 ]
 
+# crossfont (pulled on Linux via winit/sctk-adwaita) declares a Windows-only dwrote dependency;
+# cargo-deny evaluates it under the Windows target graph even though Linux CSD never links it.
+[[licenses.exceptions]]
+name = "dwrote"
+allow = ["MPL-2.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
