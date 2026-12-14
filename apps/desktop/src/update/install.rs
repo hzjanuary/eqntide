@@ -467,7 +467,9 @@ mod tests {
                 1, ""
             ))),
             InstallMode::LinuxPortableTarGz {
-                install_dir: std::fs::canonicalize(&portable_dir).unwrap()
+                install_dir: strip_windows_verbatim_prefix(
+                    &std::fs::canonicalize(&portable_dir).unwrap()
+                )
             }
         );
     }
