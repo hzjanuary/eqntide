@@ -195,6 +195,16 @@ Public Sub Auto_Open()
     EnsureAppEvents
 End Sub
 
+Public Sub Auto_Close()
+    On Error Resume Next
+    If m_DeferredEditTimerId <> 0 Then
+        KillWinTimer 0, m_DeferredEditTimerId
+        m_DeferredEditTimerId = 0
+    End If
+    Set m_AppEvents = Nothing
+    On Error GoTo 0
+End Sub
+
 Public Sub HandleWindowBeforeDoubleClick(ByVal Sel As Object, ByRef Cancel As Boolean)
     If m_ActionBusy Then Exit Sub
     If Sel Is Nothing Then Exit Sub
@@ -268,9 +278,11 @@ Public Sub DeferredDoubleClickEditTimer( _
     ElseIf idEvent <> 0 Then
         KillWinTimer 0, idEvent
     End If
-    On Error GoTo 0
+    Err.Clear
+    On Error GoTo Cleanup
     If m_ActionBusy Then Exit Sub
     EditEquationMacro
+Cleanup:
 End Sub
 
 ' =========================================================================

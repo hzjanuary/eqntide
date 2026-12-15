@@ -451,8 +451,15 @@ class PowerPointRibbonTests(unittest.TestCase):
         self.assertIn('SetWinTimer(0, 0, 10, AddressOf DeferredDoubleClickEditTimer)', scheduler)
         timer_cb = source.split('Public Sub DeferredDoubleClickEditTimer(', 1)[1].split('End Sub', 1)[0]
         self.assertLess(timer_cb.index('KillWinTimer'), timer_cb.index('EditEquationMacro'))
+        self.assertIn('On Error GoTo Cleanup', timer_cb)
+        self.assertNotIn('On Error GoTo 0', timer_cb)
         self.assertIn('EnsureAppEvents', source.split('Public Sub Auto_Open()', 1)[1].split('End Sub', 1)[0])
         self.assertIn('EnsureAppEvents', source.split('Public Sub RibbonOnLoad(', 1)[1].split('End Sub', 1)[0])
+
+        auto_close = source.split('Public Sub Auto_Close()', 1)[1].split('End Sub', 1)[0]
+        self.assertIn('KillWinTimer 0, m_DeferredEditTimerId', auto_close)
+        self.assertIn('m_DeferredEditTimerId = 0', auto_close)
+        self.assertIn('Set m_AppEvents = Nothing', auto_close)
 
 
 if __name__ == "__main__":
