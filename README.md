@@ -175,7 +175,17 @@ $version = python scripts/packaging/package_native.py --print-version
 makensis "/DPACKAGE_DIR=$((Resolve-Path "dist/windows/$version").Path)" scripts/packaging/installer.nsi
 ```
 
-*(Cross-building Windows binaries from Linux is also supported via `cargo xwin build --workspace --release --locked --target x86_64-pc-windows-msvc`.)*
+### Cross-Build for Windows on Linux
+
+**1. Prerequisites:** `cargo-xwin` (`cargo install cargo-xwin`), the `x86_64-pc-windows-msvc` Rust target (`rustup target add x86_64-pc-windows-msvc`), LLVM/Clang + `lld`, Python 3.11+, and NSIS (`makensis`).
+
+**2. Build & package NSIS Setup (`dist/windows/<version>/eqntide-<version>-windows-x64-setup.exe`):**
+
+```bash
+cargo xwin build --workspace --release --locked --target x86_64-pc-windows-msvc
+python3 scripts/packaging/package_native.py --target x86_64-pc-windows-msvc
+makensis -DPACKAGE_DIR="$(pwd)/dist/windows/$(python3 scripts/packaging/package_native.py --print-version)" scripts/packaging/installer.nsi
+```
 
 ### Rebuild Office VBA Add-ins & Releases
 
