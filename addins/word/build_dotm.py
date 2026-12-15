@@ -15,6 +15,7 @@ UI_ONLY = "--ui-only" in sys.argv[1:]
 
 PROJECT_NAME = "EqnTide"
 MODULE_NAME = "EqnTideMacros"  # Must differ from PROJECT_NAME to avoid VBE namespace collision
+EVENTS_CLASS_NAME = "EqnTideEvents"
 _VBA_PROJECT_VERSION = 0x00B5  # Office 2016+ VBA7.1; empty cache forces Word to compile source
 
 if not UI_ONLY:
@@ -45,6 +46,7 @@ if not UI_ONLY:
 
 
     from project_views import configure_project_views
+    from class_module import ClassModule
 
     configure_project_views(PROJECT_NAME)
 
@@ -62,9 +64,11 @@ from cfb_entries import (
 def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
     """Package VBA streams into a clean MS-CFB v3 container."""
     mod_stream = f"VBA/{MODULE_NAME}"
+    events_stream = f"VBA/{EVENTS_CLASS_NAME}"
     stream_order = [
         "VBA/ThisDocument",
         mod_stream,
+        events_stream,
         "VBA/_VBA_PROJECT",
         "VBA/dir",
         "PROJECTwm",
@@ -101,7 +105,7 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         for p in large
     }
     large_total = sum(len(b) // _SECTOR_SIZE for b in large_blobs.values())
-    dir_sectors = 2
+    dir_sectors = 3
 
     fat_sectors = 1
     while True:
@@ -142,19 +146,20 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         fat += struct.pack("<I", _FREESECT)
 
     # Directory RB-trees sorted by (len(name), name.upper()) per MS-CFB 2.6.4:
-    #   Root Entry (0) -> child 7 (PROJECT)
-    #     PROJECT (7, len=7, black): left 1 (VBA, len=3, red), right 6 (PROJECTwm, len=9, red)
-    #   VBA (1) -> child 2 (ThisDocument)
-    #     ThisDocument (2, len=12 'T', black): left 5 (dir, len=3, black), right 4 (_VBA_PROJECT, len=12 '_', black)
-    #       _VBA_PROJECT (4): right 3 (EqnTideMacros, len=13, red)
+    #   Root Entry (0) -> child 8 (PROJECT)
+    #     PROJECT (8, len=7, black): left 1 (VBA, len=3, red), right 7 (PROJECTwm, len=9, red)
+    #   VBA (1) -> child 5 (_VBA_PROJECT)
+    #     _VBA_PROJECT (5, len=12 '_', black):
+    #       left 2 (ThisDocument, len=12 'T', black): left 6 (dir, len=3, red)
+    #       right 4 (EqnTideEvents, len=13 'E', black): right 3 (EqnTideMacros, len=13 'M', red)
     entries = bytearray()
     entries += _cfb_dir_entry(
-        "Root Entry", 5, color=1, child=7,
+        "Root Entry", 5, color=1, child=8,
         start=ms_start if ms_sectors > 0 else _ENDOFCHAIN, size=ms_logical,
     )
-    entries += _cfb_dir_entry("VBA", 1, color=0, child=2, start=0, size=0)
+    entries += _cfb_dir_entry("VBA", 1, color=0, child=5, start=0, size=0)
     entries += _cfb_dir_entry(
-        "ThisDocument", 2, color=1, left=5, right=4,
+        "ThisDocument", 2, color=1, left=6,
         start=info["VBA/ThisDocument"][0], size=info["VBA/ThisDocument"][1],
     )
     entries += _cfb_dir_entry(
@@ -162,11 +167,15 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         start=info[mod_stream][0], size=info[mod_stream][1],
     )
     entries += _cfb_dir_entry(
-        "_VBA_PROJECT", 2, color=1, right=3,
+        EVENTS_CLASS_NAME, 2, color=1, right=3,
+        start=info[events_stream][0], size=info[events_stream][1],
+    )
+    entries += _cfb_dir_entry(
+        "_VBA_PROJECT", 2, color=1, left=2, right=4,
         start=info["VBA/_VBA_PROJECT"][0], size=info["VBA/_VBA_PROJECT"][1],
     )
     entries += _cfb_dir_entry(
-        "dir", 2, color=1,
+        "dir", 2, color=0,
         start=info["VBA/dir"][0], size=info["VBA/dir"][1],
     )
     entries += _cfb_dir_entry(
@@ -174,7 +183,7 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         start=info["PROJECTwm"][0], size=info["PROJECTwm"][1],
     )
     entries += _cfb_dir_entry(
-        "PROJECT", 2, color=1, left=1, right=6,
+        "PROJECT", 2, color=1, left=1, right=7,
         start=info["PROJECT"][0], size=info["PROJECT"][1],
     )
     while len(entries) < dir_sectors * _SECTOR_SIZE:
@@ -208,6 +217,7 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
 
 DOTM_PATH = ROOT / "addins/word/EqnTide.dotm"
 BAS_PATH = ROOT / "addins/word/EqnTide.bas"
+EVENTS_CLS_PATH = ROOT / "addins/word/EqnTideEvents.cls"
 RIBBON_IMAGES = (
     ("iconInsertEq", "images/pencil-plus.png", ROOT / "assets/icons/generated/office-ribbon/pencil-plus-32.png"),
     ("iconEditEq", "images/edit.png", ROOT / "assets/icons/generated/office-ribbon/edit-32.png"),
@@ -269,15 +279,28 @@ else:
         raise ValueError(f"{BAS_PATH} contains non-ASCII byte at offset {exc.start}") from exc
     proj.add_module(mod)
 
+    # EqnTideEvents class module (WithEvents Application double-click sink)
+    events_mod = ClassModule(EVENTS_CLASS_NAME)
+    with open(EVENTS_CLS_PATH, "rb") as cf:
+        raw_cls = cf.read()
+    events_src = raw_cls.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    try:
+        events_src.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{EVENTS_CLS_PATH} contains non-ASCII byte at offset {exc.start}") from exc
+    proj.add_module(events_mod)
+
     raw_dir = DirStream(proj).to_bytes()
     project_bytes = str(Project(proj)).encode("ascii")
     projectwm_bytes = ProjectWm(proj).to_bytes()
     vba_project_hdr = struct.pack("<HHBH", 0x61CC, _VBA_PROJECT_VERSION, 0x00, 0x0000)
 
     mod_stream_name = f"VBA/{MODULE_NAME}"
+    events_stream_name = f"VBA/{EVENTS_CLASS_NAME}"
     streams = {
         "VBA/ThisDocument": CompressedVBA(this_doc_src).compress(),
         mod_stream_name: CompressedVBA(eqntide_src).compress(),
+        events_stream_name: CompressedVBA(events_src).compress(),
         "VBA/_VBA_PROJECT": vba_project_hdr,
         "VBA/dir": CompressedVBA(raw_dir).compress(),
         "PROJECTwm": projectwm_bytes,
@@ -291,7 +314,15 @@ else:
     from oletools.olevba import VBA_Parser, decompress_stream
 
     ole = olefile.OleFileIO(io.BytesIO(vba_bytes))
-    for required in ("PROJECT", "PROJECTwm", "VBA/_VBA_PROJECT", "VBA/dir", "VBA/ThisDocument", mod_stream_name):
+    for required in (
+        "PROJECT",
+        "PROJECTwm",
+        "VBA/_VBA_PROJECT",
+        "VBA/dir",
+        "VBA/ThisDocument",
+        mod_stream_name,
+        events_stream_name,
+    ):
         assert ole.exists(required), f"Missing {required} stream"
         ole.openstream(required).read()
 
@@ -300,6 +331,7 @@ else:
     assert dir_dec[-6:] == struct.pack("<HI", 0x0010, 0), "VBA/dir missing terminator 0x0010"
     assert decompress_stream(ole.openstream("VBA/ThisDocument").read()) == this_doc_src
     assert decompress_stream(ole.openstream(mod_stream_name).read()) == eqntide_src
+    assert decompress_stream(ole.openstream(events_stream_name).read()) == events_src
     ole.close()
 
 # 2. Prepare OOXML components for .dotm
@@ -369,7 +401,7 @@ settings_xml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 styles_xml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>"""
 
-customui14_xml = r"""<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+customui14_xml = r"""<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="RibbonOnLoad">
   <ribbon>
     <tabs>
       <tab id="EqnTideTab" label="EqnTide">
@@ -408,7 +440,7 @@ if not UI_ONLY:
     vp = VBA_Parser(str(DOTM_PATH))
     extracted = [(name, len(code)) for (_, _, name, code) in vp.extract_macros()]
     vp.close()
-    assert len(extracted) == 2, f"Expected 2 extracted VBA modules, got {extracted}"
+    assert len(extracted) == 3, f"Expected 3 extracted VBA modules, got {extracted}"
     print(f"Successfully generated: {DOTM_PATH} ({os.path.getsize(DOTM_PATH)} bytes), modules={extracted}")
 else:
     print(f"Successfully updated UI icons in: {DOTM_PATH} ({os.path.getsize(DOTM_PATH)} bytes)")

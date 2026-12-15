@@ -90,6 +90,12 @@ Private m_ActionSeq As Long
 Private m_ActionBusy As Boolean
 Private m_ActionOwner As Object
 Private m_ActionOwnerInvalidated As Boolean
+Private m_Ribbon As IRibbonUI
+Private m_AppEvents As EqnTideEvents
+Private m_MathTypeCacheProgId As String
+Private m_MathTypeCacheInstalled As Boolean
+Private m_MathTypeCacheCheckedAt As Double
+Private Const MATHTYPE_CACHE_TTL_SECONDS As Double = 60#
 Private Const NATIVE_SOURCE_CONFLICT As Long = vbObjectError + 151
 
 
@@ -128,32 +134,298 @@ Changed:
 End Sub
 
 ' =========================================================================
-' Ribbon Callbacks
+' Ribbon Callbacks & Application Double-Click Events
 ' =========================================================================
 
+Private Sub EnsureAppEvents()
+    On Error Resume Next
+    If m_AppEvents Is Nothing Then Set m_AppEvents = New EqnTideEvents
+    If m_AppEvents.App Is Nothing Then Set m_AppEvents.App = Application
+    On Error GoTo 0
+End Sub
+
+Public Sub RibbonOnLoad(ribbon As IRibbonUI)
+    Set m_Ribbon = ribbon
+    EnsureAppEvents
+End Sub
+
 Public Sub RibbonInsertEquation(control As IRibbonControl)
+    EnsureAppEvents
     InsertEquationMacro
 End Sub
 
 Public Sub RibbonEditEquation(control As IRibbonControl)
+    EnsureAppEvents
     EditEquationMacro
 End Sub
 
 Public Sub RibbonToggleLatex(control As IRibbonControl)
+    EnsureAppEvents
     ToggleLatexMacro
 End Sub
 
 Public Sub RibbonBatchConverter(control As IRibbonControl)
+    EnsureAppEvents
     BatchConverterMacro
 End Sub
 
 ' =========================================================================
-' AutoExec / Setup Shortcuts (Alt + \)
+' AutoExec / Event Hook Setup
 ' =========================================================================
 
 Public Sub AutoExec()
     ' Word loads the global template add-in and ribbon tab automatically from STARTUP.
+    EnsureAppEvents
 End Sub
+
+Public Sub HandleWindowBeforeDoubleClick(ByVal Sel As Object, ByRef Cancel As Boolean)
+    If m_ActionBusy Then Exit Sub
+    If Sel Is Nothing Then Exit Sub
+
+    On Error GoTo Cleanup
+    Dim omCount As Long
+    omCount = 0
+    On Error Resume Next
+    omCount = Sel.OMaths.Count
+    If omCount = 0 Then omCount = Sel.Range.OMaths.Count
+    Err.Clear
+    On Error GoTo Cleanup
+    If omCount > 0 Then Exit Sub
+
+    Dim selStart As Long, selEnd As Long
+    selStart = Sel.Start
+    selEnd = Sel.End
+    If selStart = selEnd Then Exit Sub
+
+    Dim shapes As Object
+    Set shapes = Nothing
+    On Error Resume Next
+    If Sel.InlineShapes.Count > 0 Then
+        Set shapes = Sel.InlineShapes
+    ElseIf Sel.Range.InlineShapes.Count > 0 Then
+        Set shapes = Sel.Range.InlineShapes
+    End If
+    Err.Clear
+    On Error GoTo Cleanup
+    If shapes Is Nothing Then Exit Sub
+    If shapes.Count <> 1 Then Exit Sub
+
+    Dim picture As Object
+    Set picture = shapes.Item(1)
+    If picture Is Nothing Then Exit Sub
+
+    Dim picStart As Long, picEnd As Long
+    picStart = picture.Range.Start
+    picEnd = picture.Range.End
+    If selStart > picStart Or selEnd < picEnd Then Exit Sub
+    If (selStart <> picStart Or selEnd <> picEnd) And (selEnd - selStart > 128) Then Exit Sub
+
+    Dim shapeType As Long
+    shapeType = 0
+    On Error Resume Next
+    shapeType = picture.Type
+    Err.Clear
+    On Error GoTo Cleanup
+
+    ' 1. Check OLE ProgID first because EqnTide MathType OLE shapes also carry alt="EqnTide equation".
+    Dim progId As String
+    progId = ""
+    On Error Resume Next
+    progId = Trim$(picture.OLEFormat.ProgID)
+    Err.Clear
+    On Error GoTo Cleanup
+
+    If Len(progId) > 0 Then
+        If LCase$(progId) Like "equation.*" Or LCase$(progId) Like "mathtype*" Then
+            If IsMathTypeServerInstalled(progId) Then Exit Sub
+            Cancel = True
+            Application.OnTime When:=Now, Name:="EqnTideMacros.EditEquationMacro"
+        End If
+        Exit Sub
+    End If
+
+    Dim altText As String
+    altText = ""
+    On Error Resume Next
+    altText = picture.AlternativeText
+    Err.Clear
+    On Error GoTo Cleanup
+
+    If (shapeType = wdInlineShapePicture Or shapeType = wdInlineShapeLinkedPicture) _
+        And altText = "EqnTide equation" Then
+        Cancel = True
+        Application.OnTime When:=Now, Name:="EqnTideMacros.EditEquationMacro"
+        Exit Sub
+    End If
+
+    If shapeType > 0 _
+        And shapeType <> wdInlineShapeEmbeddedOLEObject _
+        And shapeType <> wdInlineShapeLinkedOLEObject _
+        And shapeType <> wdInlineShapePicture _
+        And shapeType <> wdInlineShapeLinkedPicture Then
+        Exit Sub
+    End If
+
+    Dim shapeXml As String
+    shapeXml = CompactFlatOpc(picture.Range.WordOpenXML)
+    Dim xmlProgId As String
+    xmlProgId = ExtractXmlProgId(shapeXml)
+    If Len(xmlProgId) > 0 Then
+        If LCase$(xmlProgId) Like "equation.*" Or LCase$(xmlProgId) Like "mathtype*" Then
+            If IsMathTypeServerInstalled(xmlProgId) Then Exit Sub
+            Cancel = True
+            Application.OnTime When:=Now, Name:="EqnTideMacros.EditEquationMacro"
+        End If
+        Exit Sub
+    End If
+
+    If altText = "EqnTide equation" Or HasEmbeddedAppsMfcc(shapeXml) Then
+        Cancel = True
+        Application.OnTime When:=Now, Name:="EqnTideMacros.EditEquationMacro"
+    End If
+
+Cleanup:
+End Sub
+
+Private Function IsMathTypeServerInstalled(ByVal progId As String) As Boolean
+    Dim keyProgId As String
+    keyProgId = Trim$(progId)
+    If Len(keyProgId) = 0 Then keyProgId = "Equation.DSMT4"
+
+    Dim lowerKey As String
+    lowerKey = LCase$(keyProgId)
+    Dim nowSec As Double
+    nowSec = Timer
+    If m_MathTypeCacheProgId = lowerKey And m_MathTypeCacheCheckedAt > 0# Then
+        Dim elapsedSec As Double
+        elapsedSec = nowSec - m_MathTypeCacheCheckedAt
+        If elapsedSec < 0# Then elapsedSec = elapsedSec + 86400#
+        If elapsedSec < MATHTYPE_CACHE_TTL_SECONDS Then
+            IsMathTypeServerInstalled = m_MathTypeCacheInstalled
+            Exit Function
+        End If
+    End If
+
+    Dim detected As Boolean
+    detected = False
+
+    Dim clsid As String
+    clsid = Trim$(ReadRegistryString("HKCR\" & keyProgId & "\CLSID\"))
+    If Len(clsid) > 0 Then
+        Dim serverKeys(0 To 3) As String
+        serverKeys(0) = "HKCR\CLSID\" & clsid & "\LocalServer32\"
+        serverKeys(1) = "HKCR\CLSID\" & clsid & "\InprocServer32\"
+        serverKeys(2) = "HKCR\WOW6432Node\CLSID\" & clsid & "\LocalServer32\"
+        serverKeys(3) = "HKCR\WOW6432Node\CLSID\" & clsid & "\InprocServer32\"
+
+        Dim fso As Object
+        Set fso = CreateObject("Scripting.FileSystemObject")
+        Dim idx As Long, rawCmd As String, exePath As String
+        For idx = 0 To 3
+            rawCmd = ReadRegistryString(serverKeys(idx))
+            If Len(rawCmd) > 0 Then
+                exePath = ExtractExecutablePath(rawCmd)
+                If Len(exePath) > 0 Then
+                    If fso.FileExists(exePath) Then
+                        detected = True
+                        Exit For
+                    End If
+                End If
+            End If
+        Next idx
+    End If
+
+    m_MathTypeCacheProgId = lowerKey
+    m_MathTypeCacheInstalled = detected
+    m_MathTypeCacheCheckedAt = nowSec
+    IsMathTypeServerInstalled = detected
+End Function
+
+Private Function ReadRegistryString(ByVal regPath As String) As String
+    On Error Resume Next
+    Dim wsh As Object
+    Set wsh = CreateObject("WScript.Shell")
+    ReadRegistryString = CStr(wsh.RegRead(regPath))
+    If Err.Number <> 0 Then
+        ReadRegistryString = ""
+        Err.Clear
+    End If
+    On Error GoTo 0
+End Function
+
+Private Function ExtractExecutablePath(ByVal rawCmd As String) As String
+    Dim trimmed As String
+    trimmed = Trim$(rawCmd)
+    If Len(trimmed) = 0 Then Exit Function
+
+    If Left$(trimmed, 1) = """" Then
+        Dim closeQuote As Long
+        closeQuote = InStr(2, trimmed, """")
+        If closeQuote > 2 Then
+            ExtractExecutablePath = Trim$(Mid$(trimmed, 2, closeQuote - 2))
+        End If
+        Exit Function
+    End If
+
+    Dim lowerCmd As String
+    lowerCmd = LCase$(trimmed)
+    Dim exts(0 To 2) As String
+    exts(0) = ".exe"
+    exts(1) = ".dll"
+    exts(2) = ".ocx"
+    Dim idx As Long, pos As Long, endPos As Long, nextCh As String
+    For idx = 0 To 2
+        pos = InStr(1, lowerCmd, exts(idx), vbBinaryCompare)
+        If pos > 0 Then
+            endPos = pos + Len(exts(idx)) - 1
+            If endPos >= Len(trimmed) Then
+                ExtractExecutablePath = Trim$(Left$(trimmed, endPos))
+                Exit Function
+            End If
+            nextCh = Mid$(trimmed, endPos + 1, 1)
+            If nextCh = " " Or nextCh = vbTab Or nextCh = "/" Or nextCh = "-" Then
+                ExtractExecutablePath = Trim$(Left$(trimmed, endPos))
+                Exit Function
+            End If
+        End If
+    Next idx
+
+    Dim spacePos As Long
+    spacePos = InStr(1, trimmed, " ")
+    If spacePos > 1 Then
+        ExtractExecutablePath = Left$(trimmed, spacePos - 1)
+    Else
+        ExtractExecutablePath = trimmed
+    End If
+End Function
+
+Private Function ExtractXmlProgId(ByRef xmlText As String) As String
+    Dim pos As Long, quoteCh As String, valueStart As Long, valueEnd As Long
+    pos = InStr(1, xmlText, "ProgID=", vbTextCompare)
+    If pos = 0 Then Exit Function
+    quoteCh = Mid$(xmlText, pos + 7, 1)
+    If quoteCh <> """" And quoteCh <> "'" Then Exit Function
+    valueStart = pos + 8
+    valueEnd = InStr(valueStart, xmlText, quoteCh, vbBinaryCompare)
+    If valueEnd > valueStart Then
+        ExtractXmlProgId = Trim$(Mid$(xmlText, valueStart, valueEnd - valueStart))
+    End If
+End Function
+
+Private Function HasEmbeddedAppsMfcc(ByRef xmlText As String) As Boolean
+    On Error GoTo Failed
+    Dim dom As Object, binNode As Object, decodedText As String
+    Set dom = LoadWordXml(xmlText)
+    For Each binNode In dom.SelectNodes("//*[local-name()='binaryData']")
+        binNode.DataType = "bin.base64"
+        decodedText = StrConv(binNode.nodeTypedValue, vbUnicode)
+        If InStr(1, decodedText, "AppsMFCC", vbBinaryCompare) > 0 Then
+            HasEmbeddedAppsMfcc = True
+            Exit Function
+        End If
+    Next binNode
+Failed:
+End Function
 
 ' =========================================================================
 ' Core Macro: Toggle LaTeX <-> Equation (Alt + \)

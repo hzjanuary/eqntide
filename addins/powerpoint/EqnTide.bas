@@ -73,8 +73,28 @@ End Type
 
 #If VBA7 Then
 Private Declare PtrSafe Sub SleepMs Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
+Private Declare PtrSafe Function SetWinTimer Lib "user32" Alias "SetTimer" ( _
+    ByVal hwnd As LongPtr, _
+    ByVal nIDEvent As LongPtr, _
+    ByVal uElapse As Long, _
+    ByVal lpTimerFunc As LongPtr _
+) As LongPtr
+Private Declare PtrSafe Function KillWinTimer Lib "user32" Alias "KillTimer" ( _
+    ByVal hwnd As LongPtr, _
+    ByVal nIDEvent As LongPtr _
+) As Long
 #Else
 Private Declare Sub SleepMs Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
+Private Declare Function SetWinTimer Lib "user32" Alias "SetTimer" ( _
+    ByVal hwnd As Long, _
+    ByVal nIDEvent As Long, _
+    ByVal uElapse As Long, _
+    ByVal lpTimerFunc As Long _
+) As Long
+Private Declare Function KillWinTimer Lib "user32" Alias "KillTimer" ( _
+    ByVal hwnd As Long, _
+    ByVal nIDEvent As Long _
+) As Long
 #End If
 
 Private m_CachedBridgeToken As String
@@ -84,6 +104,13 @@ Private m_ActionSeq As Long
 Private m_ActionBusy As Boolean
 Private m_ActionOwner As Object
 Private m_ActionOwnerInvalidated As Boolean
+Private m_Ribbon As IRibbonUI
+Private m_AppEvents As EqnTideEvents
+#If VBA7 Then
+Private m_DeferredEditTimerId As LongPtr
+#Else
+Private m_DeferredEditTimerId As Long
+#End If
 Private Const NATIVE_SOURCE_CONFLICT As Long = vbObjectError + 151
 
 
@@ -128,27 +155,122 @@ Changed:
 End Sub
 
 ' =========================================================================
-' Ribbon Callbacks & Add-in Entry Point
+' Ribbon Callbacks, Event Hook & Add-in Entry Point
 ' =========================================================================
 
+Private Sub EnsureAppEvents()
+    On Error Resume Next
+    If m_AppEvents Is Nothing Then Set m_AppEvents = New EqnTideEvents
+    If m_AppEvents.App Is Nothing Then Set m_AppEvents.App = Application
+    On Error GoTo 0
+End Sub
+
+Public Sub RibbonOnLoad(ribbon As IRibbonUI)
+    Set m_Ribbon = ribbon
+    EnsureAppEvents
+End Sub
+
 Public Sub RibbonInsertEquation(control As IRibbonControl)
+    EnsureAppEvents
     InsertEquationMacro
 End Sub
 
 Public Sub RibbonEditEquation(control As IRibbonControl)
+    EnsureAppEvents
     EditEquationMacro
 End Sub
 
 Public Sub RibbonToggleLatex(control As IRibbonControl)
+    EnsureAppEvents
     ToggleLatexMacro
 End Sub
 
 Public Sub RibbonBatchConverter(control As IRibbonControl)
+    EnsureAppEvents
     BatchConverterMacro
 End Sub
 
 Public Sub Auto_Open()
     ' PowerPoint loads the global .ppam add-in and customUI14 ribbon automatically.
+    EnsureAppEvents
+End Sub
+
+Public Sub HandleWindowBeforeDoubleClick(ByVal Sel As Object, ByRef Cancel As Boolean)
+    If m_ActionBusy Then Exit Sub
+    If Sel Is Nothing Then Exit Sub
+
+    On Error GoTo Cleanup
+    If Sel.Type <> ppSelectionShapes Then Exit Sub
+    If Sel.ShapeRange.Count <> 1 Then Exit Sub
+
+    Dim targetShape As Object
+    Set targetShape = Sel.ShapeRange.Item(1)
+    If targetShape Is Nothing Then Exit Sub
+
+    ' Only intercept standalone embedded picture shapes; never intercept OLE, OMML, groups, or links.
+    If targetShape.Type <> msoPicture Then Exit Sub
+
+    Dim isChild As Long
+    isChild = msoFalse
+    On Error Resume Next
+    isChild = targetShape.Child
+    Err.Clear
+    On Error GoTo Cleanup
+    If isChild = msoTrue Then Exit Sub
+
+    Dim picMathml As String, picLatex As String, picMode As String
+    Dim picFont As Single, picDepth As Single
+    If Not TryReadEqnTidePictureMetadata(targetShape, picMathml, picLatex, picFont, picDepth, picMode) Then
+        Exit Sub
+    End If
+    If LCase$(picMode) = "omml" Then Exit Sub
+    If Len(picMathml) = 0 And Len(picLatex) = 0 Then Exit Sub
+
+    Cancel = True
+    ScheduleDeferredEditEquation
+
+Cleanup:
+End Sub
+
+Private Sub ScheduleDeferredEditEquation()
+    On Error Resume Next
+    If m_DeferredEditTimerId <> 0 Then
+        KillWinTimer 0, m_DeferredEditTimerId
+        m_DeferredEditTimerId = 0
+    End If
+    m_DeferredEditTimerId = SetWinTimer(0, 0, 10, AddressOf DeferredDoubleClickEditTimer)
+    If m_DeferredEditTimerId = 0 Then
+        On Error GoTo 0
+        EditEquationMacro
+    End If
+    On Error GoTo 0
+End Sub
+
+#If VBA7 Then
+Public Sub DeferredDoubleClickEditTimer( _
+    ByVal hwnd As LongPtr, _
+    ByVal uMsg As Long, _
+    ByVal idEvent As LongPtr, _
+    ByVal dwTime As Long _
+)
+#Else
+Public Sub DeferredDoubleClickEditTimer( _
+    ByVal hwnd As Long, _
+    ByVal uMsg As Long, _
+    ByVal idEvent As Long, _
+    ByVal dwTime As Long _
+)
+#End If
+    On Error Resume Next
+    If m_DeferredEditTimerId <> 0 Then
+        KillWinTimer 0, m_DeferredEditTimerId
+        m_DeferredEditTimerId = 0
+    ElseIf idEvent <> 0 Then
+        KillWinTimer 0, idEvent
+    End If
+    On Error GoTo 0
+    If m_ActionBusy Then Exit Sub
+    EditEquationMacro
 End Sub
 
 ' =========================================================================

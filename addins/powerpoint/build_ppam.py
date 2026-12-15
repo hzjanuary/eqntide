@@ -23,6 +23,7 @@ UI_ONLY = "--ui-only" in sys.argv[1:]
 
 PROJECT_NAME = "EqnTide"
 MODULE_NAME = "EqnTideMacros"  # Must differ from PROJECT_NAME to avoid VBE namespace collision
+EVENTS_CLASS_NAME = "EqnTideEvents"
 _VBA_PROJECT_VERSION = 0x00B5  # Office 2016+ VBA7.1; empty cache forces PowerPoint to compile source
 
 if not UI_ONLY:
@@ -41,6 +42,7 @@ if not UI_ONLY:
     from ms_ovba.Views.projectWm import ProjectWm
 
     from project_views import configure_project_views
+    from class_module import ClassModule
 
     configure_project_views(PROJECT_NAME)
 
@@ -58,8 +60,10 @@ from cfb_entries import (
 def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
     """Package PowerPoint VBA streams into a clean MS-CFB v3 container."""
     mod_stream = f"VBA/{MODULE_NAME}"
+    events_stream = f"VBA/{EVENTS_CLASS_NAME}"
     stream_order = [
         mod_stream,
+        events_stream,
         "VBA/_VBA_PROJECT",
         "VBA/dir",
         "PROJECTwm",
@@ -135,20 +139,22 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         fat += struct.pack("<I", _FREESECT)
 
     # Directory RB-trees sorted by (len(name), name.upper()) per MS-CFB 2.6.4:
-    #   Root Entry (0) -> child 6 (PROJECT)
-    #     PROJECT (6, len=7, black): left 1 (VBA, len=3, red), right 5 (PROJECTwm, len=9, red)
-    #   VBA (1) -> child 3 (_VBA_PROJECT)
-    #     _VBA_PROJECT (3, len=12, black): left 4 (dir, len=3, red), right 2 (EqnTideMacros, len=13, red)
+    #   Root Entry (0) -> child 7 (PROJECT)
+    #     PROJECT (7, len=7, black): left 1 (VBA, len=3, red), right 6 (PROJECTwm, len=9, red)
+    #   VBA (1) -> child 4 (_VBA_PROJECT)
+    #     _VBA_PROJECT (4, len=12, black):
+    #       left 5 (dir, len=3, black)
+    #       right 3 (EqnTideEvents, len=13 'E', black): right 2 (EqnTideMacros, len=13 'M', red)
     entries = bytearray()
     entries += _cfb_dir_entry(
         "Root Entry",
         5,
         color=1,
-        child=6,
+        child=7,
         start=ms_start if ms_sectors > 0 else _ENDOFCHAIN,
         size=ms_logical,
     )
-    entries += _cfb_dir_entry("VBA", 1, color=0, child=3, start=0, size=0)
+    entries += _cfb_dir_entry("VBA", 1, color=0, child=4, start=0, size=0)
     entries += _cfb_dir_entry(
         MODULE_NAME,
         2,
@@ -157,18 +163,26 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         size=info[mod_stream][1],
     )
     entries += _cfb_dir_entry(
+        EVENTS_CLASS_NAME,
+        2,
+        color=1,
+        right=2,
+        start=info[events_stream][0],
+        size=info[events_stream][1],
+    )
+    entries += _cfb_dir_entry(
         "_VBA_PROJECT",
         2,
         color=1,
-        left=4,
-        right=2,
+        left=5,
+        right=3,
         start=info["VBA/_VBA_PROJECT"][0],
         size=info["VBA/_VBA_PROJECT"][1],
     )
     entries += _cfb_dir_entry(
         "dir",
         2,
-        color=0,
+        color=1,
         start=info["VBA/dir"][0],
         size=info["VBA/dir"][1],
     )
@@ -184,7 +198,7 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
         2,
         color=1,
         left=1,
-        right=5,
+        right=6,
         start=info["PROJECT"][0],
         size=info["PROJECT"][1],
     )
@@ -218,6 +232,7 @@ def build_vba_ole2(streams: dict[str, bytes]) -> bytes:
 
 PPAM_PATH = ROOT / "addins/powerpoint/EqnTide.ppam"
 BAS_PATH = ROOT / "addins/powerpoint/EqnTide.bas"
+EVENTS_CLS_PATH = ROOT / "addins/powerpoint/EqnTideEvents.cls"
 RIBBON_IMAGES = (
     ("iconInsertEq", "images/pencil-plus.png", ROOT / "assets/icons/generated/office-ribbon/pencil-plus-32.png"),
     ("iconEditEq", "images/edit.png", ROOT / "assets/icons/generated/office-ribbon/edit-32.png"),
@@ -261,14 +276,25 @@ else:
         raise ValueError(f"{BAS_PATH} contains non-ASCII byte at offset {exc.start}") from exc
     proj.add_module(mod)
 
+    events_mod = ClassModule(EVENTS_CLASS_NAME)
+    raw_cls = EVENTS_CLS_PATH.read_bytes()
+    events_src = raw_cls.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    try:
+        events_src.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{EVENTS_CLS_PATH} contains non-ASCII byte at offset {exc.start}") from exc
+    proj.add_module(events_mod)
+
     raw_dir = DirStream(proj).to_bytes()
     project_bytes = str(Project(proj)).encode("ascii")
     projectwm_bytes = ProjectWm(proj).to_bytes()
     vba_project_hdr = struct.pack("<HHBH", 0x61CC, _VBA_PROJECT_VERSION, 0x00, 0x0000)
 
     mod_stream_name = f"VBA/{MODULE_NAME}"
+    events_stream_name = f"VBA/{EVENTS_CLASS_NAME}"
     streams = {
         mod_stream_name: CompressedVBA(eqntide_src).compress(),
+        events_stream_name: CompressedVBA(events_src).compress(),
         "VBA/_VBA_PROJECT": vba_project_hdr,
         "VBA/dir": CompressedVBA(raw_dir).compress(),
         "PROJECTwm": projectwm_bytes,
@@ -281,7 +307,14 @@ else:
     from oletools.olevba import VBA_Parser, decompress_stream
 
     with olefile.OleFileIO(io.BytesIO(vba_bytes)) as ole:
-        for required in ("PROJECT", "PROJECTwm", "VBA/_VBA_PROJECT", "VBA/dir", mod_stream_name):
+        for required in (
+            "PROJECT",
+            "PROJECTwm",
+            "VBA/_VBA_PROJECT",
+            "VBA/dir",
+            mod_stream_name,
+            events_stream_name,
+        ):
             assert ole.exists(required), f"Missing {required} stream"
             ole.openstream(required).read()
 
@@ -289,6 +322,7 @@ else:
         assert dir_dec == raw_dir, f"VBA/dir roundtrip mismatch: {len(dir_dec)} != {len(raw_dir)}"
         assert dir_dec[-6:] == struct.pack("<HI", 0x0010, 0), "VBA/dir missing terminator 0x0010"
         assert decompress_stream(ole.openstream(mod_stream_name).read()) == eqntide_src
+        assert decompress_stream(ole.openstream(events_stream_name).read()) == events_src
 
 # 2. Prepare PresentationML OOXML components for .ppam
 content_types_xml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -467,7 +501,7 @@ customui_rels = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 {rel_entries}
 </Relationships>"""
 
-customui14_xml = r"""<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+customui14_xml = r"""<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="RibbonOnLoad">
   <ribbon>
     <tabs>
       <tab id="EqnTideTab" label="EqnTide">
@@ -511,7 +545,7 @@ if not UI_ONLY:
     vp = VBA_Parser(str(PPAM_PATH))
     extracted = [(name, len(code)) for (_, _, name, code) in vp.extract_macros()]
     vp.close()
-    assert len(extracted) == 1, f"Expected 1 extracted VBA module, got {extracted}"
+    assert len(extracted) == 2, f"Expected 2 extracted VBA modules, got {extracted}"
     print(f"Successfully generated: {PPAM_PATH} ({PPAM_PATH.stat().st_size} bytes), modules={extracted}")
 else:
     print(f"Successfully updated UI icons in: {PPAM_PATH} ({PPAM_PATH.stat().st_size} bytes)")

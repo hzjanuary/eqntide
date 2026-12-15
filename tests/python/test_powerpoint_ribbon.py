@@ -42,6 +42,9 @@ class PowerPointRibbonTests(unittest.TestCase):
             cls.vba_module = decompress_stream(
                 ole.openstream("VBA/EqnTideMacros").read()
             ).decode("ascii")
+            cls.events_module = decompress_stream(
+                ole.openstream("VBA/EqnTideEvents").read()
+            ).decode("ascii")
 
     def test_pending_results_validate_captured_native_sources(self):
         source = self.vba_module
@@ -128,20 +131,24 @@ class PowerPointRibbonTests(unittest.TestCase):
     def test_vba_project_modules_and_names_avoid_vbe_collision(self):
         self.assertIn(b'Name="EqnTide"\r\n', self.project)
         self.assertIn(b"Module=EqnTideMacros\r\n", self.project)
+        self.assertIn(b"Class=EqnTideEvents\r\n", self.project)
         self.assertNotIn(b"Module=EqnTide\r\n", self.project)
 
         macros_idx = self.directory.index(b"EqnTideMacros")
-        macros_record = self.directory[macros_idx:]
-        # Standard module type record (0x0021) + reserved 4 bytes
+        events_idx = self.directory.index(b"EqnTideEvents")
+        macros_record = self.directory[macros_idx:events_idx]
+        events_record = self.directory[events_idx:]
+        # Standard module type record (0x0021) + class module type record (0x0022)
         self.assertIn(b"\x21\x00\x00\x00\x00\x00", macros_record)
+        self.assertIn(b"\x22\x00\x00\x00\x00\x00", events_record)
 
         vp = VBA_Parser(str(self.ppam_path))
         try:
             extracted = [(name, code) for (_, _, name, code) in vp.extract_macros()]
         finally:
             vp.close()
-        self.assertEqual(len(extracted), 1)
-        self.assertEqual(extracted[0][0], "EqnTideMacros.bas")
+        self.assertEqual(len(extracted), 2)
+        self.assertEqual([name for name, _ in extracted], ["EqnTideMacros.bas", "EqnTideEvents.cls"])
 
     def test_packaged_sources_match_repository_sources_without_duplication(self):
         source = (ROOT / "addins/powerpoint/EqnTide.bas").read_text(encoding="ascii")
@@ -150,8 +157,16 @@ class PowerPointRibbonTests(unittest.TestCase):
         self.assertIn('Attribute VB_Name = "EqnTideMacros"', self.vba_module)
         self.assertIn("Option Explicit", self.vba_module)
         self.assertIn("Public Sub Auto_Open()", self.vba_module)
+        events_source = (ROOT / "addins/powerpoint/EqnTideEvents.cls").read_text(encoding="ascii")
+        self.assertEqual(self.events_module.replace("\r\n", "\n"), events_source)
+        self.assertIn('Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"', self.events_module)
+        self.assertIn("Attribute App.VB_VarHelpID = -1", self.events_module)
+        self.assertIn("Public WithEvents App As Application", self.events_module)
+        self.assertIn("App_WindowBeforeDoubleClick", self.events_module)
 
     def test_ribbon_buttons_map_to_packaged_vba_callbacks_and_distinct_icons(self):
+        self.assertEqual(self.ribbon.attrib.get("onLoad"), "RibbonOnLoad")
+        self.assertIn("Public Sub RibbonOnLoad(ribbon As IRibbonUI)", self.vba_module)
         ns = {"r": "http://schemas.microsoft.com/office/2009/07/customui"}
         tab = self.ribbon.find(".//r:tab", ns)
         self.assertIsNotNone(tab)
@@ -198,7 +213,7 @@ class PowerPointRibbonTests(unittest.TestCase):
         self.assertIn("Editing native OMML equations is not supported in PowerPoint.", source)
         for removed in (
             "ReadPresentationMathZone", "ExtractSlideMath", "ReadMathZoneData",
-            "PasteMathML", "InsertOmmlInNewTextbox", "OpenClipboard", "LongPtr",
+            "PasteMathML", "InsertOmmlInNewTextbox", "OpenClipboard",
         ):
             self.assertNotIn(removed, source)
         result_handler = source.split("Private Sub ApplySessionReadyResult(", 1)[1].split("End Sub", 1)[0]
@@ -418,6 +433,26 @@ class PowerPointRibbonTests(unittest.TestCase):
         self.assertIn('ElseIf cuts(leftIdx) <> cuts(uniqueCount - 1) Then', collect_cuts)
         self.assertIn('InStr(snapshot.SourceText, vbCr) > 0 Or InStr(snapshot.SourceText, vbLf) > 0', capture_text)
         self.assertIn('Multiline bulleted text cannot be recovered safely.', capture_text)
+
+    def test_powerpoint_double_click_interception_targets_eqntide_pictures_only(self):
+        source = self.vba_module
+        handler = source.split('Public Sub HandleWindowBeforeDoubleClick(', 1)[1].split('End Sub', 1)[0]
+        self.assertIn('If m_ActionBusy Then Exit Sub', handler)
+        self.assertIn('If Sel.Type <> ppSelectionShapes Then Exit Sub', handler)
+        self.assertIn('If Sel.ShapeRange.Count <> 1 Then Exit Sub', handler)
+        self.assertIn('If targetShape.Type <> msoPicture Then Exit Sub', handler)
+        self.assertIn('If isChild = msoTrue Then Exit Sub', handler)
+        self.assertIn('TryReadEqnTidePictureMetadata(targetShape', handler)
+        self.assertIn('If LCase$(picMode) = "omml" Then Exit Sub', handler)
+        self.assertIn('Cancel = True', handler)
+        self.assertIn('ScheduleDeferredEditEquation', handler)
+
+        scheduler = source.split('Private Sub ScheduleDeferredEditEquation()', 1)[1].split('End Sub', 1)[0]
+        self.assertIn('SetWinTimer(0, 0, 10, AddressOf DeferredDoubleClickEditTimer)', scheduler)
+        timer_cb = source.split('Public Sub DeferredDoubleClickEditTimer(', 1)[1].split('End Sub', 1)[0]
+        self.assertLess(timer_cb.index('KillWinTimer'), timer_cb.index('EditEquationMacro'))
+        self.assertIn('EnsureAppEvents', source.split('Public Sub Auto_Open()', 1)[1].split('End Sub', 1)[0])
+        self.assertIn('EnsureAppEvents', source.split('Public Sub RibbonOnLoad(', 1)[1].split('End Sub', 1)[0])
 
 
 if __name__ == "__main__":

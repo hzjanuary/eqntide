@@ -25,7 +25,7 @@ class WordRibbon(unittest.TestCase):
             cls.directory = decompress_stream(ole.openstream('VBA/dir').read())
             cls.modules = {
                 name: decompress_stream(ole.openstream('VBA/' + name).read()).decode('cp1252')
-                for name in ('EqnTideMacros', 'ThisDocument')
+                for name in ('EqnTideMacros', 'ThisDocument', 'EqnTideEvents')
             }
 
     def test_pending_results_validate_captured_native_sources(self):
@@ -65,20 +65,32 @@ class WordRibbon(unittest.TestCase):
         self.assertIn(b'Name="EqnTide"\r\n', self.project)
         self.assertIn(b'Document=ThisDocument/&H00000000\r\n', self.project)
         self.assertIn(b'Module=EqnTideMacros\r\n', self.project)
-        # MODULETYPE 0x0022 is required for ThisDocument, 0x0021 for standard EqnTideMacros.
+        self.assertIn(b'Class=EqnTideEvents\r\n', self.project)
+        # MODULETYPE 0x0022 is required for ThisDocument and EqnTideEvents, 0x0021 for standard EqnTideMacros.
         macros_idx = self.directory.index(b'EqnTideMacros')
+        events_idx = self.directory.index(b'EqnTideEvents')
         doc_record = self.directory[self.directory.index(b'ThisDocument'):macros_idx]
-        macros_record = self.directory[macros_idx:]
+        macros_record = self.directory[macros_idx:events_idx]
+        events_record = self.directory[events_idx:]
         self.assertIn(b'\x22\x00\x00\x00\x00\x00', doc_record)
         self.assertIn(b'\x21\x00\x00\x00\x00\x00', macros_record)
+        self.assertIn(b'\x22\x00\x00\x00\x00\x00', events_record)
 
     def test_packaged_sources_match_repository_sources_without_duplication(self):
         source = (ROOT / 'addins/word/EqnTide.bas').read_text()
         self.assertEqual(self.modules['EqnTideMacros'].replace('\r\n', '\n'), source)
         self.assertEqual(self.modules['EqnTideMacros'].count('Attribute VB_Name ='), 1)
+        events_source = (ROOT / 'addins/word/EqnTideEvents.cls').read_text()
+        self.assertEqual(self.modules['EqnTideEvents'].replace('\r\n', '\n'), events_source)
+        self.assertIn('Attribute VB_Base = "0{FCFB3D2A-A0FA-1068-A738-08002B3371B5}"', self.modules['EqnTideEvents'])
+        self.assertIn('Attribute App.VB_VarHelpID = -1', self.modules['EqnTideEvents'])
+        self.assertIn('Public WithEvents App As Application', self.modules['EqnTideEvents'])
+        self.assertIn('App_WindowBeforeDoubleClick', self.modules['EqnTideEvents'])
         self.assertIn('Attribute VB_Name = "ThisDocument"', self.modules['ThisDocument'])
 
     def test_ribbon_buttons_map_to_packaged_vba_callbacks(self):
+        self.assertEqual(self.ribbon.attrib.get('onLoad'), 'RibbonOnLoad')
+        self.assertIn('Public Sub RibbonOnLoad(ribbon As IRibbonUI)', self.modules['EqnTideMacros'])
         ns = {'r': 'http://schemas.microsoft.com/office/2009/07/customui'}
         tab = self.ribbon.find('.//r:tab', ns)
         self.assertIsNotNone(tab)
@@ -326,6 +338,24 @@ class WordRibbon(unittest.TestCase):
         self.assertLess(insert_sub.index('nativeMath.Remove'), insert_sub.index('remMathRng.Delete'))
         restore_fn = source.split('Private Function RestoreWordMutation(', 1)[1].split('End Function', 1)[0]
         self.assertIn('probe.Text = snapshot.SourceText', restore_fn)
+
+    def test_word_double_click_interception_and_mathtype_priority(self):
+        source = self.modules['EqnTideMacros']
+        handler = source.split('Public Sub HandleWindowBeforeDoubleClick(', 1)[1].split('End Sub', 1)[0]
+        self.assertIn('If m_ActionBusy Then Exit Sub', handler)
+        self.assertIn('omCount = Sel.OMaths.Count', handler)
+        self.assertLess(handler.index('picture.OLEFormat.ProgID'), handler.index('picture.AlternativeText'))
+        self.assertIn('If IsMathTypeServerInstalled(progId) Then Exit Sub', handler)
+        self.assertIn('Application.OnTime When:=Now, Name:="EqnTideMacros.EditEquationMacro"', handler)
+        self.assertIn('HasEmbeddedAppsMfcc(shapeXml)', handler)
+
+        detector = source.split('Private Function IsMathTypeServerInstalled(', 1)[1].split('End Function', 1)[0]
+        self.assertIn('MATHTYPE_CACHE_TTL_SECONDS', detector)
+        self.assertIn('ReadRegistryString("HKCR\\" & keyProgId & "\\CLSID\\")', detector)
+        self.assertIn('fso.FileExists(exePath)', detector)
+        self.assertNotIn('RegWrite', source)
+        self.assertIn('EnsureAppEvents', source.split('Public Sub AutoExec()', 1)[1].split('End Sub', 1)[0])
+        self.assertIn('EnsureAppEvents', source.split('Public Sub RibbonOnLoad(', 1)[1].split('End Sub', 1)[0])
 
 
 if __name__ == '__main__':
