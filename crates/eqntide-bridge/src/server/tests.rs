@@ -2655,3 +2655,38 @@ fn session_ack_endpoint_removes_ready_session_and_is_idempotent() {
     let repeat_resp = post_ack(&ready_id);
     assert_eq!(repeat_resp.status, 200, "{}", repeat_resp.body);
 }
+
+#[test]
+fn host_capabilities_requires_auth_and_reports_mathtype_ole_flag() {
+    let server = start_bridge_server("127.0.0.1:0").expect("start test server");
+    let addr = server.addr();
+    let token = server.auth_token().to_owned();
+
+    // Unauthenticated requests are rejected with 401.
+    let unauth_resp = send_raw_http(
+        addr,
+        &format!("GET /host/capabilities HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"),
+    );
+    assert_eq!(unauth_resp.status, 401, "{}", unauth_resp.body);
+
+    // Public /health does not expose host capability inventory.
+    let health_resp = send_raw_http(
+        addr,
+        &format!("GET /health HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"),
+    );
+    assert_eq!(health_resp.status, 200);
+    assert!(!health_resp.body.contains("mathtype_ole_installed"));
+
+    // Authenticated request returns 200 and JSON capability payload.
+    let auth_resp = send_raw_http(
+        addr,
+        &format!(
+            "GET /host/capabilities HTTP/1.1\r\nHost: {addr}\r\n{BRIDGE_TOKEN_HEADER}: {token}\r\nConnection: close\r\n\r\n"
+        ),
+    );
+    assert_eq!(auth_resp.status, 200, "{}", auth_resp.body);
+    let parsed: crate::protocol::HostCapabilitiesResponse =
+        serde_json::from_str(&auth_resp.body).expect("parse host capabilities");
+    #[cfg(not(windows))]
+    assert!(!parsed.mathtype_ole_installed);
+}

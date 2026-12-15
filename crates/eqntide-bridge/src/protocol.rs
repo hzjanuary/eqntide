@@ -10,6 +10,12 @@ pub struct HealthResponse {
     pub server: String,
 }
 
+/// Response returned by authenticated `GET /host/capabilities`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HostCapabilitiesResponse {
+    pub mathtype_ole_installed: bool,
+}
+
 /// Request payload for `POST /session/open`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionOpenRequest {

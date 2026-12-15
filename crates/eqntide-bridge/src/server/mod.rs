@@ -7,6 +7,7 @@
 //!   ├─► CORS preflight (OPTIONS -> 204 + PNA headers)
 //!   ├─► Public GET routes (`/health`, `/wps-addin/*`, `/wps-slides-addin/*`)
 //!   └─► Token auth (`X-EqnTide-Token`, constant-time check)
+//!         ├─► `/host/capabilities` -> read-only host OLE capability probe
 //!         ├─► `/target` -> shared output mode (`omml` / `mathtype`)
 //!         ├─► `/session/*` -> `session_routes` (open / long-poll wait / update / cancel)
 //!         ├─► `/window/show` -> `DesktopWindowRequest` callback or spawned UI
@@ -17,6 +18,7 @@
 
 mod addin_assets;
 mod auth;
+mod capabilities;
 mod convert_routes;
 mod http;
 mod session_routes;
@@ -37,6 +39,7 @@ pub use auth::{
     load_or_create_bridge_token_in, user_data_dir,
 };
 use auth::{constant_time_eq, generate_random_token, is_valid_token_format};
+use capabilities::detect_host_capabilities;
 use convert_routes::{
     handle_analyze_latex, handle_client_error, handle_flat_opc_batch_conversion,
     handle_snippet_conversion, handle_snippets_conversion,
@@ -363,8 +366,14 @@ fn handle_http_request(
         return;
     }
 
-    // 6. Dispatch window, logging, and stateless conversion routes.
+    // 6. Dispatch host capability, window, logging, and stateless conversion routes.
     match (method, path) {
+        (Method::Get, "/host/capabilities") => {
+            let capabilities = detect_host_capabilities();
+            let resp = json_response(200, &capabilities, origin);
+            let _ = req.respond(resp);
+        }
+
         (Method::Post, "/window/show") => {
             let response = handle_window_show(&mut req, &session_mgr, window_cb.as_ref(), origin);
             respond(req, response);
