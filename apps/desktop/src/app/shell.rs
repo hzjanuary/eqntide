@@ -215,9 +215,10 @@ impl App {
                 for group in palette::UI_GROUPS {
                     let selected = self.category == group.id;
                     let icon_color = tokens.icon_tint(selected, enabled);
-                    let image = self.ui_icons.image(
+                    let image = self.ui_icons.sidebar_image(
                         ui.ctx(),
                         group.icons[0],
+                        self.icon_style,
                         SIDEBAR_CATEGORY_ICON_SIZE,
                         icon_color,
                     );

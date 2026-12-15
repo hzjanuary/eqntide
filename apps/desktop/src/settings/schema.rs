@@ -1,7 +1,7 @@
 //! Declarative single-source-of-truth schema, per-field merge, and versioned migration.
 
 use super::{
-    sanitize_error_report_dir, BackgroundMode, Settings, StartupFocus, ThemeMode,
+    sanitize_error_report_dir, BackgroundMode, IconStyle, Settings, StartupFocus, ThemeMode,
     BACKGROUND_OPACITY_RANGE, CANVAS_OPACITY_RANGE, DEFAULT_BACKGROUND_OPACITY,
     DEFAULT_CANVAS_OPACITY, DEFAULT_FONT_PT, DEFAULT_LATEX_FONT_PT, DEFAULT_TARGET, DEFAULT_ZOOM,
     FONT_PT_RANGE, LATEX_FONT_PT_RANGE, ZOOM_RANGE,
@@ -24,6 +24,11 @@ const SETTINGS_SCHEMA: &[SettingSpec] = &[
     SettingSpec::custom(
         "theme",
         |settings, value| settings.theme = parse_or_default::<ThemeMode>(value),
+        noop_sanitize,
+    ),
+    SettingSpec::custom(
+        "icon_style",
+        |settings, value| settings.icon_style = parse_or_default::<IconStyle>(value),
         noop_sanitize,
     ),
     SettingSpec::custom(

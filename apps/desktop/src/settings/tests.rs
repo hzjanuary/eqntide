@@ -44,6 +44,7 @@ fn sanitize_clamps_values_and_falls_back_safely() {
     let raw = Settings {
         zoom: 10.0,
         theme: ThemeMode::Dark,
+        icon_style: IconStyle::Outline,
         background_mode: BackgroundMode::Image,
         background_image: Some("../escape.png".into()),
         background_opacity: 1.5,
@@ -67,6 +68,7 @@ fn sanitize_clamps_values_and_falls_back_safely() {
 
     assert_eq!(raw.zoom, *ZOOM_RANGE.end());
     assert_eq!(raw.theme, ThemeMode::Dark);
+    assert_eq!(raw.icon_style, IconStyle::Outline);
     assert_eq!(raw.background_mode, BackgroundMode::Solid);
     assert_eq!(raw.background_image, None);
     assert_eq!(raw.background_accent, None);
@@ -232,6 +234,7 @@ fn atomic_round_trip_saves_and_reloads_all_fields() {
     let original = Settings {
         zoom: 3.25,
         theme: ThemeMode::Light,
+        icon_style: IconStyle::Outline,
         background_mode: BackgroundMode::Image,
         background_image: Some("app-background-123.png".into()),
         background_opacity: 0.55,
@@ -504,6 +507,7 @@ fn per_field_fault_isolation_preserves_valid_fields_across_wrong_types_and_bad_c
     let custom_reports = dir.path().join("reports");
     let raw_json = serde_json::json!({
         "theme": "removed-theme",
+        "icon_style": "invalid-style",
         "batch_target": "invalid",
         "startup_focus": 42,
         "background_mode": "tile",
@@ -535,6 +539,7 @@ fn per_field_fault_isolation_preserves_valid_fields_across_wrong_types_and_bad_c
     let loaded: Settings = serde_json::from_value(raw_json).unwrap();
     // Invalid/wrong-type fields fall back independently to their defaults.
     assert_eq!(loaded.theme, ThemeMode::System);
+    assert_eq!(loaded.icon_style, IconStyle::Math);
     assert_eq!(loaded.batch_target, 0);
     assert_eq!(loaded.startup_focus, StartupFocus::Canvas);
     assert_eq!(loaded.background_mode, BackgroundMode::Solid);
@@ -959,4 +964,41 @@ fn theme_mode_maps_to_egui_and_system_theme() {
         ThemeMode::from_egui_theme(egui::Theme::Dark),
         ThemeMode::Dark
     );
+}
+
+#[test]
+fn icon_style_defaults_round_trips_and_falls_back_safely() {
+    assert_eq!(IconStyle::default(), IconStyle::Math);
+    assert_eq!(Settings::default().icon_style, IconStyle::Math);
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+
+    for style in [IconStyle::Math, IconStyle::Outline] {
+        let saved = Settings {
+            icon_style: style,
+            ..Settings::default()
+        };
+        saved.save_to_path(&path).unwrap();
+        let reloaded = Settings::load_from_path(&path);
+        assert_eq!(reloaded.icon_style, style);
+    }
+
+    std::fs::write(&path, r#"{"zoom": 2.75, "theme": "dark"}"#).unwrap();
+    let omitted = Settings::load_from_path(&path);
+    assert_eq!(omitted.icon_style, IconStyle::Math);
+    assert_eq!(omitted.zoom, 2.75);
+    assert_eq!(omitted.theme, ThemeMode::Dark);
+
+    for bad_value in [r#""classic""#, "123", "true", "null", "[1, 2]"] {
+        std::fs::write(
+            &path,
+            format!(r#"{{"zoom": 3.25, "theme": "light", "icon_style": {bad_value}}}"#),
+        )
+        .unwrap();
+        let loaded = Settings::load_from_path(&path);
+        assert_eq!(loaded.icon_style, IconStyle::Math);
+        assert_eq!(loaded.zoom, 3.25);
+        assert_eq!(loaded.theme, ThemeMode::Light);
+    }
 }

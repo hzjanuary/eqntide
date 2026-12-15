@@ -2,7 +2,7 @@
 
 use super::App;
 use crate::{
-    settings::{self, BackgroundMode, Settings, StartupFocus, ThemeMode},
+    settings::{self, BackgroundMode, IconStyle, Settings, StartupFocus, ThemeMode},
     theme::{self, ThemeTokens},
     ui,
 };
@@ -36,6 +36,10 @@ impl App {
         self.background_load_pending = self.background_image.is_some();
         self.background_error = None;
         self.startup_focus = settings.startup_focus;
+        self.icon_style = settings.icon_style;
+        self.ui_icons.set_sidebar_style(self.icon_style);
+        self.palette_atlas = None;
+        self.previous_palette_atlas = None;
         self.caret_underline = settings.caret_underline;
         self.active_editor_focus = settings.startup_focus;
         self.pending_focus_restore = Some(settings.startup_focus);
@@ -103,6 +107,20 @@ impl App {
                         }
                     });
                 });
+                ui.add_space(theme::SPACE_MD);
+                if draw_binary_choice_card(
+                    ui,
+                    tokens,
+                    "Icon style",
+                    &mut self.icon_style,
+                    [(IconStyle::Math, "Math"), (IconStyle::Outline, "Outline")],
+                ) {
+                    self.persisted.icon_style = self.icon_style;
+                    self.settings_dirty = true;
+                    self.ui_icons.set_sidebar_style(self.icon_style);
+                    self.palette_atlas = None;
+                    self.previous_palette_atlas = None;
+                }
                 ui.add_space(theme::SPACE_MD);
                 self.draw_app_background_card(ui, tokens);
                 let tokens = self.theme_tokens(ui);

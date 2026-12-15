@@ -1,7 +1,7 @@
 //! Bounded DPI-aware SVG palette atlases and template insertion.
 
 use super::{App, PaletteAtlas, PaletteAtlasEntry};
-use crate::palette;
+use crate::{palette, settings::IconStyle};
 use eframe::egui::{self, Pos2, Rect, Vec2};
 use std::collections::HashMap;
 
@@ -45,10 +45,12 @@ impl App {
         self.sync_icon_scale(ctx);
         let pixel_size = crate::ui::svg::physical_size(logical_size, ctx.pixels_per_point());
         let max_texture_side = ctx.input(|input| input.max_texture_side);
+        let icon_style = self.icon_style;
         let matches = |atlas: &PaletteAtlas| {
             atlas.sources == sources
                 && atlas.pixel_size == pixel_size
                 && atlas.max_texture_side == max_texture_side
+                && atlas.icon_style == icon_style
         };
         if self
             .palette_atlas
@@ -58,8 +60,14 @@ impl App {
             if self.previous_palette_atlas.as_ref().is_some_and(matches) {
                 std::mem::swap(&mut self.palette_atlas, &mut self.previous_palette_atlas);
             } else {
-                let atlas =
-                    build_palette_atlas(ctx, sources, logical_size, pixel_size, max_texture_side);
+                let atlas = build_palette_atlas(
+                    ctx,
+                    sources,
+                    logical_size,
+                    pixel_size,
+                    max_texture_side,
+                    icon_style,
+                );
                 self.previous_palette_atlas = self.palette_atlas.replace(atlas);
             }
         }
@@ -85,6 +93,12 @@ impl App {
     pub(super) fn ui_icon_texture_id(&self, name: &str) -> Option<egui::TextureId> {
         self.ui_icons.texture_id(name)
     }
+
+    /// Returns the cached GPU texture ID for a sidebar category icon under the active style.
+    #[cfg(test)]
+    pub(super) fn sidebar_icon_texture_id(&self, name: &str) -> Option<egui::TextureId> {
+        self.ui_icons.sidebar_texture_id(name, self.icon_style)
+    }
 }
 
 /// Rasterizes a bounded source set into deterministic pages with transparent gutters.
@@ -94,6 +108,7 @@ fn build_palette_atlas(
     logical_size: Vec2,
     pixel_size: [usize; 2],
     max_texture_side: usize,
+    icon_style: IconStyle,
 ) -> PaletteAtlas {
     let padding = ctx.pixels_per_point().ceil().max(1.0) as usize;
     let cell_width = pixel_size[0] + 2 * padding;
@@ -114,7 +129,8 @@ fn build_palette_atlas(
         let height = chunk.len().div_ceil(columns) * cell_height;
         let mut image = egui::ColorImage::filled([width, height], egui::Color32::TRANSPARENT);
         for (index, source) in chunk.iter().enumerate() {
-            let bytes = palette::source_svg(source).expect("catalog SVG source is embedded");
+            let bytes = palette::source_svg_for_style(source, icon_style)
+                .expect("catalog SVG source is embedded");
             let icon = crate::ui::svg::rasterize(bytes, pixel_size);
             let left = (index % columns) * cell_width + padding;
             let top = (index / columns) * cell_height + padding;
@@ -157,5 +173,6 @@ fn build_palette_atlas(
         sources,
         pixel_size,
         max_texture_side,
+        icon_style,
     }
 }

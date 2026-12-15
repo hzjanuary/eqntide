@@ -53,7 +53,10 @@ fn assert_matching_painted_pixels(
         };
         let expected = if metadata.name.starts_with("palette-") {
             app.palette_atlas.as_ref().unwrap().pixel_size
-        } else if metadata.name.starts_with("tabler-icon-") || metadata.name == "eqntide-logo" {
+        } else if metadata.name.starts_with("tabler-icon-")
+            || metadata.name.starts_with("sidebar-math-icon-")
+            || metadata.name == "eqntide-logo"
+        {
             metadata.size
         } else {
             continue;

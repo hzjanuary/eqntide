@@ -5,34 +5,37 @@ use crate::{theme::ThemeTokens, ui::svg};
 
 #[test]
 fn warm_icon_frames_reuse_pixels_across_themes_and_equation_zoom() {
-    let ctx = egui::Context::default();
-    ThemeTokens::apply_style(&ctx);
-    let mut app = crate::app::tests::helpers::app();
-    app.bridge_ready = true;
-    for _ in 0..3 {
-        ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui))
-            .textures_delta
-            .clear();
-    }
-    let misses = svg::rasterization_count();
-    let texture_ids = app.palette_texture_ids();
-    for dark in [false, true, false] {
-        ctx.set_theme(if dark {
-            egui::Theme::Dark
-        } else {
-            egui::Theme::Light
-        });
-        app.zoom += 0.1;
-        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui));
-        assert_eq!(svg::rasterization_count(), misses);
-        assert_eq!(app.palette_texture_ids(), texture_ids);
-        for texture in output.textures_delta.set.keys() {
-            assert!(
-                !texture_ids.contains(texture),
-                "warm palette uploaded pixels"
-            );
+    for style in [IconStyle::Math, IconStyle::Outline] {
+        let ctx = egui::Context::default();
+        ThemeTokens::apply_style(&ctx);
+        let mut app = crate::app::tests::helpers::app();
+        app.bridge_ready = true;
+        app.icon_style = style;
+        for _ in 0..3 {
+            ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui))
+                .textures_delta
+                .clear();
         }
-        output.textures_delta.clear();
+        let misses = svg::rasterization_count();
+        let texture_ids = app.palette_texture_ids();
+        for dark in [false, true, false] {
+            ctx.set_theme(if dark {
+                egui::Theme::Dark
+            } else {
+                egui::Theme::Light
+            });
+            app.zoom += 0.1;
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui));
+            assert_eq!(svg::rasterization_count(), misses);
+            assert_eq!(app.palette_texture_ids(), texture_ids);
+            for texture in output.textures_delta.set.keys() {
+                assert!(
+                    !texture_ids.contains(texture),
+                    "warm palette uploaded pixels for {style:?}"
+                );
+            }
+            output.textures_delta.clear();
+        }
     }
 }
 
@@ -184,4 +187,102 @@ fn about_logo_rasterizes_at_display_size_and_preserves_color() {
         [80, 80],
     );
     assert!(image.pixels.iter().any(|color| color.r() != color.g()));
+}
+
+#[test]
+fn icon_style_switch_updates_sidebar_and_palette_textures_and_releases_obsolete_cache() {
+    let ctx = egui::Context::default();
+    ThemeTokens::apply_style(&ctx);
+    let mut app = crate::app::tests::helpers::app();
+
+    // Start in default Math mode: sidebar uses sidebar-math-icon-*, palette uses Math atlas.
+    ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui))
+        .textures_delta
+        .clear();
+    let math_palette_ids = app.palette_texture_ids();
+    let math_sidebar_id = app
+        .sidebar_icon_texture_id("arrows-left-right")
+        .expect("math sidebar arrows icon");
+    assert_eq!(
+        app.palette_atlas.as_ref().unwrap().icon_style,
+        IconStyle::Math
+    );
+    {
+        let manager = ctx.tex_manager();
+        let reader = manager.read();
+        assert_eq!(
+            reader.meta(math_sidebar_id).unwrap().name,
+            "sidebar-math-icon-arrows-left-right"
+        );
+        assert_eq!(
+            reader
+                .allocated()
+                .filter(|(_, meta)| meta.name.starts_with("sidebar-math-icon-"))
+                .count(),
+            palette::UI_GROUPS.len()
+        );
+    }
+
+    // Batch tab 16px "arrows-left-right" stays Tabler even in Math mode.
+    app.tab = 1;
+    ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui))
+        .textures_delta
+        .clear();
+    let batch_arrows_id = app
+        .ui_icon_texture_id("arrows-left-right")
+        .expect("batch tabler arrows icon");
+    assert_ne!(batch_arrows_id, math_sidebar_id);
+    {
+        let manager = ctx.tex_manager();
+        let reader = manager.read();
+        let batch_meta = reader.meta(batch_arrows_id).unwrap();
+        assert_eq!(batch_meta.name, "tabler-icon-arrows-left-right");
+        assert_eq!(batch_meta.size, [16, 16]);
+    }
+
+    // Switch to Outline: obsolete sidebar-math textures are evicted, batch 16px Tabler stays,
+    // and palette atlas rebuilds for Outline.
+    app.tab = 0;
+    app.icon_style = IconStyle::Outline;
+    app.ui_icons.set_sidebar_style(IconStyle::Outline);
+    app.palette_atlas = None;
+    app.previous_palette_atlas = None;
+    ctx.run_ui(egui::RawInput::default(), |ui| app.draw_shell(ui))
+        .textures_delta
+        .clear();
+
+    let outline_palette_ids = app.palette_texture_ids();
+    assert_ne!(outline_palette_ids, math_palette_ids);
+    assert_eq!(
+        app.palette_atlas.as_ref().unwrap().icon_style,
+        IconStyle::Outline
+    );
+    let outline_sidebar_id = app
+        .sidebar_icon_texture_id("arrows-left-right")
+        .expect("outline sidebar arrows icon");
+    assert_ne!(outline_sidebar_id, math_sidebar_id);
+    assert_ne!(outline_sidebar_id, batch_arrows_id);
+    {
+        let manager = ctx.tex_manager();
+        let reader = manager.read();
+        assert_eq!(
+            reader
+                .allocated()
+                .filter(|(_, meta)| meta.name.starts_with("sidebar-math-icon-"))
+                .count(),
+            0
+        );
+        assert_eq!(
+            reader.meta(outline_sidebar_id).unwrap().name,
+            "tabler-icon-arrows-left-right"
+        );
+        assert!(reader.meta(batch_arrows_id).is_some());
+        assert_eq!(
+            reader
+                .allocated()
+                .filter(|(_, meta)| meta.name.starts_with("palette-"))
+                .count(),
+            1
+        );
+    }
 }

@@ -1,6 +1,7 @@
-//! Bundled Tabler SVG lookup and bounded, DPI-aware monochrome texture caching.
+//! Bundled Tabler and math SVG lookup and bounded, DPI-aware monochrome texture caching.
 
 use super::svg;
+use crate::settings::IconStyle;
 use eframe::egui::{self, Color32, Vec2};
 use std::collections::HashMap;
 
@@ -10,8 +11,9 @@ pub(crate) const UI_ICON_SIZE: f32 = 16.0;
 /// Current-scale textures shared across theme and interaction color states.
 #[derive(Default)]
 pub(crate) struct IconCache {
-    textures: HashMap<(&'static str, [usize; 2]), egui::TextureHandle>,
+    textures: HashMap<(IconKey, [usize; 2]), egui::TextureHandle>,
     scale_key: [usize; 7],
+    sidebar_style: IconStyle,
 }
 
 impl IconCache {
@@ -27,12 +29,22 @@ impl IconCache {
         true
     }
 
+    /// Updates the active sidebar icon style and evicts cached sidebar-category textures on change.
+    pub(crate) fn set_sidebar_style(&mut self, style: IconStyle) {
+        if self.sidebar_style == style {
+            return;
+        }
+        self.sidebar_style = style;
+        self.textures
+            .retain(|(key, _), _| matches!(key, IconKey::Tabler(_)));
+    }
+
     /// Returns the largest current-scale texture for a name in tests.
     #[cfg(test)]
     pub(crate) fn get(&self, name: &str) -> Option<&egui::TextureHandle> {
         self.textures
             .iter()
-            .filter(|((key, _), _)| *key == name)
+            .filter(|((key, _), _)| key.name() == name)
             .max_by_key(|((_, size), _)| size[0])
             .map(|(_, texture)| texture)
     }
@@ -42,12 +54,33 @@ impl IconCache {
     pub(crate) fn texture_id(&self, name: &str) -> Option<egui::TextureId> {
         self.textures
             .iter()
-            .filter(|((key, _), _)| *key == name)
+            .filter(|((key, _), _)| key.name() == name)
             .min_by_key(|((_, size), _)| size[0])
             .map(|(_, texture)| texture.id())
     }
 
-    /// Returns a tinted image, rasterizing only on artwork or physical-size cache misses.
+    /// Returns the cached sidebar texture ID for `name` under `style` in tests.
+    #[cfg(test)]
+    pub(crate) fn sidebar_texture_id(
+        &self,
+        name: &str,
+        style: IconStyle,
+    ) -> Option<egui::TextureId> {
+        self.textures
+            .iter()
+            .filter(|((key, _), _)| {
+                matches!(
+                    (style, key),
+                    (IconStyle::Math, IconKey::SidebarMath(key_name))
+                        | (IconStyle::Outline, IconKey::SidebarOutline(key_name))
+                        if *key_name == name
+                )
+            })
+            .max_by_key(|((_, size), _)| size[0])
+            .map(|(_, texture)| texture.id())
+    }
+
+    /// Returns a tinted Tabler UI chrome image, rasterizing only on cache misses.
     pub(crate) fn image(
         &mut self,
         ctx: &egui::Context,
@@ -57,34 +90,47 @@ impl IconCache {
     ) -> svg::SvgImage {
         self.sync_scale(ctx);
         let dimensions = svg::physical_size(Vec2::splat(size), ctx.pixels_per_point());
-        let texture = self.textures.entry((name, dimensions)).or_insert_with(|| {
-            let mut source = tabler_icon_source(name).replace("currentColor", "#FFFFFF");
-            if matches!(
-                name,
-                "math-x-divide-y"
-                    | "x-power-y"
-                    | "parentheses"
-                    | "math-integral"
-                    | "sum"
-                    | "matrix"
-                    | "overline"
-                    | "math-sin"
-                    | "math-equal-lower"
-                    | "arrows-left-right"
-                    | "arrow-autofit-right"
-                    | "math-avg"
-                    | "alpha"
-            ) {
-                source = source
-                    .replacen("stroke-width=\"2\"", "stroke-width=\"2.45\"", 1)
-                    .replacen("viewBox=\"0 0 24 24\"", "viewBox=\"0.5 0.5 23 23\"", 1);
-            }
-            ctx.load_texture(
-                format!("tabler-icon-{name}"),
-                svg::rasterize(source.as_bytes(), dimensions),
-                egui::TextureOptions::LINEAR,
-            )
-        });
+        let texture = self
+            .textures
+            .entry((IconKey::Tabler(name), dimensions))
+            .or_insert_with(|| load_tabler_texture(ctx, name, dimensions));
+        svg::SvgImage::new(
+            egui::Image::new((texture.id(), Vec2::splat(size))).tint(tint),
+            Vec2::splat(size),
+            dimensions,
+        )
+    }
+
+    /// Returns a tinted sidebar category icon image using the selected `style`.
+    pub(crate) fn sidebar_image(
+        &mut self,
+        ctx: &egui::Context,
+        name: &'static str,
+        style: IconStyle,
+        size: f32,
+        tint: Color32,
+    ) -> svg::SvgImage {
+        self.sync_scale(ctx);
+        self.set_sidebar_style(style);
+        let dimensions = svg::physical_size(Vec2::splat(size), ctx.pixels_per_point());
+        let key = match style {
+            IconStyle::Math => IconKey::SidebarMath(name),
+            IconStyle::Outline => IconKey::SidebarOutline(name),
+        };
+        let texture = self
+            .textures
+            .entry((key, dimensions))
+            .or_insert_with(|| match style {
+                IconStyle::Math => {
+                    let source = sidebar_math_icon_source(name).replace("currentColor", "#FFFFFF");
+                    ctx.load_texture(
+                        format!("sidebar-math-icon-{name}"),
+                        svg::rasterize(source.as_bytes(), dimensions),
+                        egui::TextureOptions::LINEAR,
+                    )
+                }
+                IconStyle::Outline => load_tabler_texture(ctx, name, dimensions),
+            });
         svg::SvgImage::new(
             egui::Image::new((texture.id(), Vec2::splat(size))).tint(tint),
             Vec2::splat(size),
@@ -166,4 +212,85 @@ pub(crate) fn tabler_icon_source(name: &str) -> &'static str {
         "x-power-y" => include_str!("../../../../assets/icons/sources/tabler/x-power-y.svg"),
         other => panic!("unknown tabler icon: {other}"),
     }
+}
+
+/// Returns embedded SVG markup for the named bundled sidebar math icon.
+pub(crate) fn sidebar_math_icon_source(name: &str) -> &'static str {
+    match name {
+        "alpha" => include_str!("../../../../assets/icons/sources/sidebar-math/alpha.svg"),
+        "arrow-autofit-right" => {
+            include_str!("../../../../assets/icons/sources/sidebar-math/arrow-autofit-right.svg")
+        }
+        "arrows-left-right" => {
+            include_str!("../../../../assets/icons/sources/sidebar-math/arrows-left-right.svg")
+        }
+        "math-avg" => include_str!("../../../../assets/icons/sources/sidebar-math/math-avg.svg"),
+        "math-equal-lower" => {
+            include_str!("../../../../assets/icons/sources/sidebar-math/math-equal-lower.svg")
+        }
+        "math-integral" => {
+            include_str!("../../../../assets/icons/sources/sidebar-math/math-integral.svg")
+        }
+        "math-sin" => include_str!("../../../../assets/icons/sources/sidebar-math/math-sin.svg"),
+        "math-x-divide-y" => {
+            include_str!("../../../../assets/icons/sources/sidebar-math/math-x-divide-y.svg")
+        }
+        "matrix" => include_str!("../../../../assets/icons/sources/sidebar-math/matrix.svg"),
+        "overline" => include_str!("../../../../assets/icons/sources/sidebar-math/overline.svg"),
+        "parentheses" => {
+            include_str!("../../../../assets/icons/sources/sidebar-math/parentheses.svg")
+        }
+        "sum" => include_str!("../../../../assets/icons/sources/sidebar-math/sum.svg"),
+        "x-power-y" => include_str!("../../../../assets/icons/sources/sidebar-math/x-power-y.svg"),
+        other => panic!("unknown sidebar math icon: {other}"),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum IconKey {
+    Tabler(&'static str),
+    SidebarOutline(&'static str),
+    SidebarMath(&'static str),
+}
+
+impl IconKey {
+    #[cfg(test)]
+    fn name(self) -> &'static str {
+        match self {
+            Self::Tabler(name) | Self::SidebarOutline(name) | Self::SidebarMath(name) => name,
+        }
+    }
+}
+
+fn load_tabler_texture(
+    ctx: &egui::Context,
+    name: &'static str,
+    dimensions: [usize; 2],
+) -> egui::TextureHandle {
+    let mut source = tabler_icon_source(name).replace("currentColor", "#FFFFFF");
+    if matches!(
+        name,
+        "math-x-divide-y"
+            | "x-power-y"
+            | "parentheses"
+            | "math-integral"
+            | "sum"
+            | "matrix"
+            | "overline"
+            | "math-sin"
+            | "math-equal-lower"
+            | "arrows-left-right"
+            | "arrow-autofit-right"
+            | "math-avg"
+            | "alpha"
+    ) {
+        source = source
+            .replacen("stroke-width=\"2\"", "stroke-width=\"2.45\"", 1)
+            .replacen("viewBox=\"0 0 24 24\"", "viewBox=\"0.5 0.5 23 23\"", 1);
+    }
+    ctx.load_texture(
+        format!("tabler-icon-{name}"),
+        svg::rasterize(source.as_bytes(), dimensions),
+        egui::TextureOptions::LINEAR,
+    )
 }

@@ -134,6 +134,17 @@ impl ThemeMode {
     }
 }
 
+/// Visual icon style used for sidebar category icons and palette tiles.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum IconStyle {
+    /// Mathematical font-based icons using STIX Two Math and Nunito Bold.
+    #[default]
+    Math,
+    /// Monochrome geometric Tabler-style outline icons.
+    Outline,
+}
+
 /// Which editor pane receives initial keyboard focus when the desktop app starts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -148,6 +159,8 @@ pub(crate) enum StartupFocus {
 pub(crate) struct Settings {
     pub(crate) zoom: f32,
     pub(crate) theme: ThemeMode,
+    /// Icon style (`math` or `outline`) used in the sidebar and symbol palette.
+    pub(crate) icon_style: IconStyle,
     /// Active application background display mode (`solid` or `image`).
     pub(crate) background_mode: BackgroundMode,
     pub(crate) background_image: Option<String>,
@@ -185,6 +198,7 @@ impl Default for Settings {
         Self {
             zoom: DEFAULT_ZOOM,
             theme: ThemeMode::System,
+            icon_style: IconStyle::Math,
             background_mode: BackgroundMode::Solid,
             background_image: None,
             background_opacity: DEFAULT_BACKGROUND_OPACITY,

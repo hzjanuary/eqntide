@@ -7,7 +7,7 @@ use eqntide::catalog::ENTRIES;
 pub use eqntide::catalog::{
     attaches_to_previous, matrix, preview_template, template, tooltip_source, GROUPS, PALETTE,
 };
-pub(crate) use svg_sources::source_svg;
+pub(crate) use svg_sources::{source_svg, source_svg_math};
 
 /// Default sidebar category selected on first launch.
 pub const DEFAULT_GROUP: &str = "Fractions";
@@ -147,6 +147,17 @@ pub fn canonical_source(source: &str) -> Option<&'static str> {
         .iter()
         .find(|(_, _, item_source)| *item_source == source)
         .map(|(_, _, item_source)| *item_source)
+}
+
+/// Resolves the bundled SVG artwork for a canonical catalog source and icon style.
+pub(crate) fn source_svg_for_style(
+    source: &str,
+    style: crate::settings::IconStyle,
+) -> Option<&'static [u8]> {
+    match style {
+        crate::settings::IconStyle::Math => source_svg_math(source),
+        crate::settings::IconStyle::Outline => source_svg(source),
+    }
 }
 
 /// Returns `true` when `ui_group_id` owns `catalog_group` or matches it directly.
@@ -595,12 +606,16 @@ mod tests {
                 group.id
             );
             for &icon_name in group.icons {
-                let source = crate::ui::icons::tabler_icon_source(icon_name);
-                let image = crate::ui::svg::rasterize(source.as_bytes(), [20, 20]);
-                assert!(
-                    image.pixels.iter().any(|pixel| pixel.a() > 0),
-                    "empty icon {icon_name}"
-                );
+                for source in [
+                    crate::ui::icons::tabler_icon_source(icon_name),
+                    crate::ui::icons::sidebar_math_icon_source(icon_name),
+                ] {
+                    let image = crate::ui::svg::rasterize(source.as_bytes(), [20, 20]);
+                    assert!(
+                        image.pixels.iter().any(|pixel| pixel.a() > 0),
+                        "empty icon {icon_name}"
+                    );
+                }
             }
             mapped.extend_from_slice(group.catalog_groups);
         }
@@ -661,12 +676,23 @@ mod tests {
     #[test]
     fn embedded_palette_svgs_cover_every_palette_entry() {
         for (_, label, source) in PALETTE {
-            let bytes = source_svg(source).unwrap_or_else(|| panic!("missing SVG for {label}"));
-            let image = crate::ui::svg::rasterize(bytes, [40, 26]);
-            assert!(
-                image.pixels.iter().any(|pixel| pixel.a() > 0),
-                "empty SVG for {label}"
-            );
+            for (style_name, bytes) in [
+                (
+                    "outline",
+                    source_svg(source).unwrap_or_else(|| panic!("missing outline SVG for {label}")),
+                ),
+                (
+                    "math",
+                    source_svg_math(source)
+                        .unwrap_or_else(|| panic!("missing math SVG for {label}")),
+                ),
+            ] {
+                let image = crate::ui::svg::rasterize(bytes, [40, 26]);
+                assert!(
+                    image.pixels.iter().any(|pixel| pixel.a() > 0),
+                    "empty {style_name} SVG for {label}"
+                );
+            }
         }
     }
 }

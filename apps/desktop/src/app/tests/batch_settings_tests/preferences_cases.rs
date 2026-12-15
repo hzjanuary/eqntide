@@ -7,6 +7,7 @@ fn with_settings_path_restores_all_persisted_preferences() {
     let saved = Settings {
         zoom: 3.0,
         theme: ThemeMode::Dark,
+        icon_style: crate::settings::IconStyle::Outline,
         canvas_opacity: 0.65,
         startup_focus: StartupFocus::Latex,
         caret_underline: true,
@@ -31,6 +32,7 @@ fn with_settings_path_restores_all_persisted_preferences() {
     assert_eq!(restored.zoom, 3.0);
     assert!((restored.canvas_opacity - 0.65).abs() < 1e-6);
     assert_eq!(ctx.theme(), egui::Theme::Dark);
+    assert_eq!(restored.icon_style, crate::settings::IconStyle::Outline);
     assert_eq!(restored.startup_focus, StartupFocus::Latex);
     assert!(restored.caret_underline);
     assert_eq!(restored.font_pt, 18.5);
@@ -703,4 +705,96 @@ fn window_theme_startup_command_drains_once_through_background_logic() {
 
     let first_ui_output = run_ui_pass_frame(&ctx, &mut app, vec![]);
     assert!(emitted_window_themes(&first_ui_output).is_empty());
+}
+
+#[test]
+fn icon_style_setting_persists_and_hot_swaps_sidebar_palette_and_shortcuts() {
+    use crate::settings::IconStyle;
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    let ctx = egui::Context::default();
+    ThemeTokens::apply_style(&ctx);
+    let mut app = crate::app::tests::helpers::app().with_settings_path(path.clone(), Some(&ctx));
+
+    assert_eq!(app.icon_style, IconStyle::Math);
+    let editor_math_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let math_fractions_tex = app
+        .sidebar_icon_texture_id(palette::ui_group("Fractions").unwrap().icons[0])
+        .expect("Math sidebar icon");
+    let math_palette_ids = app.palette_texture_ids();
+    assert_eq!(
+        app.palette_atlas.as_ref().unwrap().icon_style,
+        IconStyle::Math
+    );
+    assert!(editor_math_out.shapes.iter().any(|clipped| matches!(
+        &clipped.shape,
+        egui::Shape::Rect(rect_shape)
+            if rect_shape
+                .brush
+                .as_ref()
+                .is_some_and(|brush| brush.fill_texture_id == math_fractions_tex)
+    )));
+
+    // Open Settings in a tall viewport so Keyboard Shortcuts preview rows are visible.
+    let tall_size = Vec2::new(1100.0, 960.0);
+    app.tab = 2;
+    let settings_out = run_ui_pass_sized(&ctx, &mut app, tall_size);
+    let outline_pos = find_text_center(&settings_out, |text| text == "Outline");
+    let after_outline_out =
+        run_ui_pass_sized_events(&ctx, &mut app, tall_size, click_events(outline_pos));
+
+    assert_eq!(app.icon_style, IconStyle::Outline);
+    assert_eq!(app.persisted.icon_style, IconStyle::Outline);
+    assert_eq!(
+        Settings::load_from_path(&path).icon_style,
+        IconStyle::Outline
+    );
+    // Keyboard Shortcuts preview on the same Settings frame rebuilt the atlas in Outline style.
+    let outline_shortcut_atlas_ids = app.palette_texture_ids();
+    assert_ne!(outline_shortcut_atlas_ids, math_palette_ids);
+    assert_eq!(
+        app.palette_atlas.as_ref().unwrap().icon_style,
+        IconStyle::Outline
+    );
+    assert!(after_outline_out.shapes.iter().any(|clipped| matches!(
+        &clipped.shape,
+        egui::Shape::Rect(rect_shape)
+            if rect_shape
+                .brush
+                .as_ref()
+                .is_some_and(|brush| outline_shortcut_atlas_ids.contains(&brush.fill_texture_id))
+    )));
+
+    // Returning to Editor renders Outline sidebar and palette artwork.
+    app.tab = 0;
+    let editor_outline_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let outline_fractions_tex = app
+        .sidebar_icon_texture_id(palette::ui_group("Fractions").unwrap().icons[0])
+        .expect("Outline sidebar icon");
+    assert_ne!(outline_fractions_tex, math_fractions_tex);
+    assert_eq!(
+        app.palette_atlas.as_ref().unwrap().icon_style,
+        IconStyle::Outline
+    );
+    assert!(editor_outline_out.shapes.iter().any(|clipped| matches!(
+        &clipped.shape,
+        egui::Shape::Rect(rect_shape)
+            if rect_shape
+                .brush
+                .as_ref()
+                .is_some_and(|brush| brush.fill_texture_id == outline_fractions_tex)
+    )));
+
+    // Switching back to Math persists and restores Math sidebar + palette artwork.
+    app.tab = 2;
+    let settings_outline_out = run_ui_pass_frame(&ctx, &mut app, vec![]);
+    let math_pos = find_text_center(&settings_outline_out, |text| text == "Math");
+    let _ = run_ui_pass_frame(&ctx, &mut app, click_events(math_pos));
+    assert_eq!(app.icon_style, IconStyle::Math);
+    assert_eq!(Settings::load_from_path(&path).icon_style, IconStyle::Math);
+    assert_eq!(
+        app.palette_atlas.as_ref().unwrap().icon_style,
+        IconStyle::Math
+    );
 }

@@ -63,7 +63,7 @@ use crate::{
     batch, commands,
     instance::Instance,
     palette, runtime,
-    settings::{self, BackgroundMode, Settings, StartupFocus},
+    settings::{self, BackgroundMode, IconStyle, Settings, StartupFocus},
     shortcuts::{ShortcutChord, ShortcutConflict, ShortcutMap},
     theme::ThemeTokens,
     ui::icons::IconCache,
@@ -157,6 +157,8 @@ pub(super) struct PaletteAtlas {
     pub(super) pixel_size: [usize; 2],
     /// Backend texture limit used when packing pages.
     pub(super) max_texture_side: usize,
+    /// Icon style (`Math` or `Outline`) rendered into this atlas.
+    pub(super) icon_style: IconStyle,
 }
 
 impl PaletteAtlas {
@@ -279,6 +281,8 @@ pub struct App {
     pub(super) previous_palette_atlas: Option<PaletteAtlas>,
     /// Current-scale Tabler SVG textures shared across foreground colors.
     pub(super) ui_icons: IconCache,
+    /// Active icon style (`Math` or `Outline`) for sidebar categories and palette tiles.
+    pub(super) icon_style: IconStyle,
     /// Cached application logo texture for the About view.
     pub(super) logo_texture: Option<egui::TextureHandle>,
     /// Current state of the manual About-tab GitHub Release update check.
@@ -537,6 +541,7 @@ impl App {
             palette_atlas: None,
             previous_palette_atlas: None,
             ui_icons: IconCache::default(),
+            icon_style: IconStyle::default(),
             gpu_profile: GpuProfile::Native,
             last_enforced_viewport: None,
             logo_texture: None,

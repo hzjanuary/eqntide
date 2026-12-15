@@ -92,6 +92,7 @@ fn icon_rendering_benchmark() {
                     .filter(|(_, meta)| {
                         meta.name.starts_with("palette-")
                             || meta.name.starts_with("tabler-icon-")
+                            || meta.name.starts_with("sidebar-math-icon-")
                             || meta.name == "eqntide-logo"
                     })
                     .map(|(_, meta)| meta.size[0] * meta.size[1] * 4)
