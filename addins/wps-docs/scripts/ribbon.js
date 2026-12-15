@@ -1,64 +1,141 @@
 // wps-docs: ribbon responsibilities.
 
-function selectedEquationPicture(selection) {
-  if (!selection || selection.Start === selection.End) return false;
-  var shapes = selection.InlineShapes;
-  if (!shapes || shapes.Count === 0) shapes = selection.Range && selection.Range.InlineShapes;
-  if (!shapes || shapes.Count !== 1) return false;
-  var picture = shapes.Item(1);
-  if (!picture || !picture.Range || selection.Start !== picture.Range.Start ||
-      selection.End !== picture.Range.End) return false;
-  try { if (picture.AlternativeText === "EqnTide equation") return true; } catch (_) {}
+function getEventApi() {
+  if (typeof wps === "undefined" || !wps) return null;
+  return wps.ApiEvent || (wps.Application && wps.Application.ApiEvent) || null;
+}
+
+function classifyDoubleClickEquationTarget(selection, app) {
+  if (!selection) return null;
+  // Never intercept native OMML equations.
   try {
-    if (/^(Equation\.|MathType)/i.test(picture.OLEFormat.ProgID)) return true;
+    if (selection.OMaths && selection.OMaths.Count > 0) return null;
+    if (selection.Range && selection.Range.OMaths && selection.Range.OMaths.Count > 0) return null;
   } catch (_) {}
-  var xml = compactFlatOpcXml(picture.Range.WordOpenXML || "");
-  if (/ProgID\s*=\s*["'](?:Equation\.|MathType)/i.test(xml)) return true;
-  // Existing AddPicture equations have no OLE object: identify their embedded
-  // MathType comment. Do not treat every EMF or every drawing as an equation.
-  var binary = /<(?:[\w.-]+:)?binaryData\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?binaryData\s*>/g;
-  var match;
-  while ((match = binary.exec(xml)) !== null) {
+
+  var selStart = typeof selection.Start === "number"
+    ? selection.Start
+    : (selection.Range && typeof selection.Range.Start === "number" ? selection.Range.Start : null);
+  var selEnd = typeof selection.End === "number"
+    ? selection.End
+    : (selection.Range && typeof selection.Range.End === "number" ? selection.Range.End : null);
+  if (selStart === null || selEnd === null || selStart === selEnd) return null;
+
+  var shapes = null;
+  try { shapes = selection.InlineShapes; } catch (_) {}
+  if (!shapes || shapes.Count === 0) {
+    try { shapes = selection.Range && selection.Range.InlineShapes; } catch (_) {}
+  }
+
+  if (shapes && shapes.Count > 1) return null;
+  if (shapes && shapes.Count === 1) {
+    var picture = shapes.Item(1);
+    if (!picture || !picture.Range) return null;
+    var picStart = picture.Range.Start;
+    var picEnd = picture.Range.End;
+    if (typeof picStart === "number" && typeof picEnd === "number") {
+      if (selStart > picStart || selEnd < picEnd) return null;
+      if (selStart !== picStart || selEnd !== picEnd) {
+        // Allow an enclosing EMBED Equation field span, but reject arbitrary text spans.
+        var spanLen = selEnd - selStart;
+        if (spanLen > 128) return null;
+      }
+    }
+
+    var shapeType = 0;
     try {
-      if (atob(match[1].replace(/\s/g, "")).indexOf("AppsMFCC") >= 0) return true;
+      if (typeof picture.Type === "number") shapeType = picture.Type;
+    } catch (_) {}
+
+    // 1. Check OLE ProgID first (EqnTide MathType OLE shapes also carry alt="EqnTide equation").
+    try {
+      var progId = picture.OLEFormat && picture.OLEFormat.ProgID ? String(picture.OLEFormat.ProgID) : "";
+      if (progId) {
+        return /^(Equation\.|MathType)/i.test(progId) ? "ole" : null;
+      }
+    } catch (_) {}
+
+    var altText = "";
+    try { altText = String(picture.AlternativeText || ""); } catch (_) {}
+
+    // Fast path for non-OLE pictures tagged by EqnTide.
+    if ((shapeType === 3 || shapeType === 4) && altText === "EqnTide equation") {
+      return "emf";
+    }
+    // Non-picture, non-OLE inline shapes (charts, controls, SmartArt) are never equations.
+    if (shapeType > 0 && shapeType !== 1 && shapeType !== 2 && shapeType !== 3 && shapeType !== 4) {
+      return null;
+    }
+
+    var xml = "";
+    try { xml = compactFlatOpcXml(picture.Range.WordOpenXML || ""); } catch (_) {}
+    if (/ProgID\s*=\s*["'](?:Equation\.|MathType)/i.test(xml)) return "ole";
+    if (/ProgID\s*=\s*["'][^"']+["']/i.test(xml)) return null;
+    if (altText === "EqnTide equation") return "emf";
+
+    // Standalone AddPicture equations have no OLE object: identify embedded MathType comment.
+    var binary = /<(?:[\w.-]+:)?binaryData\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?binaryData\s*>/g;
+    var match;
+    while ((match = binary.exec(xml)) !== null) {
+      try {
+        if (atob(match[1].replace(/\s/g, "")).indexOf("AppsMFCC") >= 0) return "emf";
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  // Fallback for reopened WPS MathType EMBED fields when InlineShapes is empty.
+  if (typeof findMathTypeFieldTargetsInRange === "function") {
+    try {
+      var doc = app && app.ActiveDocument;
+      if (doc) {
+        var fieldTargets = findMathTypeFieldTargetsInRange(selection.Range || selection, doc);
+        if (fieldTargets.length === 1 &&
+            fieldTargets[0].sourceRange &&
+            fieldTargets[0].sourceRange.Start === selStart &&
+            fieldTargets[0].sourceRange.End === selEnd) {
+          return "ole";
+        }
+      }
     } catch (_) {}
   }
-  return false;
+  return null;
 }
 
-function equationTabSelectionKey(app, selection) {
-  var doc = app.ActiveDocument;
-  if (!doc || !selection) return null;
-  return String(doc.FullName || doc.Name) + ":" + selection.Start + ":" + selection.End;
-}
-
-function scheduleEquationTab(selection) {
-  if (g_activatingEquationTab) return;
-  if (g_equationTabTimer !== null) clearTimeout(g_equationTabTimer);
-  g_equationTabTimer = null;
+function onWindowBeforeDoubleClick(selection) {
+  if (g_latexBatchMutating) return;
+  if (typeof officeActionIsBusy === "function" && officeActionIsBusy()) return;
+  if (g_currentAction && !g_currentAction.terminal) return;
   try {
     var app = wps.Application;
-    selection = selection || app.Selection;
-    var key = equationTabSelectionKey(app, selection);
-    if (key !== g_lastEquationTabSelection) g_lastEquationTabSelection = null;
-    if (!key || !selection || selection.Start === selection.End) return;
-    if (key === g_lastEquationTabSelection) return;
-    g_equationTabTimer = setTimeout(function () {
-      g_equationTabTimer = null;
-      try {
-        var currentApp = wps.Application;
-        var current = currentApp.Selection;
-        if (equationTabSelectionKey(currentApp, current) !== key ||
-            !selectedEquationPicture(current)) return;
-        var ribbon = g_ribbonUI || currentApp.ribbonUI;
-        if (!ribbon || typeof ribbon.ActivateTab !== "function") return;
-        g_lastEquationTabSelection = key;
-        g_activatingEquationTab = true;
-        try { ribbon.ActivateTab("TabEqnTide"); }
-        finally { g_activatingEquationTab = false; }
-      } catch (_) { g_lastEquationTabSelection = null; }
-    }, 60);
-  } catch (_) {}
+    var targetSelection = selection || (app && app.Selection);
+    var kind = classifyDoubleClickEquationTarget(targetSelection, app);
+    if (!kind) return;
+    if (kind === "ole" && isMathTypeOleServerInstalledSync()) return;
+
+    var eventApi = getEventApi();
+    if (eventApi) {
+      try { eventApi.Cancel = true; } catch (_) {}
+    }
+    if (wps && wps.ApiEvent && wps.ApiEvent !== eventApi) {
+      try { wps.ApiEvent.Cancel = true; } catch (_) {}
+    }
+
+    var action = beginOfficeAction("edit");
+    if (!action) return;
+    try {
+      captureWriterActionTarget(action, "edit");
+    } catch (error) {
+      failOfficeAction(action, error && error.message ? error.message : String(error));
+      return;
+    }
+    setTimeout(function () {
+      if (!actionIsCurrent(action)) return;
+      EditEquation(action);
+    }, 0);
+  } catch (err) {
+    wpsLog("onWindowBeforeDoubleClick error: " + (err && err.message ? err.message : String(err)));
+  }
 }
 
 function onWindowSelectionChange(selection) {
@@ -67,7 +144,11 @@ function onWindowSelectionChange(selection) {
   if (typeof repairReopenedMathTypeFieldEndBaseline === "function") {
     repairReopenedMathTypeFieldEndBaseline(selection);
   }
-  scheduleEquationTab(selection);
+}
+
+function onWindowActivate() {
+  validateActionOwner();
+  refreshHostCapabilities(false);
 }
 
 function onDocumentChange() {
@@ -79,15 +160,16 @@ function onDocumentChange() {
 function initAppEventListeners() {
   if (g_eventListenerRegistered) return;
   try {
-    var eventApi = wps.ApiEvent || (wps.Application && wps.Application.ApiEvent);
+    var eventApi = getEventApi();
     if (eventApi && typeof eventApi.AddApiEventListener === "function") {
       eventApi.AddApiEventListener("WindowSelectionChange", onWindowSelectionChange);
+      try { eventApi.AddApiEventListener("WindowBeforeDoubleClick", onWindowBeforeDoubleClick); } catch (_) {}
       eventApi.AddApiEventListener("DocumentChange", onDocumentChange);
-      try { eventApi.AddApiEventListener("WindowActivate", validateActionOwner); } catch (_) {}
+      try { eventApi.AddApiEventListener("WindowActivate", onWindowActivate); } catch (_) {}
       try { eventApi.AddApiEventListener("WindowDeactivate", onWindowDeactivateOwnerCheck); } catch (_) {}
       try { eventApi.AddApiEventListener("DocumentBeforeClose", onActionOwnerClose); } catch (_) {}
       g_eventListenerRegistered = true;
-      wpsLog("Attached WindowSelectionChange and DocumentChange event listeners");
+      wpsLog("Attached WindowSelectionChange, WindowBeforeDoubleClick, and DocumentChange event listeners");
     }
   } catch (e) {
     wpsLog("initAppEventListeners error: " + e);
@@ -116,7 +198,7 @@ function hostOnAddinLoad(ribbonUI) {
   console.log("EqnTide WPS JS Add-in loaded successfully.");
   unloadWordStartupTemplate();
   initAppEventListeners();
-  scheduleEquationTab();
+  refreshHostCapabilities(false);
 }
 
 try {

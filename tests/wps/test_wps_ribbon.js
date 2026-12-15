@@ -5,84 +5,256 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const { DOMParser } = require('@xmldom/xmldom');
-function setup(saved = null) {
+function setup(options = {}) {
   let nextTimer = 0;
   const jobs = new Map();
-  const storage = new Map(saved === null ? [] : [['eqntide.autoEquationTab', saved]]);
   const calls = [];
+  const editCalls = [];
+  const listeners = new Map();
+  const requests = [];
+  const platform = options.platform || 'Linux x86_64';
+  const capabilitiesResponse = options.capabilitiesResponse;
+  const existingFiles = new Set(options.existingFiles || []);
+  const addInsList = options.addIns || [];
+
+  class MockXhr {
+    open(method, url) { this.method = method; this.url = url; this.headers = {}; }
+    setRequestHeader(k, v) { this.headers[k] = v; }
+    send(body) {
+      requests.push({ method: this.method, url: this.url, headers: this.headers, body });
+      if (this.url.endsWith('/host/capabilities') && capabilitiesResponse !== undefined) {
+        this.readyState = 4;
+        this.status = capabilitiesResponse.status;
+        this.responseText = capabilitiesResponse.body;
+        if (typeof this.onreadystatechange === 'function') this.onreadystatechange();
+      }
+    }
+  }
+
+  const eventApi = {
+    Cancel: false,
+    AddApiEventListener(name, fn) { listeners.set(name, fn); }
+  };
+
   const c = vm.createContext({
     console: { log() {}, warn() {} },
+    navigator: { platform },
+    XMLHttpRequest: MockXhr,
+    window: { EQNTIDE_BRIDGE_TOKEN: 'test-token' },
     setTimeout(fn) { const id = ++nextTimer; jobs.set(id, fn); return id; },
     clearTimeout(id) { jobs.delete(id); },
-    localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     atob: value => Buffer.from(value, 'base64').toString('latin1')
   });
   loadEntry(c, path.join(__dirname, '../../addins/wps-docs'));
   jobs.clear();
   c.wpsLog = () => {};
+  c.EditEquation = action => {
+    editCalls.push(action);
+    c.finishOfficeAction(action, 'completed', false);
+  };
   const ribbon = { ActivateTab(id) { calls.push(id); }, InvalidateControl() {} };
-  c.wps = { Application: { ActiveDocument: { FullName: '/sample.docx' }, Selection: null } };
-  c.OnAddinLoad(ribbon);
-  function select(kind, start = 5) {
-    const picture = { Range: { StoryType: 1, Start: start, End: start + 1, WordOpenXML: '' } };
-    if (kind === 'tagged') picture.AlternativeText = 'EqnTide equation';
-    if (kind === 'ole') picture.OLEFormat = { ProgID: 'Equation.DSMT4' };
-    if (kind === 'xml-ole') picture.Range.WordOpenXML = '<o:OLEObject ProgID="Equation.3"/>';
-    if (kind === 'emf' || kind === 'plain-emf') {
-      picture.Range.WordOpenXML = '<pkg:binaryData>' + Buffer.from(kind === 'emf' ? '\x00AppsMFCC\x01' : 'ordinary EMF').toString('base64') + '</pkg:binaryData>';
+  const doc = {
+    FullName: '/sample.docx',
+    Content: { Start: 0, End: 100 },
+    Range(start, end) {
+      return {
+        StoryType: 1,
+        Start: start,
+        End: end,
+        Text: '',
+        Font: { Name: 'Times New Roman', Size: 12, Position: 0 },
+        Duplicate: null
+      };
     }
-    const selection = { StoryType: 1, Start: start, End: start + 1, InlineShapes: { Count: 1, Item: () => picture } };
-    if (kind === 'cursor') selection.End = start;
-    if (kind === 'paragraph') selection.End += 10;
+  };
+  c.wps = {
+    ApiEvent: eventApi,
+    FileSystem: {
+      Exists: p => existingFiles.has(p)
+    },
+    Application: {
+      ActiveDocument: doc,
+      Selection: null,
+      AddIns: {
+        Count: addInsList.length,
+        Item: idx => addInsList[idx - 1]
+      }
+    }
+  };
+  c.OnAddinLoad(ribbon);
+
+  function makeSelection(kind, start = 5) {
+    let xmlReads = 0;
+    const range = {
+      StoryType: 1,
+      Start: start,
+      End: start + 1,
+      Text: 'x',
+      Font: { Name: 'Times New Roman', Size: 12, Position: 0 },
+      get WordOpenXML() {
+        xmlReads++;
+        if (kind === 'xml-ole') return '<o:OLEObject ProgID="Equation.3"/>';
+        if (kind === 'ole-and-tagged') return '<v:shape alt="EqnTide equation"/><o:OLEObject ProgID="Equation.DSMT4"/>';
+        if (kind === 'emf' || kind === 'plain-emf') {
+          return '<pkg:binaryData>' + Buffer.from(kind === 'emf' ? '\x00AppsMFCC\x01' : 'ordinary EMF').toString('base64') + '</pkg:binaryData>';
+        }
+        return '';
+      }
+    };
+    range.Duplicate = range;
+    const picture = { Type: 3, Range: range };
+    if (kind === 'tagged') { picture.Type = 3; picture.AlternativeText = 'EqnTide equation'; }
+    if (kind === 'ole') { picture.Type = 1; picture.OLEFormat = { ProgID: 'Equation.DSMT4' }; }
+    if (kind === 'ole-and-tagged') {
+      picture.Type = 1;
+      picture.AlternativeText = 'EqnTide equation';
+      picture.OLEFormat = { ProgID: 'Equation.DSMT4' };
+    }
+    if (kind === 'excel-ole') { picture.Type = 1; picture.OLEFormat = { ProgID: 'Excel.Sheet.12' }; }
+    if (kind === 'xml-ole') { picture.Type = 1; }
+    const selection = {
+      StoryType: 1,
+      Start: start,
+      End: start + 1,
+      Text: 'x',
+      Font: { Name: 'Times New Roman', Size: 12, Position: 0 },
+      Range: range,
+      InlineShapes: { Count: 1, Item: () => picture },
+      OMaths: { Count: 0 }
+    };
+    range.InlineShapes = selection.InlineShapes;
+    range.OMaths = selection.OMaths;
+    if (kind === 'cursor') { selection.End = start; range.End = start; }
+    if (kind === 'paragraph') { selection.End = start + 200; range.End = start + 200; }
     if (kind === 'multiple') selection.InlineShapes.Count = 2;
-    if (kind === 'omml') selection.InlineShapes.Count = 0;
+    if (kind === 'omml') {
+      selection.InlineShapes.Count = 0;
+      selection.OMaths.Count = 1;
+    }
+    if (kind === 'plain-text') {
+      selection.InlineShapes.Count = 0;
+    }
+    selection._xmlReads = () => xmlReads;
     c.wps.Application.Selection = selection;
+    return selection;
+  }
+
+  function select(kind, start = 5) {
+    const selection = makeSelection(kind, start);
     c.onWindowSelectionChange(selection);
     return selection;
   }
+
+  function dblClick(kind, start = 5) {
+    eventApi.Cancel = false;
+    const selection = makeSelection(kind, start);
+    listeners.get('WindowBeforeDoubleClick')(selection);
+    return { selection, cancel: eventApi.Cancel };
+  }
+
   function flush() { const batch = [...jobs.values()]; jobs.clear(); batch.forEach(fn => fn()); }
-  return { c, ribbon, calls, storage, jobs, select, flush };
+  return { c, ribbon, calls, editCalls, listeners, requests, eventApi, jobs, select, dblClick, flush };
 }
-for (const kind of ['tagged', 'ole', 'xml-ole', 'emf']) {
-  const t = setup(); t.select(kind);
-  assert.equal(t.calls.length, 0, 'activation must be deferred');
-  t.flush(); assert.deepEqual(t.calls, ['TabEqnTide']);
-  t.c.onWindowSelectionChange(t.c.wps.Application.Selection); t.flush();
-  assert.equal(t.calls.length, 1, 'do not fight manual tab changes on same selection');
-  t.select('cursor'); t.flush(); t.select(kind); t.flush();
-  assert.equal(t.calls.length, 2);
-}
-for (const kind of ['ordinary', 'plain-emf', 'cursor', 'paragraph', 'multiple', 'omml']) {
-  const t = setup(); t.select(kind); t.flush(); assert.equal(t.calls.length, 0, kind);
-}
-{
+
+// 1. Selecting any equation NEVER activates TabEqnTide.
+for (const kind of ['tagged', 'ole', 'ole-and-tagged', 'xml-ole', 'emf', 'ordinary', 'plain-emf', 'cursor', 'paragraph', 'multiple', 'omml']) {
   const t = setup();
-  const selection = t.select('tagged');
-  selection.Range = { InlineShapes: selection.InlineShapes };
-  selection.InlineShapes = { Count: 0 };
-  t.flush(); assert.deepEqual(t.calls, ['TabEqnTide'], 'support Range.InlineShapes fallback');
+  t.select(kind);
+  t.flush();
+  assert.equal(t.calls.length, 0, `selecting ${kind} must not activate TabEqnTide`);
+  assert.equal(t.editCalls.length, 0, `selecting ${kind} must not launch EditEquation`);
 }
+
+// 2. Linux WPS Writer double-click intercepts MathType OLE & EMF equations, skips OMML/text/ordinary.
+for (const kind of ['tagged', 'ole', 'ole-and-tagged', 'xml-ole', 'emf']) {
+  const t = setup({ platform: 'Linux x86_64' });
+  const result = t.dblClick(kind);
+  assert.equal(result.cancel, true, `Linux double-click ${kind} must cancel default`);
+  assert.equal(t.editCalls.length, 0, 'EditEquation must be deferred asynchronously');
+  t.flush();
+  assert.equal(t.editCalls.length, 1, `Linux double-click ${kind} launches EditEquation`);
+  assert.equal(t.calls.length, 0, 'double-click does not activate TabEqnTide');
+}
+
+for (const kind of ['ordinary', 'plain-emf', 'excel-ole', 'cursor', 'paragraph', 'multiple', 'omml', 'plain-text']) {
+  const t = setup({ platform: 'Linux x86_64' });
+  const result = t.dblClick(kind);
+  assert.equal(result.cancel, false, `double-click ${kind} must leave Cancel false`);
+  t.flush();
+  assert.equal(t.editCalls.length, 0, `double-click ${kind} must not open EqnTide`);
+  if (kind === 'plain-text' || kind === 'omml' || kind === 'excel-ole' || kind === 'cursor') {
+    assert.equal(result.selection._xmlReads(), 0, `${kind} fast-path must not read WordOpenXML`);
+  }
+}
+
+// 3. Windows WPS Writer with MathType installed yields on MathType OLE, still edits standalone EMF.
 {
-  const t = setup('false');
-  t.select('tagged'); t.flush();
-  assert.deepEqual(t.calls, ['TabEqnTide'], 'legacy disabled setting must be ignored');
-  assert.equal(t.storage.get('eqntide.autoEquationTab'), 'false');
+  const t = setup({
+    platform: 'Win32',
+    capabilitiesResponse: { status: 200, body: JSON.stringify({ mathtype_ole_installed: true }) }
+  });
+  const capReq = t.requests.find(r => r.url.endsWith('/host/capabilities'));
+  assert.ok(capReq, 'Windows OnAddinLoad probes /host/capabilities');
+  assert.equal(capReq.headers['X-EqnTide-Token'], 'test-token');
+
+  for (const oleKind of ['ole', 'ole-and-tagged', 'xml-ole']) {
+    const res = t.dblClick(oleKind);
+    assert.equal(res.cancel, false, `Windows + MathType must yield on ${oleKind}`);
+    t.flush();
+    assert.equal(t.editCalls.length, 0, `Windows + MathType must not open EqnTide on ${oleKind}`);
+  }
+  for (const emfKind of ['tagged', 'emf']) {
+    const res = t.dblClick(emfKind);
+    assert.equal(res.cancel, true, `Windows + MathType still intercepts standalone ${emfKind}`);
+    t.flush();
+  }
+  assert.equal(t.editCalls.length, 2);
 }
+
+// 4. Windows WPS Writer without MathType intercepts MathType OLE.
 {
-  const t = setup(); t.select('tagged'); t.select('ordinary', 20); t.flush();
-  assert.equal(t.calls.length, 0, 'cancel stale selection');
-  t.select('tagged'); t.c.wps.Application.ActiveDocument.FullName = '/other.docx'; t.flush();
-  assert.equal(t.calls.length, 0, 'cancel stale document');
+  const t = setup({
+    platform: 'Win32',
+    capabilitiesResponse: { status: 200, body: JSON.stringify({ mathtype_ole_installed: false }) }
+  });
+  const res = t.dblClick('ole');
+  assert.equal(res.cancel, true);
+  t.flush();
+  assert.equal(t.editCalls.length, 1);
 }
+
+// 5. Windows cold-bridge fallback detects MathType via AddIns or standard install path.
 {
-  const t = setup();
-  t.ribbon.ActivateTab = id => { t.calls.push(id); t.c.onWindowSelectionChange(t.c.wps.Application.Selection); };
-  t.select('tagged'); t.flush(); t.flush(); assert.equal(t.calls.length, 1, 'no recursive activation');
+  const withExe = setup({
+    platform: 'Win32',
+    existingFiles: ['C:\\Program Files (x86)\\MathType\\MathType.exe']
+  });
+  assert.equal(withExe.dblClick('ole').cancel, false, 'cold fallback yields when MathType.exe exists');
+
+  const withAddin = setup({
+    platform: 'Win32',
+    addIns: [{ Name: 'MathType Commands 2016.dotm', Installed: true }]
+  });
+  assert.equal(withAddin.dblClick('ole').cancel, false, 'cold fallback yields when MathType add-in loaded');
+
+  const withoutAny = setup({ platform: 'Win32' });
+  assert.equal(withoutAny.dblClick('ole').cancel, true, 'cold fallback opens EqnTide when no MathType found');
+  withoutAny.flush();
+  assert.equal(withoutAny.editCalls.length, 1);
 }
+
+// 6. Busy action guard prevents concurrent double-click sessions.
 {
-  const t = setup(); delete t.ribbon.ActivateTab;
-  t.select('tagged'); assert.doesNotThrow(t.flush);
+  const t = setup({ platform: 'Linux x86_64' });
+  const firstAction = t.c.beginOfficeAction('edit');
+  assert.ok(firstAction);
+  const res = t.dblClick('ole');
+  assert.equal(res.cancel, false);
+  t.flush();
+  assert.equal(t.editCalls.length, 0);
+  t.c.finishOfficeAction(firstAction, 'completed', false);
 }
+
 // No user-facing switch or storage callbacks remain.
 const xml = new DOMParser().parseFromString(fs.readFileSync(path.join(__dirname, '../../addins/wps-docs/ribbon.xml'), 'utf8'), 'application/xml');
 const toggle = Array.from(xml.getElementsByTagName('toggleButton')).find(n => n.getAttribute('id') === 'btnAutoEquationTab');

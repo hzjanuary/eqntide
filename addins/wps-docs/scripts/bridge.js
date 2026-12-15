@@ -44,6 +44,96 @@ function ensureBridgeRunning(callback, context) {
 // Connected to the EqnTide local bridge (http://127.0.0.1:17890)
 
 
+function isWindowsWpsHost() {
+  try {
+    if (typeof navigator !== "undefined" && /win/i.test(navigator.platform || "")) return true;
+  } catch (_) {}
+  try {
+    if (typeof wps !== "undefined" && wps && wps.Env) {
+      if (typeof wps.Env.GetHomePath === "function" && /^[A-Za-z]:[\\/]/.test(String(wps.Env.GetHomePath() || ""))) {
+        return true;
+      }
+      if (typeof wps.Env.GetTempPath === "function" && /^[A-Za-z]:[\\/]/.test(String(wps.Env.GetTempPath() || ""))) {
+        return true;
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+
+function refreshHostCapabilities(force) {
+  if (!isWindowsWpsHost()) {
+    g_mathTypeOleInstalled = false;
+    g_mathTypeOleCheckedAt = Date.now();
+    return;
+  }
+  var now = Date.now();
+  if (!force && g_mathTypeOleInstalled !== null && (now - g_mathTypeOleCheckedAt) < HOST_CAPABILITIES_TTL_MS) {
+    return;
+  }
+  if (g_hostCapabilitiesInFlight) return;
+  g_hostCapabilitiesInFlight = true;
+  try {
+    ajaxGet(BRIDGE_URL + "/host/capabilities", function (status, responseText) {
+      g_hostCapabilitiesInFlight = false;
+      if (status !== 200 || !responseText) return;
+      try {
+        var payload = JSON.parse(responseText);
+        if (payload && typeof payload.mathtype_ole_installed === "boolean") {
+          g_mathTypeOleInstalled = payload.mathtype_ole_installed;
+          g_mathTypeOleCheckedAt = Date.now();
+        }
+      } catch (_) {}
+    }, 2000);
+  } catch (_) {
+    g_hostCapabilitiesInFlight = false;
+  }
+}
+
+function hasFallbackWindowsMathType() {
+  try {
+    var app = (typeof wps !== "undefined" && wps)
+      ? ((typeof wps.WpsApplication === "function") ? wps.WpsApplication() : wps.Application)
+      : null;
+    if (app && app.AddIns && app.AddIns.Count > 0) {
+      for (var index = 1; index <= app.AddIns.Count; index++) {
+        try {
+          var item = app.AddIns.Item(index);
+          if (item && item.Name && /mathtype/i.test(String(item.Name)) && item.Installed !== false) {
+            return true;
+          }
+        } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  try {
+    if (typeof wps !== "undefined" && wps && wps.FileSystem && typeof wps.FileSystem.Exists === "function") {
+      var paths = [
+        "C:\\Program Files (x86)\\MathType\\MathType.exe",
+        "C:\\Program Files\\MathType\\MathType.exe"
+      ];
+      for (var pathIndex = 0; pathIndex < paths.length; pathIndex++) {
+        try {
+          if (wps.FileSystem.Exists(paths[pathIndex])) return true;
+        } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+
+function isMathTypeOleServerInstalledSync() {
+  if (!isWindowsWpsHost()) return false;
+  if (g_mathTypeOleInstalled !== null) {
+    if ((Date.now() - g_mathTypeOleCheckedAt) >= HOST_CAPABILITIES_TTL_MS) {
+      refreshHostCapabilities(false);
+    }
+    return g_mathTypeOleInstalled;
+  }
+  refreshHostCapabilities(true);
+  return hasFallbackWindowsMathType();
+}
+
 function getBridgeToken() {
   if (g_bridgeToken) return g_bridgeToken;
   try {

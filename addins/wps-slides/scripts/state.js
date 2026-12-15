@@ -12,7 +12,6 @@ var MAX_LATEX_SPAN = 2000;
 var PP_SELECTION_SHAPES = 2;
 var PP_SELECTION_TEXT = 3;
 var MSO_TEXT_ORIENTATION_HORIZONTAL = 1;
-var EQUATION_TAB_SETTLE_MS = 350;
 var g_bridgeToken = null;
 var g_ribbonUI = null;
 var SESSION_WAIT_TIMEOUT_SECONDS = 300;
@@ -28,9 +27,6 @@ var g_lastToggleSummary = null;
 var g_toggleBatchActive = false;
 var g_slideMutating = false;
 var g_eventListenerRegistered = false;
-var g_equationTabTimer = null;
-var g_lastEquationTabSelection = null;
-var g_activatingEquationTab = false;
 
 // Each host ships its own ordinary scripts; registration catches missing/reordered files.
 var EqnTideModules = {

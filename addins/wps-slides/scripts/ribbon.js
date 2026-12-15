@@ -1,51 +1,9 @@
 // wps-slides: ribbon responsibilities.
 
-function equationTabSelectionKey(selection) {
-  if (selectionType(selection) !== PP_SELECTION_SHAPES) return null;
-  var shapes = selection.ShapeRange;
-  if (!shapes || shapes.Count !== 1) return null;
-  var shape = shapes.Item(1);
-  var isEquation = !!readMeta(shape);
-  if (!isEquation) {
-    try { isEquation = /^(Equation\.|MathType)/i.test(shape.OLEFormat.ProgID); } catch (_) {}
-  }
-  if (!isEquation) return null;
-  var presentation = getPresentation();
-  var slide = shapeSlide(shape);
-  if (!presentation || !slide) return null;
-  return JSON.stringify([
-    String(presentation.FullName || presentation.Name),
-    String(slide.SlideID || slide.SlideIndex),
-    String(shape.Id || shape.Name)
-  ]);
-}
-
-/** Activate once after selection settles, allowing WPP's queued picture tab update. */
-function onWindowSelectionChange(selection) {
+/** Validate active action ownership without switching the active Ribbon tab. */
+function onWindowSelectionChange() {
   if (g_slideMutating) return;
   validateActionOwner();
-  if (g_activatingEquationTab) return;
-  if (g_equationTabTimer !== null) clearTimeout(g_equationTabTimer);
-  g_equationTabTimer = null;
-  try {
-    var key = equationTabSelectionKey(selection || getSelection());
-    if (key !== g_lastEquationTabSelection) g_lastEquationTabSelection = null;
-    if (!key || key === g_lastEquationTabSelection) return;
-    g_equationTabTimer = setTimeout(function () {
-      g_equationTabTimer = null;
-      if (g_slideMutating) return;
-      try {
-        if (equationTabSelectionKey(getSelection()) !== key) return;
-        var app = getApp();
-        var ribbon = g_ribbonUI || (app && app.ribbonUI);
-        if (!ribbon || typeof ribbon.ActivateTab !== "function") return;
-        g_lastEquationTabSelection = key;
-        g_activatingEquationTab = true;
-        try { ribbon.ActivateTab("TabEqnTide"); }
-        finally { g_activatingEquationTab = false; }
-      } catch (_) { g_lastEquationTabSelection = null; }
-    }, EQUATION_TAB_SETTLE_MS);
-  } catch (_) { g_lastEquationTabSelection = null; }
 }
 
 /** Register once on hosts exposing the Presentation selection event API. */

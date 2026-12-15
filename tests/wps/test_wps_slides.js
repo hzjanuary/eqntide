@@ -439,68 +439,23 @@ function setupEquationTab(useAppEvents = false) {
 }
 
 for (const kind of ['tags', 'alt', 'ole']) {
-  test('selecting ' + kind + ' equation activates EqnTide once per selection', () => {
+  test('selecting ' + kind + ' equation preserves the active Ribbon tab without calling EditEquation', () => {
     const state = setupEquationTab();
-    const { c: context, host } = state;
+    const { host } = state;
     const shape = host.addShape(host.main, 'picture', 0, 0, 30, 20);
     shape.Id = 7;
     if (kind === 'tags') tagEquation(host, shape, { mode: 'mathtype', mathml: '<math/>', latex: 'x' });
     if (kind === 'alt') shape.AlternativeText = 'EqnTide equation';
     if (kind === 'ole') shape.OLEFormat = { ProgID: 'Equation.DSMT4' };
     state.select([shape]);
-    assert.deepEqual(state.activations, [], 'allow contextual tab to settle');
     state.flush();
-    assert.deepEqual(state.activations, ['TabEqnTide']);
     state.select([shape]);
     state.flush();
-    assert.equal(state.activations.length, 1, 'respect manual tab changes on the same equation');
-    state.select([]);
-    state.select([shape]);
-    state.flush();
-    assert.equal(state.activations.length, 2, 'activate again after leaving the equation');
-    state.ribbon.ActivateTab = id => {
-      state.activations.push(id);
-      context.onWindowSelectionChange(host.selection);
-    };
-    state.select([]);
-    state.select([shape]);
-    state.flush();
-    state.flush();
-    assert.equal(state.activations.length, 3, 'activation cannot recurse');
+    assert.deepEqual(state.activations, [], 'selection must not switch Ribbon focus to TabEqnTide');
     assert.deepEqual(state.env.clipboard, []);
-    assert.equal(state.env.requests.length, 0, 'selection never calls the bridge');
+    assert.equal(state.env.requests.length, 0, 'selection never calls the bridge or launches EditEquation');
   });
 }
-
-test('EqnTide activation waits for the delayed Picture Tools update and then stops', () => {
-  const state = setupEquationTab();
-  const { c: context, host } = state;
-  const equation = tagEquation(host, host.addShape(host.main, 'picture', 0, 0, 30, 20), { mode: 'mathtype', mathml: '<math/>' });
-  let activeTab = 'Home';
-  state.ribbon.ActivateTab = id => { activeTab = id; state.activations.push(id); };
-  state.select([equation]);
-  context.setTimeout(() => { activeTab = 'Picture Tools'; }, 200);
-  state.advance(60);
-  assert.equal(activeTab, 'Home', 'do not activate before WPP queues its contextual tab');
-  state.advance(140);
-  assert.equal(activeTab, 'Picture Tools');
-  state.advance(150);
-  assert.equal(activeTab, 'TabEqnTide');
-  assert.equal(state.activations.length, 1);
-  activeTab = 'Insert';
-  state.select([equation]);
-  state.advance(2000);
-  assert.equal(activeTab, 'Insert', 'no delayed retry may override a manual tab change');
-
-  state.select([]);
-  state.select([equation]);
-  state.advance(200);
-  state.select([equation]);
-  state.advance(200);
-  assert.equal(state.activations.length, 1, 'wait for the last event in a selection burst');
-  state.advance(150);
-  assert.equal(state.activations.length, 2);
-});
 
 test('ordinary pictures, multiple shapes, and text selections keep their current tab', () => {
   const state = setupEquationTab();
@@ -517,29 +472,6 @@ test('ordinary pictures, multiple shapes, and text selections keep their current
   assert.deepEqual(state.activations, []);
 });
 
-test('deferred tab activation cancels stale selection, slide, and presentation', () => {
-  const state = setupEquationTab();
-  const { host } = state;
-  const equation = tagEquation(host, host.addShape(host.main, 'picture', 0, 0, 30, 20), { mode: 'mathtype', mathml: '<math/>' });
-  equation.Id = 7;
-  state.select([equation]);
-  state.select([]);
-  state.flush();
-  state.select([equation]);
-  host.app.ActivePresentation.FullName = '/other.pptx';
-  state.flush();
-  state.select([equation]);
-  const otherSlide = host.addSlide();
-  const otherEquation = tagEquation(host, host.addShape(otherSlide, 'picture', 0, 0, 30, 20), { mode: 'mathtype', mathml: '<math/>' });
-  otherEquation.Id = equation.Id;
-  host.selection = host.shapeSelection([otherEquation]);
-  state.flush();
-  assert.deepEqual(state.activations, []);
-  state.select([otherEquation]);
-  state.flush();
-  assert.deepEqual(state.activations, ['TabEqnTide']);
-});
-
 test('selection listeners register once with app API fallback and tolerate unsupported hosts', () => {
   const state = setupEquationTab(true);
   state.c.OnAddinLoad(state.ribbon);
@@ -549,13 +481,9 @@ test('selection listeners register once with app API fallback and tolerate unsup
   delete state.ribbon.ActivateTab;
   state.select([shape]);
   assert.doesNotThrow(state.flush);
+  assert.deepEqual(state.activations, []);
   const unsupported = setup();
   assert.doesNotThrow(() => unsupported.c.OnAddinLoad({}));
-  Object.defineProperty(shape, 'OLEFormat', { get() { throw new Error('not an OLE object'); } });
-  shape.AlternativeText = '';
-  shape.Tags.Item = () => '';
-  state.select([shape]);
-  assert.doesNotThrow(state.flush);
 });
 
 test('ribbon.xml defines TabEqnTide with four equation and converter controls', () => {
