@@ -7,7 +7,7 @@ Provides fast, low-friction category and symbol navigation in the desktop equati
 ## Requirements
 
 ### Requirement: Single-column category navigation in sidebar
-The desktop editor sidebar SHALL display 13 palette categories in their existing order in one column of full-width buttons. Each button SHALL show its first assigned Tabler icon and, when labels are enabled, its full category name on a single line. All visible categories SHALL fit without vertical scrolling at the supported minimum window size.
+The desktop editor sidebar SHALL display 13 palette categories in their existing order in one column of full-width buttons. Each button SHALL show its first assigned category icon in the active `icon_style` (`Math` font SVG by default or `Outline` Tabler icon) and, when labels are enabled, its full category name on a single line. All visible categories SHALL fit without vertical scrolling at the supported minimum window size.
 
 #### Scenario: All categories and navigation buttons fit without vertical scrolling
 - **WHEN** the editor is displayed at the supported minimum window size
@@ -22,8 +22,8 @@ The desktop editor sidebar SHALL display 13 palette categories in their existing
 - **THEN** that category button becomes selected and the top three-row palette displays the symbols and templates belonging to the catalog groups mapped to that category
 
 #### Scenario: Sidebar category icons share a uniform base typographic scale
-- **WHEN** the sidebar renders at any supported DPI
-- **THEN** each assigned Tabler icon renders at a uniform `20x20` logical pixels without clipping or distortion
+- **WHEN** the sidebar renders at any supported DPI under either `Math` or `Outline` icon style
+- **THEN** each assigned category icon renders at a uniform `20x20` logical pixels without clipping or distortion
 - **AND** every row shows only its first assigned icon, including **Fractions & Radicals** (`math-x-divide-y`), **Accents & Bars** (`overline`), and **Greek Letters** (`alpha`)
 - **AND** the icons are left-aligned and all labels share a common left edge, with `12` logical pixels between each icon and its label, matching the icon's left padding
 
@@ -49,7 +49,7 @@ The desktop palette SHALL organize mathematical functions into a dedicated `Func
 - **THEN** `Arrows` displays only standalone arrow symbol buttons without placeholder boxes, and `LabeledArrows` displays only arrow templates that include top and/or bottom placeholder boxes
 
 ### Requirement: Category icon tooltips and accessibility labels
-Each category button in the sidebar SHALL render its first assigned Tabler category icon and expose the category name as its accessible name in both sidebar modes. Category-name hover tooltips SHALL appear only when the sidebar is collapsed and labels are hidden; expanded sidebar category buttons SHALL NOT show hover tooltips.
+Each category button in the sidebar SHALL render its first assigned category icon for the active `icon_style` and expose the category name as its accessible name in both sidebar modes. Category-name hover tooltips SHALL appear only when the sidebar is collapsed and labels are hidden; expanded sidebar category buttons SHALL NOT show hover tooltips.
 
 #### Scenario: Hovering over a category icon reveals its category name
 - **WHEN** the sidebar is collapsed and the user hovers the pointer over any category button
@@ -87,12 +87,12 @@ The top 3-row palette SHALL translate vertical mouse-wheel input into horizontal
 - **THEN** the palette remains at horizontal offset zero and does not scroll vertically
 
 ### Requirement: Uniform palette tile dimensions and icon scale
-Every catalog item button SHALL use uniform `46x32` tiles with `4px` spacing and centered `40x26` Tabler-consistent SVG-derived icons, preserving the specified glyph styles and remaining unclipped at `1058x570` and across DPI changes.
+Every catalog item button SHALL use uniform `46x32` tiles with `4px` spacing and centered `40x26` SVG-derived icons matching the active `icon_style` (`Math` using STIX Two Math and Nunito Bold by default, or `Outline` using Tabler-consistent geometric artwork), preserving the specified glyph styles and remaining unclipped at `1058x570` and across DPI changes.
 
 #### Scenario: Catalog icon artwork preserves dimensions and typography
 - **WHEN** any catalog entry is rendered in the top three-row palette at minimum window size or after a DPI change
-- **THEN** the icon uses Tabler-style geometric strokes, STIX Two Math forms for angle symbols, circular-arc parentheses, and clear arrowheads on single- and double-shaft arrows
-- **AND** font-derived artwork uses Nunito Bold outlines for `Functions` and STIX Two Text or STIX Two Math outlines for differentials, `Greek`, and calligraphic, fraktur, and blackboard `Symbols`
+- **THEN** under `Math` style, mathematical symbols, operators, relations, arrows, integrals, big operators, fences, accents, and Greek/script/fraktur/blackboard letters use STIX Two Math outlines, `Functions` labels use Nunito Bold outlines, and empty placeholders use crisp rounded-rect outlines
+- **AND** under `Outline` style, icons preserve Tabler-style geometric strokes, STIX Two Math angle forms, circular-arc parentheses, clear arrowheads, Nunito Bold outlines for `Functions`, and STIX outlines for `Greek` and `Symbols`
 
 #### Scenario: Palette tiles remain uniformly sized and unclipped at minimum width
 - **WHEN** any palette category is displayed at `1058x570`
@@ -100,10 +100,10 @@ Every catalog item button SHALL use uniform `46x32` tiles with `4px` spacing and
 - **AND** vertical placement preserves the typographic baselines for `Functions` and positions `\ldots` below the centerline
 
 #### Scenario: Geometric artwork uses consistent strokes and placeholders
-- **WHEN** the palette SVGs are generated for structural templates and mathematical symbols
-- **THEN** geometric strokes use the main, secondary, or detail width of `1.7`, `1.4`, or `1.15` in the `40x26` viewBox with round caps and joins
-- **AND** placeholder boxes use a solid `1.15` stroke, a corner radius of `1.0`, and an opacity of `0.68`
-- **AND** placeholders keep their centers when their dimensions snap to the nearest standard size within one viewBox unit on both axes
+- **WHEN** palette SVGs are generated for structural templates and mathematical symbols
+- **THEN** `Outline` geometric strokes use `1.7`, `1.4`, or `1.15` in the `40x26` viewBox with round caps and joins, and `Math` structural strokes use consistent optical weights paired with STIX Two Math glyph outlines
+- **AND** placeholder boxes use a solid subtle stroke (`1.05`–`1.15`), a corner radius of `1.0`, and an opacity of `0.68`
+- **AND** placeholders keep their centers when their dimensions snap to standard sizes within one viewBox unit on both axes
 
 #### Scenario: Function names follow baselines suited to their templates
 - **WHEN** the `Functions` palette displays plain names and the `\lim`, `\min`, and `\max` templates
@@ -119,12 +119,12 @@ Every catalog item button SHALL use uniform `46x32` tiles with `4px` spacing and
 - **AND** matrix grids and the dotted-matrix template preserve their authored cell dimensions and spacing inside the `40x26` frame
 
 ### Requirement: Deterministic synchronization between palette catalog and generated SVG icons
-Every `ENTRIES` item defined in `crates/eqntide/src/catalog/lookup.rs` SHALL have a corresponding generated `40x26` SVG asset and deterministic embedded source mapping, verified by automated icon checks without requiring a committed PNG sprite atlas or fixed-resolution UV manifest.
+Every `ENTRIES` item defined in `crates/eqntide/src/catalog/lookup.rs` SHALL have a corresponding generated `40x26` SVG asset in both `Outline` and `Math` icon sets plus 13 `24x24` `Math` sidebar category SVGs and deterministic embedded source mappings, verified by automated icon checks without requiring a committed PNG sprite atlas or fixed-resolution UV manifest.
 
 #### Scenario: Icon verification detects missing or stale palette SVGs or atlas data
 - **WHEN** the icon verification test or script runs after catalog or SVG changes
-- **THEN** it verifies a 1-to-1 match between all catalog `ENTRIES` IDs/sources, committed `assets/icons/sources/palette/*.svg` files, and the desktop's embedded SVG source mapping
-- **AND** the asset check verifies SVG frame dimensions, allowed stroke widths, path-based lettering, and recorded SVG checksums
+- **THEN** it verifies a 1-to-1 match between all catalog `ENTRIES` IDs/sources, committed `assets/icons/sources/palette/*.svg` and `assets/icons/sources/palette-math/*.svg` files, the 13 `assets/icons/sources/sidebar-math/*.svg` files, and the desktop's embedded SVG source mappings
+- **AND** the asset check verifies SVG frame dimensions, allowed stroke widths, path-based lettering (zero `<text>` nodes), and recorded SVG checksums
 - **AND** ordinary desktop compilation requires neither an installed SVG conversion executable nor a committed PNG palette atlas
 
 ### Requirement: Horizontal palette navigation without a scrollbar
@@ -202,12 +202,17 @@ The palette SHALL keep a constant three-row height, fill structured subgroups in
 - **THEN** the trailing matrix tool block sits after the last `Boxes` subgroup separated by the inter-subgroup gap, with `Custom` (`Custom matrix`) on row 0 (`32px` tall) above a `2×2` grid of `+ row`, `− row` on row 1 (`32px` tall) and `+ col`, `− col` on row 2 (`32px` tall), matching the `32px` height and vertical row positions of all other palette tiles
 
 ### Requirement: DPI-aware palette artwork with bounded on-demand rendering
-The palette SHALL derive icon pixels from bundled SVGs at the effective display scale, prepare artwork on demand by category, and reuse a bounded working set of category atlases. It SHALL preserve existing typography, theme tinting, icon frames, tile geometry, catalog actions, and horizontal navigation on hardware and software rendering backends.
+The palette SHALL derive icon pixels from bundled SVGs for the active `icon_style` at the effective display scale, prepare artwork on demand by category, and reuse a bounded working set of category atlases. Switching `icon_style` in Settings SHALL immediately refresh sidebar category buttons, palette tiles, and Settings shortcut previews while releasing obsolete icon resources.
 
 #### Scenario: Startup prepares only the requested category
 - **WHEN** the editor first displays a palette category
-- **THEN** artwork for that category is prepared without rasterizing all catalog categories
+- **THEN** artwork for that category is prepared using the active `icon_style` without rasterizing all catalog categories
 - **AND** icons remain centered inside their existing `40x26` logical frames on `46x32` tiles
+
+#### Scenario: Switching icon style updates sidebar, palette, and shortcut previews immediately
+- **WHEN** the user switches `Icon style` between `Math` and `Outline` in **Settings**
+- **THEN** sidebar category icons, palette tile atlases, and visible Keyboard Shortcuts preview icons immediately switch to the newly selected style without restarting the application
+- **AND** system chrome icons (status navigation, Back, Batch DOCX controls, checkboxes, and folder icons) remain Tabler outline icons
 
 #### Scenario: Fractional-scale palette and shortcut previews avoid resampling
 - **WHEN** palette tiles or visible shortcut previews render at a fractional display scale

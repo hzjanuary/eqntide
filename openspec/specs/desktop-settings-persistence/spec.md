@@ -18,14 +18,14 @@ The desktop application SHALL store user preferences in a per-user versioned JSO
 - **THEN** it reads `settings.<V>.json` when present and otherwise falls back read-only to the highest SemVer existing `settings.<ver>.json` file (or legacy `settings.json` treated as `1.9.0`) without creating or renaming files
 
 ### Requirement: Persisted user settings scope and validation
-The desktop application SHALL persist and restore editor, appearance, background, palette, shortcut, and batch preferences, safely clamp finite out-of-range numbers or default invalid/unknown discrete choices and wrong-type fields independently per field, and drop unknown or legacy keys such as canvas preset and palette history keys.
+The desktop application SHALL persist and restore editor, appearance, icon style, background, palette, shortcut, and batch preferences, safely clamp finite out-of-range numbers or default invalid/unknown discrete choices and wrong-type fields independently per field, and drop unknown or legacy keys such as canvas preset and palette history keys.
 
 #### Scenario: Persisted preferences retain their complete scope and numeric constraints
 - **WHEN** the desktop application saves, migrates, or restores user preferences, including legacy, missing, invalid, wrong-type, or non-finite values
-- **THEN** the desktop application SHALL persist and restore canvas zoom (clamped to `1.5..=4.0` and snapped to `0.01` / `1%` increments), LaTeX source font size (`latex_font_pt`, clamped to `8.0..=32.0`, snapped to `0.5 pt` increments, and defaulting to `13.0` when omitted, wrong-type, or non-finite), appearance theme, custom app background settings (`background_mode`, `background_image`, `background_opacity`, `canvas_opacity`, `background_accent_enabled`, `background_accent`), startup focus target, active region underline (`caret_underline`), font size, batch font size (`batch_font_pt`), equation output target, active palette category, sidebar label visibility (`sidebar_collapsed`, default `false`), customized palette shortcut overrides (`palette_shortcuts`), batch conversion target, batch overwrite option, and error report directory (`error_report_dir`), clamping finite numeric values or defaulting invalid/out-of-choice fields independently per field while dropping unknown or legacy keys (`recent_palette`, `canvas_light`, `canvas_dark`)
+- **THEN** the desktop application SHALL persist and restore canvas zoom (clamped to `1.5..=4.0` and snapped to `0.01` / `1%` increments), LaTeX source font size (`latex_font_pt`, clamped to `8.0..=32.0`, snapped to `0.5 pt` increments, and defaulting to `13.0` when omitted, wrong-type, or non-finite), appearance theme, icon style (`icon_style`, defaulting to `math` when omitted, wrong-type, or unknown), custom app background settings (`background_mode`, `background_image`, `background_opacity`, `canvas_opacity`, `background_accent_enabled`, `background_accent`), startup focus target, active region underline (`caret_underline`), font size, batch font size (`batch_font_pt`), equation output target, active palette category, sidebar label visibility (`sidebar_collapsed`, default `false`), customized palette shortcut overrides (`palette_shortcuts`), batch conversion target, batch overwrite option, and error report directory (`error_report_dir`), clamping finite numeric values or defaulting invalid/out-of-choice fields independently per field while dropping unknown or legacy keys (`recent_palette`, `canvas_light`, `canvas_dark`)
 
 #### Scenario: Valid persisted settings restore on launch
-- **WHEN** the preferences file contains valid values for zoom, LaTeX source font size, theme, custom app background settings, startup focus target, active region underline, font size, batch font size, output target, category, sidebar label visibility, palette shortcut overrides, batch target, batch overwrite, and error report directory
+- **WHEN** the preferences file contains valid values for zoom, LaTeX source font size, theme, icon style, custom app background settings, startup focus target, active region underline, font size, batch font size, output target, category, sidebar label visibility, palette shortcut overrides, batch target, batch overwrite, and error report directory
 - **THEN** the desktop application launches with those values applied
 
 #### Scenario: Corrupt or out-of-range preferences fall back without failing
@@ -198,3 +198,14 @@ When `settings.<V>.json` already exists for the running version `<V>`, the deskt
 #### Scenario: Matching same-version settings file is not rewritten on startup
 - **WHEN** `settings.<V>.json` already exists on disk and matches the current schema and validated values
 - **THEN** the desktop application loads the file without rewriting or replacing it on disk
+
+### Requirement: Configurable icon style preference in Settings
+The Settings view SHALL provide an `Icon style` control directly after `Appearance` with `Math` (default) and `Outline` choices, persisting `icon_style` atomically in `settings.<version>.json`, applying changes immediately to sidebar category buttons, palette tiles, and Keyboard Shortcuts previews, and defaulting omitted, unknown, or wrong-type stored values to `math`.
+
+#### Scenario: Selecting Outline or Math in Settings updates icons immediately and persists
+- **WHEN** the user switches `Icon style` in **Settings** between `Math` and `Outline`
+- **THEN** `icon_style` is persisted atomically (`"math"` or `"outline"`) and the sidebar category icons, palette tile artwork, and Keyboard Shortcuts icon previews immediately update without restarting
+
+#### Scenario: Missing or invalid icon_style defaults safely to Math
+- **WHEN** an existing settings file omits `icon_style` or stores an unknown string or non-string value alongside valid settings
+- **THEN** the desktop application defaults `icon_style` to `Math` while preserving all other valid settings
