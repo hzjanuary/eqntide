@@ -1,0 +1,3150 @@
+{
+  "icon_width": 40,
+  "icon_height": 26,
+  "entries": [
+    {
+      "id": "symbol-leq",
+      "source": "\\leq",
+      "svg": "symbol-leq.svg",
+      "svg_sha256": "b72c33434c5d32a6226ddf1b031413803762e8a3bd2657782c1c949ee5b70600"
+    },
+    {
+      "id": "symbol-geq",
+      "source": "\\geq",
+      "svg": "symbol-geq.svg",
+      "svg_sha256": "80b5454ebb704e0bcd3629b116a38cb4eea6370691d6e966bc0898a74cf5dfac"
+    },
+    {
+      "id": "symbol-ll",
+      "source": "\\ll",
+      "svg": "symbol-ll.svg",
+      "svg_sha256": "b74dda2d5cbc712159ffc41dba5d7b76e0d17ae147761fbe8e0bd49c2bddb91b"
+    },
+    {
+      "id": "symbol-gg",
+      "source": "\\gg",
+      "svg": "symbol-gg.svg",
+      "svg_sha256": "34b031a6aa942e2073ba7a9d77ca6c5f20bfab1a83669029290a0d11a8ec59c4"
+    },
+    {
+      "id": "symbol-prec",
+      "source": "\\prec",
+      "svg": "symbol-prec.svg",
+      "svg_sha256": "dc38b0c5169066d9cc54ed7c9149c078d6f058c76a45fca24f4b419f740915d9"
+    },
+    {
+      "id": "symbol-succ",
+      "source": "\\succ",
+      "svg": "symbol-succ.svg",
+      "svg_sha256": "6189d62696438c95d949a5ad07fa7251ced840bf8eae2698d7eef117cedfe6f1"
+    },
+    {
+      "id": "symbol-triangleleft",
+      "source": "\\triangleleft",
+      "svg": "symbol-triangleleft.svg",
+      "svg_sha256": "09c56da0e27e9d0ec743f3e87ec00c43c3e04e91847a1655fe4b29fa0e3eb5fc"
+    },
+    {
+      "id": "symbol-triangleright",
+      "source": "\\triangleright",
+      "svg": "symbol-triangleright.svg",
+      "svg_sha256": "bf93e61a7481ecc9f16382ec7408fac47016552f1156f232e227dd7676efff62"
+    },
+    {
+      "id": "symbol-sim",
+      "source": "\\sim",
+      "svg": "symbol-sim.svg",
+      "svg_sha256": "e245423ae9a08220f7d30eb60d4bd2ba2e3ef11d97d7826afb89b19a3d8dd2df"
+    },
+    {
+      "id": "symbol-approx",
+      "source": "\\approx",
+      "svg": "symbol-approx.svg",
+      "svg_sha256": "11703a8b5800296cc18cc7bc7f64d295202acdd819761696df56c1553104e9b4"
+    },
+    {
+      "id": "symbol-simeq",
+      "source": "\\simeq",
+      "svg": "symbol-simeq.svg",
+      "svg_sha256": "00d22a6169995612812a2c0ebef2f84bbb6c7fb036122b2f1df675b25a6cc0c5"
+    },
+    {
+      "id": "symbol-cong",
+      "source": "\\cong",
+      "svg": "symbol-cong.svg",
+      "svg_sha256": "e2bf9c1064c110c72882161af83d8dbb811cf7c7957700d6d2a69da719c8827c"
+    },
+    {
+      "id": "symbol-neq",
+      "source": "\\neq",
+      "svg": "symbol-neq.svg",
+      "svg_sha256": "c76b56c86d10b26983ff1db13a1a9ab6a551add116774a56bb5fbbfbb78c8e8a"
+    },
+    {
+      "id": "symbol-equiv",
+      "source": "\\equiv",
+      "svg": "symbol-equiv.svg",
+      "svg_sha256": "86a35f3f4cf00cb4c7b4d0dfbee56f8ae07a1e7ac54a6b9bb4e094f84ffddfae"
+    },
+    {
+      "id": "symbol-doteq",
+      "source": "\\doteq",
+      "svg": "symbol-doteq.svg",
+      "svg_sha256": "35cb8ab08911e3dfd96d5a20b2f5942df698709a38951a0ee8245d11afdee9e2"
+    },
+    {
+      "id": "symbol-triangleq",
+      "source": "\\triangleq",
+      "svg": "symbol-triangleq.svg",
+      "svg_sha256": "5e7b045b60cc8d447249b7eee9853ce5a55e9d1177222a1cfe580a0a5022105a"
+    },
+    {
+      "id": "symbol-estimates",
+      "source": "\\estimates",
+      "svg": "symbol-estimates.svg",
+      "svg_sha256": "334baca620c44c3c8f085604dc2c0552f0e6b8e7a26d8890e4a1cdde073e78a7"
+    },
+    {
+      "id": "symbol-fallingdotseq",
+      "source": "\\fallingdotseq",
+      "svg": "symbol-fallingdotseq.svg",
+      "svg_sha256": "05f0728cb1fcd9eaaf8a675d0442bd8b7e214a3b7772975f7a659e36ed7526a3"
+    },
+    {
+      "id": "symbol-risingdotseq",
+      "source": "\\risingdotseq",
+      "svg": "symbol-risingdotseq.svg",
+      "svg_sha256": "99f1619677f6e0a6626945ddada217af4c46c14a43d60af4de46c73009f45efe"
+    },
+    {
+      "id": "symbol-asymp",
+      "source": "\\asymp",
+      "svg": "symbol-asymp.svg",
+      "svg_sha256": "3ccf3e556787d6d85d419a6a1b4165fd3ec925b98b095574f7d0b85eb6686f38"
+    },
+    {
+      "id": "symbol-propto",
+      "source": "\\propto",
+      "svg": "symbol-propto.svg",
+      "svg_sha256": "0359e60043a0f855b4e72b35eb55cf169554d3d06252557875779f77cec156f0"
+    },
+    {
+      "id": "symbol-nleq",
+      "source": "\\nleq",
+      "svg": "symbol-nleq.svg",
+      "svg_sha256": "cbc33e6b3f0a07fcb004113776c5bf41c7047f43bbdf3aac09d0424ada6ef1ec"
+    },
+    {
+      "id": "symbol-ngeq",
+      "source": "\\ngeq",
+      "svg": "symbol-ngeq.svg",
+      "svg_sha256": "a5b55732ca5d08f0d088cd739e158310de1f57233450d8fe95eb6a363f1856ba"
+    },
+    {
+      "id": "symbol-preceq",
+      "source": "\\preceq",
+      "svg": "symbol-preceq.svg",
+      "svg_sha256": "2a90282b58b71d429487ca0f4c9c09bc20d500514d8d0a38675829dfc4c09731"
+    },
+    {
+      "id": "symbol-succeq",
+      "source": "\\succeq",
+      "svg": "symbol-succeq.svg",
+      "svg_sha256": "dd7d1d8fb3d42fa7aef86c5a9de9a31222d50d047b91f48eeb30e18b1d8b532b"
+    },
+    {
+      "id": "symbol-parallel",
+      "source": "\\parallel",
+      "svg": "symbol-parallel.svg",
+      "svg_sha256": "2208dadc6189d3d9478eee4c63401e2fab02ea73e2422021ba0d924f62e86274"
+    },
+    {
+      "id": "symbol-perp",
+      "source": "\\perp",
+      "svg": "symbol-perp.svg",
+      "svg_sha256": "6b26b5cf93e21296548e7fa38a349553ec4ef608971ed4078fbcd05b63fbcd7c"
+    },
+    {
+      "id": "symbol-pm",
+      "source": "\\pm",
+      "svg": "symbol-pm.svg",
+      "svg_sha256": "168cda4a103f19005b52e5f1a441b012ca3709da6a7236dd59ad8083026cab9f"
+    },
+    {
+      "id": "symbol-mp",
+      "source": "\\mp",
+      "svg": "symbol-mp.svg",
+      "svg_sha256": "fbc9ab17334209b44257d9debf0547b06692e4928b82113ff08f9d2d37c99210"
+    },
+    {
+      "id": "symbol-times",
+      "source": "\\times",
+      "svg": "symbol-times.svg",
+      "svg_sha256": "33037d4dd93f0f09f02f729aeea74f4bd0133ad339332f4d3b51f5df2a809845"
+    },
+    {
+      "id": "symbol-ast",
+      "source": "\\ast",
+      "svg": "symbol-ast.svg",
+      "svg_sha256": "ff31aa8b1c590e98779491dba53810a58cf138406f7702dd19a8b3c2826f0479"
+    },
+    {
+      "id": "symbol-div",
+      "source": "\\div",
+      "svg": "symbol-div.svg",
+      "svg_sha256": "37bd720287fc8f4d5335cc7ed10303c0a5f8b6ce2dbeab5ba05c3dd8fb4c508d"
+    },
+    {
+      "id": "symbol-oplus",
+      "source": "\\oplus",
+      "svg": "symbol-oplus.svg",
+      "svg_sha256": "15c0588190119196762e29defd26913e7ab118dff483ab837b2b2fbe86f4190b"
+    },
+    {
+      "id": "symbol-otimes",
+      "source": "\\otimes",
+      "svg": "symbol-otimes.svg",
+      "svg_sha256": "1fbaaed5347d0450f7ae72950027ff866e31dd6136584c385ede93929d3ef461"
+    },
+    {
+      "id": "symbol-odot",
+      "source": "\\odot",
+      "svg": "symbol-odot.svg",
+      "svg_sha256": "e247eaab240b45d1bcfa164702d51d3d9609ef88f5e7eb4dba89e06439dff7d5"
+    },
+    {
+      "id": "symbol-cdot",
+      "source": "\\cdot",
+      "svg": "symbol-cdot.svg",
+      "svg_sha256": "a025d446608f1b77c4e6e007ec259e5bfa64ad885cd2c4365c86aa02f155e8fc"
+    },
+    {
+      "id": "symbol-bullet",
+      "source": "\\bullet",
+      "svg": "symbol-bullet.svg",
+      "svg_sha256": "052f7bb951ac6ee25e40dee3c91922f75ac343ac1044a6f74bcc119f705cc0d7"
+    },
+    {
+      "id": "symbol-circ",
+      "source": "\\circ",
+      "svg": "symbol-circ.svg",
+      "svg_sha256": "48e99be7c99c33b3a1b331ea9424b6e2a542443387d6de027d29ff27379fb450"
+    },
+    {
+      "id": "symbol-diamond",
+      "source": "\\diamond",
+      "svg": "symbol-diamond.svg",
+      "svg_sha256": "8f3fb0aef909e0ffca28492e12e418f23d57055e3d6c1abafae3e7589115bc26"
+    },
+    {
+      "id": "symbol-dagger",
+      "source": "\\dagger",
+      "svg": "symbol-dagger.svg",
+      "svg_sha256": "75a8bd6a750b200f9ce85ff68cc23b5056e8719eb050f86939b11064dcdfc20f"
+    },
+    {
+      "id": "symbol-ddagger",
+      "source": "\\ddagger",
+      "svg": "symbol-ddagger.svg",
+      "svg_sha256": "8458d5b329225fd36717300cca467c795343838463f611ae656b1e982955dfb2"
+    },
+    {
+      "id": "symbol-amalg",
+      "source": "\\amalg",
+      "svg": "symbol-amalg.svg",
+      "svg_sha256": "7157958354efd02121edd4a666faa0f2da41c9bf3846f42484a0dbb07c0da563"
+    },
+    {
+      "id": "symbol-leftrightarrow",
+      "source": "\\leftrightarrow",
+      "svg": "symbol-leftrightarrow.svg",
+      "svg_sha256": "71cfff3e2f9bc1fe34cab59c5f27249d19307026804fca917f6d960b9ff753bb"
+    },
+    {
+      "id": "symbol-rightarrow",
+      "source": "\\rightarrow",
+      "svg": "symbol-rightarrow.svg",
+      "svg_sha256": "a7c8b711493ed01cc079ad4015d04f52bec0e12d57d2be8eda8ecb494c9c12e2"
+    },
+    {
+      "id": "symbol-leftarrow",
+      "source": "\\leftarrow",
+      "svg": "symbol-leftarrow.svg",
+      "svg_sha256": "877b959f5b46b719f366435b51d2738b98849b6626afa11d2aabe5a445d5e4ee"
+    },
+    {
+      "id": "symbol-updownarrow",
+      "source": "\\updownarrow",
+      "svg": "symbol-updownarrow.svg",
+      "svg_sha256": "1ad8be36fc94a98b01c2981e703f28d01f014e54fd75f073d71bbb451bc7f286"
+    },
+    {
+      "id": "symbol-uparrow",
+      "source": "\\uparrow",
+      "svg": "symbol-uparrow.svg",
+      "svg_sha256": "bb4b58e497190456518c83c1d8323bf368a1e3acc882fc50089cdc53d1bcf530"
+    },
+    {
+      "id": "symbol-downarrow",
+      "source": "\\downarrow",
+      "svg": "symbol-downarrow.svg",
+      "svg_sha256": "b8f11aa92ad5e62d2c519a7b0597d03e9d25e92ad6ca41014abe7e2ccfa7445f"
+    },
+    {
+      "id": "symbol-Leftrightarrow",
+      "source": "\\Leftrightarrow",
+      "svg": "symbol-Leftrightarrow--cap.svg",
+      "svg_sha256": "e6916df7f240dad376f240dc12c9564299124b5db0ed07fabd5b4a0b49129e64"
+    },
+    {
+      "id": "symbol-Rightarrow",
+      "source": "\\Rightarrow",
+      "svg": "symbol-Rightarrow--cap.svg",
+      "svg_sha256": "9e0b85ec290eaaabf21f3c384bf58723a58fd9269ada7afffbf2674c655e081e"
+    },
+    {
+      "id": "symbol-Leftarrow",
+      "source": "\\Leftarrow",
+      "svg": "symbol-Leftarrow--cap.svg",
+      "svg_sha256": "b17a8cc047d4017c486b31035e38528411888fc6e8a6cf346b24709c897309b8"
+    },
+    {
+      "id": "symbol-Updownarrow",
+      "source": "\\Updownarrow",
+      "svg": "symbol-Updownarrow--cap.svg",
+      "svg_sha256": "e859f1302c89cf46f8bb89b2470085863a90fb2d23543991604f21cd9df63c63"
+    },
+    {
+      "id": "symbol-Uparrow",
+      "source": "\\Uparrow",
+      "svg": "symbol-Uparrow--cap.svg",
+      "svg_sha256": "6e32887a2addca3dd08df396d17d15f095785704ce77c874f6e84207b2379690"
+    },
+    {
+      "id": "symbol-Downarrow",
+      "source": "\\Downarrow",
+      "svg": "symbol-Downarrow--cap.svg",
+      "svg_sha256": "6f215a54fccdf54abedfe1bac11afb4935b2226190601b980404abff2e9edf14"
+    },
+    {
+      "id": "symbol-nearrow",
+      "source": "\\nearrow",
+      "svg": "symbol-nearrow.svg",
+      "svg_sha256": "7b6d19a7cae5733eb46468dc24d79899ad84bc84602b9bf097f2cbc28bc9cff1"
+    },
+    {
+      "id": "symbol-searrow",
+      "source": "\\searrow",
+      "svg": "symbol-searrow.svg",
+      "svg_sha256": "03d18d13ce7ab5eaad51aea3bb65d98b14e4e5a882a5bcfc5f70189cfebabffc"
+    },
+    {
+      "id": "symbol-swarrow",
+      "source": "\\swarrow",
+      "svg": "symbol-swarrow.svg",
+      "svg_sha256": "e54bd9e56b7e8e506ad5a3b45ea2156a1c891868419dcb83674d622886303351"
+    },
+    {
+      "id": "symbol-nwarrow",
+      "source": "\\nwarrow",
+      "svg": "symbol-nwarrow.svg",
+      "svg_sha256": "91c062f829e9a735d062df059de823f286f544075239623adc6ba10fc31505e9"
+    },
+    {
+      "id": "symbol-neswarrow",
+      "source": "\\neswarrow",
+      "svg": "symbol-neswarrow.svg",
+      "svg_sha256": "c895574daf364787772a5a38a5eadc8ff0d73b1732486cd0f1091efb80891545"
+    },
+    {
+      "id": "symbol-nwsearrow",
+      "source": "\\nwsearrow",
+      "svg": "symbol-nwsearrow.svg",
+      "svg_sha256": "007b0aaa12269f0fc04727e51427b64cf40fadc068daa14331cc7f771e6eeb4b"
+    },
+    {
+      "id": "symbol-leftrightarrows",
+      "source": "\\leftrightarrows",
+      "svg": "symbol-leftrightarrows.svg",
+      "svg_sha256": "928b7cd282f0745581a3ce40bfab7c554cb6e6396cf29f8892ce139d01ff4dde"
+    },
+    {
+      "id": "symbol-rightleftarrows",
+      "source": "\\rightleftarrows",
+      "svg": "symbol-rightleftarrows.svg",
+      "svg_sha256": "ff5454a67c1fa2bc32606aa483324527bc56e48d0c61de68aeb4c40781454c6c"
+    },
+    {
+      "id": "symbol-rightleftharpoons",
+      "source": "\\rightleftharpoons",
+      "svg": "symbol-rightleftharpoons.svg",
+      "svg_sha256": "c0c580039fc7d389d9c8a39f3b699f38360724ee3f1ed6a652f2be294a8f8f66"
+    },
+    {
+      "id": "symbol-leftrightharpoons",
+      "source": "\\leftrightharpoons",
+      "svg": "symbol-leftrightharpoons.svg",
+      "svg_sha256": "9ab8fa350351c8e7b829e2a101264a23d87a2c3c1ddc03c8b5fe20afede858fe"
+    },
+    {
+      "id": "symbol-rightharpoonup",
+      "source": "\\rightharpoonup",
+      "svg": "symbol-rightharpoonup.svg",
+      "svg_sha256": "d8a857bc6ce974423ea3099e85bcd707736ea82d09a9f0ea93bcb97df6042b93"
+    },
+    {
+      "id": "symbol-rightharpoondown",
+      "source": "\\rightharpoondown",
+      "svg": "symbol-rightharpoondown.svg",
+      "svg_sha256": "8782aa038f9045bdf821313b93468cff3d6a721489ce8fab20a4feb145bc2750"
+    },
+    {
+      "id": "symbol-leftharpoonup",
+      "source": "\\leftharpoonup",
+      "svg": "symbol-leftharpoonup.svg",
+      "svg_sha256": "9330de404e51a8c4c27ea0a6e0acde2a70343b57517582225dce2972c7b099cc"
+    },
+    {
+      "id": "symbol-leftharpoondown",
+      "source": "\\leftharpoondown",
+      "svg": "symbol-leftharpoondown.svg",
+      "svg_sha256": "f6c8052e6b689a9ddd07c3287917aa468c4655be3389b869fd0e170114b8e03e"
+    },
+    {
+      "id": "symbol-mapsto",
+      "source": "\\mapsto",
+      "svg": "symbol-mapsto.svg",
+      "svg_sha256": "f6fc1804583d65050f842adfb51e11ae48571850c266fc655b6ceb8fa1d1c5d2"
+    },
+    {
+      "id": "symbol-hookleftarrow",
+      "source": "\\hookleftarrow",
+      "svg": "symbol-hookleftarrow.svg",
+      "svg_sha256": "a5093442a3fd1eccc638d9986b87f61fda55c1f931fef91f50646b722ad10b27"
+    },
+    {
+      "id": "symbol-hookrightarrow",
+      "source": "\\hookrightarrow",
+      "svg": "symbol-hookrightarrow.svg",
+      "svg_sha256": "3b300051c878ddca139a23f3d9c4804306763cb8fd6d70ee3687c6648525f92c"
+    },
+    {
+      "id": "symbol-longrightarrow",
+      "source": "\\longrightarrow",
+      "svg": "symbol-longrightarrow.svg",
+      "svg_sha256": "30ced55649e6a4830f7a62a42b9f157629be367dad91817b3d6c13ab1c561258"
+    },
+    {
+      "id": "symbol-longleftarrow",
+      "source": "\\longleftarrow",
+      "svg": "symbol-longleftarrow.svg",
+      "svg_sha256": "d60e902d78a6f68547a621bb3fadb9fcbe80abb20c2f3bcc3970ee2f61653fb4"
+    },
+    {
+      "id": "symbol-longleftrightarrow",
+      "source": "\\longleftrightarrow",
+      "svg": "symbol-longleftrightarrow.svg",
+      "svg_sha256": "af325c59a9af7b30b7d2ad99a864113f7e304d3e1d6ac55636c846a95e07f2c1"
+    },
+    {
+      "id": "symbol-Longrightarrow",
+      "source": "\\Longrightarrow",
+      "svg": "symbol-Longrightarrow--cap.svg",
+      "svg_sha256": "b5f466b0b3ce0300a07ce72c122717201d1b29e536b4cfef7b69616ab515ca2b"
+    },
+    {
+      "id": "symbol-Longleftarrow",
+      "source": "\\Longleftarrow",
+      "svg": "symbol-Longleftarrow--cap.svg",
+      "svg_sha256": "777eec858e2311fb954c0ccc6595f790c78fe7bf0d26ca37a8cb987073b64280"
+    },
+    {
+      "id": "symbol-Longleftrightarrow",
+      "source": "\\Longleftrightarrow",
+      "svg": "symbol-Longleftrightarrow--cap.svg",
+      "svg_sha256": "22cb7587e90f30feb3a5ce8233cfd8b2bfa4af6e285b1e577e98be739f4c90d8"
+    },
+    {
+      "id": "symbol-curvearrowleft",
+      "source": "\\curvearrowleft",
+      "svg": "symbol-curvearrowleft.svg",
+      "svg_sha256": "0e6e36ab0056313d6744c3fbc7ad317aef646e2dbffad47d77c4a8670256cb91"
+    },
+    {
+      "id": "symbol-curvearrowright",
+      "source": "\\curvearrowright",
+      "svg": "symbol-curvearrowright.svg",
+      "svg_sha256": "ecd77101a3866a15a0d230a581a120d28d816d1def79f5eff7e51559b0385a57"
+    },
+    {
+      "id": "symbol-therefore",
+      "source": "\\therefore",
+      "svg": "symbol-therefore.svg",
+      "svg_sha256": "03012566351d11dc313ef847a300e4e0778ab3157dd0a9faab9d0a13852ea7f5"
+    },
+    {
+      "id": "symbol-because",
+      "source": "\\because",
+      "svg": "symbol-because.svg",
+      "svg_sha256": "ed0638d9c3fdd8c2d658600c3c46a893cd0a36922ace9ee58eb7b5aa99cd9ef8"
+    },
+    {
+      "id": "symbol-exists",
+      "source": "\\exists",
+      "svg": "symbol-exists.svg",
+      "svg_sha256": "91186e999d991c5c515090da310c3c1075a8a1cba495150878ac565df8cf5321"
+    },
+    {
+      "id": "symbol-backepsilon",
+      "source": "\\backepsilon",
+      "svg": "symbol-backepsilon.svg",
+      "svg_sha256": "4d4f1ecd2b162e64b5342e93d9f5eb1312bab37e6da398abe1ef1b4468da0f3a"
+    },
+    {
+      "id": "symbol-nexists",
+      "source": "\\nexists",
+      "svg": "symbol-nexists.svg",
+      "svg_sha256": "7e6ba9c61fb0dc993892d73fa70fc806a687e6cf580c511123fdf0811cd1387d"
+    },
+    {
+      "id": "symbol-forall",
+      "source": "\\forall",
+      "svg": "symbol-forall.svg",
+      "svg_sha256": "763e5ddcf226389686b266fc9a7d0f19454c925d7091521a53843c5c66de6249"
+    },
+    {
+      "id": "symbol-neg",
+      "source": "\\neg",
+      "svg": "symbol-neg.svg",
+      "svg_sha256": "2834245faac708704cba4ce5790845511ccce1da3de7f9b358aadf644a692101"
+    },
+    {
+      "id": "symbol-land",
+      "source": "\\land",
+      "svg": "symbol-land.svg",
+      "svg_sha256": "2e4b061a2a7face7d7161a24c594b2e1d28462737de75e7bd990f47f0ae86dee"
+    },
+    {
+      "id": "symbol-lor",
+      "source": "\\lor",
+      "svg": "symbol-lor.svg",
+      "svg_sha256": "46a2ac20b35fa43d4b9e022d2ceed3fbb990465342867007f2b90fb1953ddce1"
+    },
+    {
+      "id": "symbol-top",
+      "source": "\\top",
+      "svg": "symbol-top.svg",
+      "svg_sha256": "1dcce5a1cc0a2349e5331880af912b7c1e517b20d976688043ce9575f47d2948"
+    },
+    {
+      "id": "symbol-bot",
+      "source": "\\bot",
+      "svg": "symbol-bot.svg",
+      "svg_sha256": "6b26b5cf93e21296548e7fa38a349553ec4ef608971ed4078fbcd05b63fbcd7c"
+    },
+    {
+      "id": "symbol-vdash",
+      "source": "\\vdash",
+      "svg": "symbol-vdash.svg",
+      "svg_sha256": "b30ed5a2f1c950bc684d20dbae6ddeeee1ead29e08931f5eaa3b20c4802b0834"
+    },
+    {
+      "id": "symbol-dashv",
+      "source": "\\dashv",
+      "svg": "symbol-dashv.svg",
+      "svg_sha256": "3069a5f6a10ff0d925acab53ce0832942dcfa458ff9b3b6453fc9a1f2bde7514"
+    },
+    {
+      "id": "symbol-models",
+      "source": "\\models",
+      "svg": "symbol-models.svg",
+      "svg_sha256": "75833dea0bb17d0784b1b242093603436e8d1fff5937eea7f0276077a580d3a7"
+    },
+    {
+      "id": "symbol-in",
+      "source": "\\in",
+      "svg": "symbol-in.svg",
+      "svg_sha256": "3745c8a220635d7363b806f5b845d2529e358b22e28da69af64d2b179636d739"
+    },
+    {
+      "id": "symbol-notin",
+      "source": "\\notin",
+      "svg": "symbol-notin.svg",
+      "svg_sha256": "23bfc52524230f0f4c0f23e7bc79168e61ca09196e6e0821639d6000c6ae6f86"
+    },
+    {
+      "id": "symbol-ni",
+      "source": "\\ni",
+      "svg": "symbol-ni.svg",
+      "svg_sha256": "38029d3e2ecbf7859f06c492cc2af6a108a57c7e0dee193b593ae8a50f6be820"
+    },
+    {
+      "id": "symbol-notni",
+      "source": "\\notni",
+      "svg": "symbol-notni.svg",
+      "svg_sha256": "284a2921d7870b944207fcdb0af142c62040fecc90940a4e37b6aa5d6218adc8"
+    },
+    {
+      "id": "symbol-cup",
+      "source": "\\cup",
+      "svg": "symbol-cup.svg",
+      "svg_sha256": "da677794c324f70b2a966d9237aa627283837a3790b305a7dd722d78683f9e52"
+    },
+    {
+      "id": "symbol-cap",
+      "source": "\\cap",
+      "svg": "symbol-cap.svg",
+      "svg_sha256": "086f766f8432f530f8fc00d42ef413d6b141c5229f01415918cf1d7dcf8d7525"
+    },
+    {
+      "id": "symbol-subset",
+      "source": "\\subset",
+      "svg": "symbol-subset.svg",
+      "svg_sha256": "44f824670350abad9dfba7e7509dd4a32f0e88034c30ecf60f73d0b54c45b63b"
+    },
+    {
+      "id": "symbol-supset",
+      "source": "\\supset",
+      "svg": "symbol-supset.svg",
+      "svg_sha256": "ce48d01410581fb66a8c8aecaedb172e707824b64b493bafaad8c927c8025f61"
+    },
+    {
+      "id": "symbol-nsubset",
+      "source": "\\nsubset",
+      "svg": "symbol-nsubset.svg",
+      "svg_sha256": "bc0f4e15d9921edfa68c1d02dab96a933ead7086896f66c6d1396dc2da3d65fc"
+    },
+    {
+      "id": "symbol-subseteq",
+      "source": "\\subseteq",
+      "svg": "symbol-subseteq.svg",
+      "svg_sha256": "097e31ad58e799e2f1f33280b6a2b62cc0d850cb45b2b4bc0afefbc6c7722e85"
+    },
+    {
+      "id": "symbol-supseteq",
+      "source": "\\supseteq",
+      "svg": "symbol-supseteq.svg",
+      "svg_sha256": "91b3a294b16685f867e5b6fb057c2ba28e1792295cda11704e7fdad45ba588e1"
+    },
+    {
+      "id": "symbol-nsubseteq",
+      "source": "\\nsubseteq",
+      "svg": "symbol-nsubseteq.svg",
+      "svg_sha256": "206055a0296de8ad0ec18b589737057759730a159428ba7c9a1207af12dc115e"
+    },
+    {
+      "id": "symbol-nsupseteq",
+      "source": "\\nsupseteq",
+      "svg": "symbol-nsupseteq.svg",
+      "svg_sha256": "7c3cd61a4ff8e92139dcfa72f3f86faef44f4604801d73c2ead6f74900723373"
+    },
+    {
+      "id": "symbol-emptyset",
+      "source": "\\emptyset",
+      "svg": "symbol-emptyset.svg",
+      "svg_sha256": "7e35a5945cf2abe99828135e570e98ff8fb6df59824ad5e3a047cedb13f05626"
+    },
+    {
+      "id": "symbol-setminus",
+      "source": "\\setminus",
+      "svg": "symbol-setminus.svg",
+      "svg_sha256": "2a5449d82ec87746301891dc56bd0d295ba50241126737630ba6075593965d7c"
+    },
+    {
+      "id": "symbol-subsetneq",
+      "source": "\\subsetneq",
+      "svg": "symbol-subsetneq.svg",
+      "svg_sha256": "34c52536fa9d971fbb96c1c25dd65514380c9a743be35c25efc30679e294e588"
+    },
+    {
+      "id": "symbol-supsetneq",
+      "source": "\\supsetneq",
+      "svg": "symbol-supsetneq.svg",
+      "svg_sha256": "54567eb1592f244c46b3e4f41eb772d8ddd9e4492b745724415eac98c321df9e"
+    },
+    {
+      "id": "symbol-partial",
+      "source": "\\partial",
+      "svg": "symbol-partial.svg",
+      "svg_sha256": "08a0b0dee8a2235444b827c664d31655ff13b6607933459cc562402182d5f8c9"
+    },
+    {
+      "id": "symbol-ell",
+      "source": "\\ell",
+      "svg": "symbol-ell.svg",
+      "svg_sha256": "c5a6c314e5eab7f146b9d073614014557ab4a6d7fd521d08cbf96b2cc18e87e7"
+    },
+    {
+      "id": "symbol-wp",
+      "source": "\\wp",
+      "svg": "symbol-wp.svg",
+      "svg_sha256": "4a8d18d1cd8d01260a43834b1396ccbd2835299030fdbcd29a836768d7bd73a7"
+    },
+    {
+      "id": "symbol-Re",
+      "source": "\\Re",
+      "svg": "symbol-Re.svg",
+      "svg_sha256": "f41cb4a6eeb2d0e9b477a8a48f360ae1a9220e7f2a4fe62054b9080b6d6cc3ee"
+    },
+    {
+      "id": "symbol-Im",
+      "source": "\\Im",
+      "svg": "symbol-Im.svg",
+      "svg_sha256": "038b5cba04dfdd1acf78aebc19836934e7b3de44cb97e9542b7a7297673d4805"
+    },
+    {
+      "id": "symbol-aleph",
+      "source": "\\aleph",
+      "svg": "symbol-aleph.svg",
+      "svg_sha256": "a7b8e1cf0c4a06fd783edb61a92c5058553a9aab0256e775d1614ae2dbf3e99b"
+    },
+    {
+      "id": "symbol-infty",
+      "source": "\\infty",
+      "svg": "symbol-infty.svg",
+      "svg_sha256": "c8f828c17080b5a6930b2a696128e757abd22393aac4ca3fb006e65577ffeec4"
+    },
+    {
+      "id": "symbol-hbar",
+      "source": "\\hbar",
+      "svg": "symbol-hbar.svg",
+      "svg_sha256": "11959d9d6d0ee1623f8a529439d6f3911de3bf8b836509a4f813933986c860de"
+    },
+    {
+      "id": "symbol-lambdabar",
+      "source": "\\lambdabar",
+      "svg": "symbol-lambdabar.svg",
+      "svg_sha256": "dcec6c58dc740046648ae3c14367b24b31d5a5973d6d1d5fafc36bde9cfe9eea"
+    },
+    {
+      "id": "symbol-imath",
+      "source": "\\imath",
+      "svg": "symbol-imath.svg",
+      "svg_sha256": "0b0c5a431e742716453ee01c8f28c1401f0b642b5fd5538f44a693b0ed794e73"
+    },
+    {
+      "id": "symbol-jmath",
+      "source": "\\jmath",
+      "svg": "symbol-jmath.svg",
+      "svg_sha256": "3702b18435741c879cf3a4bc9f8755ad21547c5f357a99d6975cc53757a95022"
+    },
+    {
+      "id": "symbol-nabla",
+      "source": "\\nabla",
+      "svg": "symbol-nabla.svg",
+      "svg_sha256": "21d2261542b01bcbc07b380c8198816aec55dcb28402cd5ac6f12bdea8202719"
+    },
+    {
+      "id": "symbol-triangle",
+      "source": "\\triangle",
+      "svg": "symbol-triangle.svg",
+      "svg_sha256": "b670241570d7c1a3fc274081c5cd46719d3193d2c4647b889feddf392a9b54f2"
+    },
+    {
+      "id": "symbol-mho",
+      "source": "\\mho",
+      "svg": "symbol-mho.svg",
+      "svg_sha256": "6725d098e456022954db3e2045605f36acaaa8b24ad8eb63f9f13f6e5acf1311"
+    },
+    {
+      "id": "symbol-angle",
+      "source": "\\angle",
+      "svg": "symbol-angle.svg",
+      "svg_sha256": "f30c7d4dfd883c5715e9b5bd7d138b140ab9d01c00d4e83815ed6e58f3199bbe"
+    },
+    {
+      "id": "symbol-measuredangle",
+      "source": "\\measuredangle",
+      "svg": "symbol-measuredangle.svg",
+      "svg_sha256": "7c51c739de23ff844e57f50ec24cf9242cb2d6803378dafa7c0b9b50b5c19cd5"
+    },
+    {
+      "id": "symbol-sphericalangle",
+      "source": "\\sphericalangle",
+      "svg": "symbol-sphericalangle.svg",
+      "svg_sha256": "b1031c36bd3fdb503030f5a0b1807f5a96a6267322c2ef17b0fcec4230d812e8"
+    },
+    {
+      "id": "symbol-square",
+      "source": "\\square",
+      "svg": "symbol-square.svg",
+      "svg_sha256": "e562a394fedccba15972d6b588901bc633acd4251f97ac18684254f6d43795a9"
+    },
+    {
+      "id": "symbol-rectangle",
+      "source": "\\rectangle",
+      "svg": "symbol-rectangle.svg",
+      "svg_sha256": "dcd4b2fa5c395b32d4de91ec30fd9e83d0c656854eac3e9318165143a90351e0"
+    },
+    {
+      "id": "symbol-parallelogram",
+      "source": "\\parallelogram",
+      "svg": "symbol-parallelogram.svg",
+      "svg_sha256": "e62d31289f5b7430f8b8d7f9312498ef490b5a0693fe5d08bf17ffb5da0bc818"
+    },
+    {
+      "id": "symbol-bigcirc",
+      "source": "\\bigcirc",
+      "svg": "symbol-bigcirc.svg",
+      "svg_sha256": "1b051037fa05192c4820217d7b3b13e46c33c021fc7de4f7322cce8dd57b5dca"
+    },
+    {
+      "id": "symbol-lozenge",
+      "source": "\\lozenge",
+      "svg": "symbol-lozenge.svg",
+      "svg_sha256": "3ac0b2c214e1cdc96e2416c2c46669309d059dd6680fd68eb4f60d5b3fd0adb2"
+    },
+    {
+      "id": "symbol-degree",
+      "source": "\\degree",
+      "svg": "symbol-degree.svg",
+      "svg_sha256": "8e9bf321b621290569d4fa4457f79e00fa2c0d350769804b922581e8a1f1c583"
+    },
+    {
+      "id": "symbol-prime",
+      "source": "\\prime",
+      "svg": "symbol-prime.svg",
+      "svg_sha256": "2d597e447bbe72e6dfccac4e4f65df6f5036639de4b0716a7893bfb85244c792"
+    },
+    {
+      "id": "symbol-dprime",
+      "source": "\\dprime",
+      "svg": "symbol-dprime.svg",
+      "svg_sha256": "766c35c3df497bf93becdffad746e0aca0958b08da72d1806036a7f6436d91f3"
+    },
+    {
+      "id": "symbol-trprime",
+      "source": "\\trprime",
+      "svg": "symbol-trprime.svg",
+      "svg_sha256": "959bf9eb49e4c228687c712eb1fb2d1300ef552c487b98d9ddf23482fd88733d"
+    },
+    {
+      "id": "symbol-backprime",
+      "source": "\\backprime",
+      "svg": "symbol-backprime.svg",
+      "svg_sha256": "12bc0ce367774bfa65db1d82cd3c1b9a867250403438e76b76d2d7a140783f2b"
+    },
+    {
+      "id": "symbol-alpha",
+      "source": "\\alpha",
+      "svg": "symbol-alpha.svg",
+      "svg_sha256": "fa938c98fab4c4695c805627482b9aac616420eea7efd1cada4db2dd1ccf1410"
+    },
+    {
+      "id": "symbol-beta",
+      "source": "\\beta",
+      "svg": "symbol-beta.svg",
+      "svg_sha256": "33f020b1a0f5ed0c898927ce86c623d481648a289a7fbfe3a3f1194fda931495"
+    },
+    {
+      "id": "symbol-gamma",
+      "source": "\\gamma",
+      "svg": "symbol-gamma.svg",
+      "svg_sha256": "39628506a95fff6f6de0bd5529664ba1ef1c52fcb1bc4eeabbddda0911c1e94c"
+    },
+    {
+      "id": "symbol-delta",
+      "source": "\\delta",
+      "svg": "symbol-delta.svg",
+      "svg_sha256": "b95371d9c976665741edb89409e2ef82bd411a5ce77ce01f7c183e270e20fe63"
+    },
+    {
+      "id": "symbol-epsilon",
+      "source": "\\epsilon",
+      "svg": "symbol-epsilon.svg",
+      "svg_sha256": "ccd039b35b76a97fe8375b5788b07a334b44b1f6e3426a30ba7531e3ae395115"
+    },
+    {
+      "id": "symbol-phi",
+      "source": "\\phi",
+      "svg": "symbol-phi.svg",
+      "svg_sha256": "391e60a94bca0f0473857ac0d6872abd8d606d529f2cdb4f6d45467ccb131480"
+    },
+    {
+      "id": "symbol-varphi",
+      "source": "\\varphi",
+      "svg": "symbol-varphi.svg",
+      "svg_sha256": "9f440965747120195ed7465febacb7601631dcea58cf8d39240021084d1b5065"
+    },
+    {
+      "id": "symbol-vartheta",
+      "source": "\\vartheta",
+      "svg": "symbol-vartheta.svg",
+      "svg_sha256": "87ac0dac6d76d7d757081f237c23068ea43df3fda1f86c4c312e964ee2fee399"
+    },
+    {
+      "id": "symbol-eta",
+      "source": "\\eta",
+      "svg": "symbol-eta.svg",
+      "svg_sha256": "bb0fef90f1413cfa88870cc32c15d53377bdc18d04852f2d67de9aa278057244"
+    },
+    {
+      "id": "symbol-iota",
+      "source": "\\iota",
+      "svg": "symbol-iota.svg",
+      "svg_sha256": "c75f0bd858608da29fc42fd0d5fa37228a8f0bb95c6c93df4e636a2d2ec4983d"
+    },
+    {
+      "id": "symbol-kappa",
+      "source": "\\kappa",
+      "svg": "symbol-kappa.svg",
+      "svg_sha256": "44a2eb0c74a225dc2b712cea1798eba0b104bd4e6283f09aafcbc32ca913e58b"
+    },
+    {
+      "id": "symbol-lambda",
+      "source": "\\lambda",
+      "svg": "symbol-lambda.svg",
+      "svg_sha256": "24e5e4282a5d8055a45c4cc706b3f1458b5633d7eb93fc1bea113a57c34bb0e3"
+    },
+    {
+      "id": "symbol-mu",
+      "source": "\\mu",
+      "svg": "symbol-mu.svg",
+      "svg_sha256": "4fe6011d77669e55c9580165aaf777526a596658c505c85abd9f8069da147177"
+    },
+    {
+      "id": "symbol-nu",
+      "source": "\\nu",
+      "svg": "symbol-nu.svg",
+      "svg_sha256": "b88b5051ecfe7a09d4a1c7597418f1c8e39f91c639958af295f718b3856849d6"
+    },
+    {
+      "id": "symbol-omicron",
+      "source": "\\omicron",
+      "svg": "symbol-omicron.svg",
+      "svg_sha256": "4f83bb91dd3a19055cdef3177461337a93804ca390b80bc36d23fcf9bf94988a"
+    },
+    {
+      "id": "symbol-pi",
+      "source": "\\pi",
+      "svg": "symbol-pi.svg",
+      "svg_sha256": "8108af804aba9bb25823fd26c52875faebc132ba152a776b52c8d157cdcf7074"
+    },
+    {
+      "id": "symbol-varpi",
+      "source": "\\varpi",
+      "svg": "symbol-varpi.svg",
+      "svg_sha256": "fc9d08bca22dd49e691e4b12a07e19900185e13f1fc69508278300dedaa6f40b"
+    },
+    {
+      "id": "symbol-theta",
+      "source": "\\theta",
+      "svg": "symbol-theta.svg",
+      "svg_sha256": "1623caf37fbd111dcf4236c32dcf80868a4ac70985f8c84110838dde5ac4dae5"
+    },
+    {
+      "id": "symbol-rho",
+      "source": "\\rho",
+      "svg": "symbol-rho.svg",
+      "svg_sha256": "67b3d39a8ffdde7b1565b65ff47a47694e78455c13afbc2aabe920a85edc640f"
+    },
+    {
+      "id": "symbol-varrho",
+      "source": "\\varrho",
+      "svg": "symbol-varrho.svg",
+      "svg_sha256": "dd8461b5fa7c25a4dc4ea0a928f4af15674feb08f888caf4d215b99df5c346a1"
+    },
+    {
+      "id": "symbol-sigma",
+      "source": "\\sigma",
+      "svg": "symbol-sigma.svg",
+      "svg_sha256": "2cbbe5e7dbdada56cf7c721b55138433d7ff9561f4532cac93e535ca689b7a02"
+    },
+    {
+      "id": "symbol-varsigma",
+      "source": "\\varsigma",
+      "svg": "symbol-varsigma.svg",
+      "svg_sha256": "cf5e1db963ada6219ae23229c7e8297baec64213dc6a4bc6916862961ece5820"
+    },
+    {
+      "id": "symbol-tau",
+      "source": "\\tau",
+      "svg": "symbol-tau.svg",
+      "svg_sha256": "dd8d7d0b52401d1e62eb46164014505f3235f4c7435caabb4a738adb35d0498f"
+    },
+    {
+      "id": "symbol-upsilon",
+      "source": "\\upsilon",
+      "svg": "symbol-upsilon.svg",
+      "svg_sha256": "fe0c9c0b68fca2e73c0c92fe6c6e1c990a0bfdd1ef4f358ba56efc80f301e9f4"
+    },
+    {
+      "id": "symbol-omega",
+      "source": "\\omega",
+      "svg": "symbol-omega.svg",
+      "svg_sha256": "81799de9171b0e54e27c15873f3df128284a6fc746024c1f30989c1ed41e6e7c"
+    },
+    {
+      "id": "symbol-xi",
+      "source": "\\xi",
+      "svg": "symbol-xi.svg",
+      "svg_sha256": "783f8714422e329cb2b610d82176a72d416794f41d457da7bfd7530d45b531de"
+    },
+    {
+      "id": "symbol-psi",
+      "source": "\\psi",
+      "svg": "symbol-psi.svg",
+      "svg_sha256": "f6f0de85ce8cf929a8018c4e8180710ab893a65403930c7eed23e46cf91236b0"
+    },
+    {
+      "id": "symbol-zeta",
+      "source": "\\zeta",
+      "svg": "symbol-zeta.svg",
+      "svg_sha256": "998f1d785de4b1bdec42d3018743196d1244161432e0753e88c90efaae6f9dae"
+    },
+    {
+      "id": "symbol-chi",
+      "source": "\\chi",
+      "svg": "symbol-chi.svg",
+      "svg_sha256": "3bc45eee088a8e14684e76dbdc5de18ff5a00aaf8a692f0eb51d93735709f714"
+    },
+    {
+      "id": "symbol-varepsilon",
+      "source": "\\varepsilon",
+      "svg": "symbol-varepsilon.svg",
+      "svg_sha256": "52a1246f1127b36a18da7823d70f930f4917b6455df7eb832475ab24de43c820"
+    },
+    {
+      "id": "symbol-varkappa",
+      "source": "\\varkappa",
+      "svg": "symbol-varkappa.svg",
+      "svg_sha256": "40c26592f4cbd115c50ad8d009c0b155cace3c34ac78ce22c6c28040f882173a"
+    },
+    {
+      "id": "symbol-Alpha",
+      "source": "\\Alpha",
+      "svg": "symbol-Alpha--cap.svg",
+      "svg_sha256": "742944b3128efbaa1995517c20f6ffc8c1e161d86fccaf52363615d8ae3a20e9"
+    },
+    {
+      "id": "symbol-Beta",
+      "source": "\\Beta",
+      "svg": "symbol-Beta--cap.svg",
+      "svg_sha256": "84269a5f34eb302131bdbf444b13d8b82d9ed783c9d15b958861397e97cebd12"
+    },
+    {
+      "id": "symbol-Chi",
+      "source": "\\Chi",
+      "svg": "symbol-Chi--cap.svg",
+      "svg_sha256": "0d99f156408dde9f6d200c72487b361d424bad295527111bf262003acc5223be"
+    },
+    {
+      "id": "symbol-Delta",
+      "source": "\\Delta",
+      "svg": "symbol-Delta--cap.svg",
+      "svg_sha256": "712d2213f14bb4ded13c78dbdfa33772300c44baa37e7b7d9f43963672b30dff"
+    },
+    {
+      "id": "symbol-Epsilon",
+      "source": "\\Epsilon",
+      "svg": "symbol-Epsilon--cap.svg",
+      "svg_sha256": "9cb6d3b4adbd2706ce673d8d4aa7acc93b18276cbdda781a9df6cf7295c599ab"
+    },
+    {
+      "id": "symbol-Phi",
+      "source": "\\Phi",
+      "svg": "symbol-Phi--cap.svg",
+      "svg_sha256": "1ef8a7aafd58156057c36915b76db0e3a69325ad0847a1a0b79c2b0144a02a6c"
+    },
+    {
+      "id": "symbol-Gamma",
+      "source": "\\Gamma",
+      "svg": "symbol-Gamma--cap.svg",
+      "svg_sha256": "ccc81b071d504bf5e8d3dbd1820e8d6df736ea9c9f939994aed54e0f4f345c1d"
+    },
+    {
+      "id": "symbol-Eta",
+      "source": "\\Eta",
+      "svg": "symbol-Eta--cap.svg",
+      "svg_sha256": "07fff91460b92d52e3d5256a598c2c9392c352b945687e053793f2080d451996"
+    },
+    {
+      "id": "symbol-Iota",
+      "source": "\\Iota",
+      "svg": "symbol-Iota--cap.svg",
+      "svg_sha256": "76750a995af28010c430556dabbbb025a3da7c624c7e8fe54b50c2602670ec57"
+    },
+    {
+      "id": "symbol-Kappa",
+      "source": "\\Kappa",
+      "svg": "symbol-Kappa--cap.svg",
+      "svg_sha256": "fad9f99a9aece7c70830041c541375daac8a89f7e4a31c495b155a224e8f2891"
+    },
+    {
+      "id": "symbol-Lambda",
+      "source": "\\Lambda",
+      "svg": "symbol-Lambda--cap.svg",
+      "svg_sha256": "338850f1f6fd47d76b44e943c47cd9e9e60287d4b920dcebb73955ebe517004d"
+    },
+    {
+      "id": "symbol-Mu",
+      "source": "\\Mu",
+      "svg": "symbol-Mu--cap.svg",
+      "svg_sha256": "107626be6257af49c448e00d2bb8f555d1c6e18ab5d60cbad8a571745b68cae3"
+    },
+    {
+      "id": "symbol-Nu",
+      "source": "\\Nu",
+      "svg": "symbol-Nu--cap.svg",
+      "svg_sha256": "8e33ca8d579ae550e47e11559d8293e585913a7b9177337537a3010b77d3c03a"
+    },
+    {
+      "id": "symbol-Omicron",
+      "source": "\\Omicron",
+      "svg": "symbol-Omicron--cap.svg",
+      "svg_sha256": "70b965ee34dc5a2ffbc8cc2a4e62f9b455864e50aa3914b2366918681628676e"
+    },
+    {
+      "id": "symbol-Pi",
+      "source": "\\Pi",
+      "svg": "symbol-Pi--cap.svg",
+      "svg_sha256": "54018880a6841956dafa67e3efad4874493fe1d87c580f9b2d4b82e1a7e902f2"
+    },
+    {
+      "id": "symbol-Theta",
+      "source": "\\Theta",
+      "svg": "symbol-Theta--cap.svg",
+      "svg_sha256": "c389716f63005b46219f070ebfec310a5e768cc95e2f41deef80b1d1af4677b6"
+    },
+    {
+      "id": "symbol-Rho",
+      "source": "\\Rho",
+      "svg": "symbol-Rho--cap.svg",
+      "svg_sha256": "871de60569c2d63a094587e39b6a6f8133e0fa997d237441944a1358648e2362"
+    },
+    {
+      "id": "symbol-Sigma",
+      "source": "\\Sigma",
+      "svg": "symbol-Sigma--cap.svg",
+      "svg_sha256": "a95cbdcf3f8f4c814ed067e37d3b0eef1cfae93a07f36e41a8b0702278c93837"
+    },
+    {
+      "id": "symbol-Tau",
+      "source": "\\Tau",
+      "svg": "symbol-Tau--cap.svg",
+      "svg_sha256": "06ed4d44fcd9d43d97e195605e18689dbe90406a460bdd0f9e7c9ce4404f1291"
+    },
+    {
+      "id": "symbol-Upsilon",
+      "source": "\\Upsilon",
+      "svg": "symbol-Upsilon--cap.svg",
+      "svg_sha256": "45879b80c1df051b08f8cd832565d1b7c939294a357252bace45a767d47bf421"
+    },
+    {
+      "id": "symbol-Omega",
+      "source": "\\Omega",
+      "svg": "symbol-Omega--cap.svg",
+      "svg_sha256": "c6dda37cd4793c560441dbc6a67d0667cd69c0bdfa4ab1efa762189b00305d39"
+    },
+    {
+      "id": "symbol-Xi",
+      "source": "\\Xi",
+      "svg": "symbol-Xi--cap.svg",
+      "svg_sha256": "ad7ad0391097aa3996e93a5ff5859cdc9cd1e943cbe9150b8f75f078cc8fe35f"
+    },
+    {
+      "id": "symbol-Psi",
+      "source": "\\Psi",
+      "svg": "symbol-Psi--cap.svg",
+      "svg_sha256": "421aadee65469ab4b58736a729cdbb9f9a753879a4e91dd417d580898a229627"
+    },
+    {
+      "id": "symbol-Zeta",
+      "source": "\\Zeta",
+      "svg": "symbol-Zeta--cap.svg",
+      "svg_sha256": "de80f6d3f49254a68ec645af94877bf522f09b49d2e967be60043332cdbbef73"
+    },
+    {
+      "id": "symbol-varTheta",
+      "source": "\\varTheta",
+      "svg": "symbol-varTheta--cap.svg",
+      "svg_sha256": "361d16d86cb7364207f3fdf34c33ed4bda21d2a533a27057d9cc8b01f26ed4e5"
+    },
+    {
+      "id": "symbol-varUpsilon",
+      "source": "\\varUpsilon",
+      "svg": "symbol-varUpsilon.svg",
+      "svg_sha256": "db29c234bc64b2587de462079912c917f2c3c86b6af910db95a5c2c7dfab572d"
+    },
+    {
+      "id": "symbol-sum",
+      "source": "\\sum",
+      "svg": "symbol-sum.svg",
+      "svg_sha256": "202c34ab47718c0be240a2aab539bc15a27dad74c7bb46dabc07f9a8cf917b8d"
+    },
+    {
+      "id": "symbol-int",
+      "source": "\\int",
+      "svg": "symbol-int.svg",
+      "svg_sha256": "5d01a02703e9e155ece0b27f80f6e6eae6319532255ecea17e74cbaa3b5319ef"
+    },
+    {
+      "id": "symbol-iint",
+      "source": "\\iint",
+      "svg": "symbol-iint.svg",
+      "svg_sha256": "e0e6c7d12c910fd5c9af09810070751b04c51ae97da0e13ef6a64122a9533356"
+    },
+    {
+      "id": "symbol-iiint",
+      "source": "\\iiint",
+      "svg": "symbol-iiint.svg",
+      "svg_sha256": "dd294bf4a55a8efb9a307641c9b4fc6eed4f63b9d619d9a9acf3bfa55b216bc6"
+    },
+    {
+      "id": "symbol-oint",
+      "source": "\\oint",
+      "svg": "symbol-oint.svg",
+      "svg_sha256": "2c3070d78cddfffb66476c706d8c3d447dce3fa557486ac81a8c6db095374ffd"
+    },
+    {
+      "id": "symbol-oiint",
+      "source": "\\oiint",
+      "svg": "symbol-oiint.svg",
+      "svg_sha256": "f8c02329dbbe65a5b69f171edebace41af5bbd2c09cf28d775e6e457481e6b22"
+    },
+    {
+      "id": "symbol-oiiint",
+      "source": "\\oiiint",
+      "svg": "symbol-oiiint.svg",
+      "svg_sha256": "b6cab1f0f3329588f43f2e9026b47ade59cbb1a762308e55638a2494d6264d28"
+    },
+    {
+      "id": "symbol-varointclockwise",
+      "source": "\\varointclockwise",
+      "svg": "symbol-varointclockwise.svg",
+      "svg_sha256": "ccf38464c5e9c220549a0db52e451fcc27b7460c6d87b577e1e2a4d878361a9f"
+    },
+    {
+      "id": "symbol-ointctrclockwise",
+      "source": "\\ointctrclockwise",
+      "svg": "symbol-ointctrclockwise.svg",
+      "svg_sha256": "96fcded971cd46343fd6412a91e9591949d76c00abbd1410f394ad9c51603047"
+    },
+    {
+      "id": "symbol-prod",
+      "source": "\\prod",
+      "svg": "symbol-prod.svg",
+      "svg_sha256": "9569997af6348be5c004dfec4a5d1b5688db289875d9ff988d50837ae9a2dd30"
+    },
+    {
+      "id": "symbol-coprod",
+      "source": "\\coprod",
+      "svg": "symbol-coprod.svg",
+      "svg_sha256": "7cb334bb617d394a2f1c0fa64c6a2ba243a44248d1273ac67f3a8ac714e70661"
+    },
+    {
+      "id": "symbol-bigcap",
+      "source": "\\bigcap",
+      "svg": "symbol-bigcap.svg",
+      "svg_sha256": "500e87e152c7c6f333e421f500f2c42d661dd3abbd577394f02e1880e7dd56e9"
+    },
+    {
+      "id": "symbol-bigcup",
+      "source": "\\bigcup",
+      "svg": "symbol-bigcup.svg",
+      "svg_sha256": "a0fc5f7890b6a27d575fb5c82e5fff9bab282a22b7c366ec06399f2e7e5db0ca"
+    },
+    {
+      "id": "symbol-bigwedge",
+      "source": "\\bigwedge",
+      "svg": "symbol-bigwedge.svg",
+      "svg_sha256": "494a101e93bc790053107e458e5ee543f28f1b2c6a3069f2978d405dabe12852"
+    },
+    {
+      "id": "symbol-bigvee",
+      "source": "\\bigvee",
+      "svg": "symbol-bigvee.svg",
+      "svg_sha256": "7cd088e5cffd4d89d63b1f65b3752fd2f6680bd5bdee08740f2da56e593ebd67"
+    },
+    {
+      "id": "symbol-bigotimes",
+      "source": "\\bigotimes",
+      "svg": "symbol-bigotimes.svg",
+      "svg_sha256": "f3792dff9a9239a90ec9b405831d25f49265f2e84a93a82e62b85036f051b77c"
+    },
+    {
+      "id": "symbol-bigoplus",
+      "source": "\\bigoplus",
+      "svg": "symbol-bigoplus.svg",
+      "svg_sha256": "8d43fcb259dd9c4ef72b1e3c053d83da3ca6408b22b44f13523eed5d1c8d1d37"
+    },
+    {
+      "id": "symbol-bigodot",
+      "source": "\\bigodot",
+      "svg": "symbol-bigodot.svg",
+      "svg_sha256": "aebed4a77d40cff4d0103d89fad724c5e1a581bef4ebab7c3d0ebca5438c31e5"
+    },
+    {
+      "id": "symbol-ldots",
+      "source": "\\ldots",
+      "svg": "symbol-ldots.svg",
+      "svg_sha256": "5ddf6db1132af1f97790eedbef27b4abb2a919e2d138fa4476dc1dce4f3f623d"
+    },
+    {
+      "id": "symbol-cdots",
+      "source": "\\cdots",
+      "svg": "symbol-cdots.svg",
+      "svg_sha256": "bd498bddad33c171e9d97675d8fbc0c02b886e566fd74125f543a4f413e178a1"
+    },
+    {
+      "id": "symbol-vdots",
+      "source": "\\vdots",
+      "svg": "symbol-vdots.svg",
+      "svg_sha256": "7170899f15b3efd3c06d996c7da34bbbd396317fdc5c04838f40a8f619a65dc2"
+    },
+    {
+      "id": "symbol-ddots",
+      "source": "\\ddots",
+      "svg": "symbol-ddots.svg",
+      "svg_sha256": "a11fb405f33561eb50b9f80a31c32fe5269507794e40a64ba13e45fb24e180e1"
+    },
+    {
+      "id": "symbol-iddots",
+      "source": "\\iddots",
+      "svg": "symbol-iddots.svg",
+      "svg_sha256": "1d988e32b88e44144e49f67f4240a11188835164c998487d9ccf33a1d2485896"
+    },
+    {
+      "id": "Symbols-number-set-R",
+      "source": "\\mathbb{R}",
+      "svg": "Symbols-number-set-R.svg",
+      "svg_sha256": "713dcd3414881de796ab24098b2db02f6fa2b7c5e4ca0105287fec87405a2d43"
+    },
+    {
+      "id": "Symbols-number-set-Z",
+      "source": "\\mathbb{Z}",
+      "svg": "Symbols-number-set-Z.svg",
+      "svg_sha256": "8221ce6fb30c9bb1748aeee39cfcebc29fa140c673ba417fe125f0d80cb0db73"
+    },
+    {
+      "id": "Symbols-number-set-C",
+      "source": "\\mathbb{C}",
+      "svg": "Symbols-number-set-C.svg",
+      "svg_sha256": "a3b271d7bf530b6d30cbef4711b4e2c9fcacc388785c61bcff53b9a92186123d"
+    },
+    {
+      "id": "Symbols-number-set-Q",
+      "source": "\\mathbb{Q}",
+      "svg": "Symbols-number-set-Q.svg",
+      "svg_sha256": "bed884345f46b231ca7a188dc234f1d8512b4548c3bcc11854860b041c01d399"
+    },
+    {
+      "id": "Symbols-number-set-N",
+      "source": "\\mathbb{N}",
+      "svg": "Symbols-number-set-N.svg",
+      "svg_sha256": "59a1281a7c661cc2de2a6e4e14dbdbccb1e5d3163b631ac03b8fc1ed74b2ca86"
+    },
+    {
+      "id": "Symbols-script-A",
+      "source": "\\mathcal{A}",
+      "svg": "Symbols-script-A.svg",
+      "svg_sha256": "02a43e3061bf6fa6f1b0581b3d4d4429a5a2feb72b23bf8a05cbf5de41697567"
+    },
+    {
+      "id": "Symbols-script-B",
+      "source": "\\mathcal{B}",
+      "svg": "Symbols-script-B.svg",
+      "svg_sha256": "a5c408e52f3f515665bdbf25179d0eb7e413cdfcd17d1af0dbe14653f4138646"
+    },
+    {
+      "id": "Symbols-script-S",
+      "source": "\\mathcal{S}",
+      "svg": "Symbols-script-S.svg",
+      "svg_sha256": "a5350a3a68162245957b021761fd4f1a704d8b0c17ee4ecd413b810dd2437aca"
+    },
+    {
+      "id": "Symbols-script-R",
+      "source": "\\mathcal{R}",
+      "svg": "Symbols-script-R.svg",
+      "svg_sha256": "494750d9b5c7b9cfd32df63bf658909bcb91a2a895aac7ab87a5ff4c53246e8d"
+    },
+    {
+      "id": "Symbols-script-N",
+      "source": "\\mathcal{N}",
+      "svg": "Symbols-script-N.svg",
+      "svg_sha256": "71896f7331f85747291146e636d05b67a697057e745630ccd4b89a0dfb490d96"
+    },
+    {
+      "id": "Symbols-fraktur-A",
+      "source": "\\mathfrak{A}",
+      "svg": "Symbols-fraktur-A.svg",
+      "svg_sha256": "4ef29202d958c56931368d48b1dc534a3d9d09a4ec838ac727f8255d7fcac9a4"
+    },
+    {
+      "id": "Symbols-fraktur-B",
+      "source": "\\mathfrak{B}",
+      "svg": "Symbols-fraktur-B.svg",
+      "svg_sha256": "a6a7cbe7100fa13e9ada43b123c1f763e9a5b98f491f335d4ce68de5bc2ed2c9"
+    },
+    {
+      "id": "Symbols-fraktur-S",
+      "source": "\\mathfrak{S}",
+      "svg": "Symbols-fraktur-S.svg",
+      "svg_sha256": "2da67d7a71906307bae7890854991f62cc959f659ec5816dabd56cdec50198a3"
+    },
+    {
+      "id": "Symbols-fraktur-R",
+      "source": "\\mathfrak{R}",
+      "svg": "Symbols-fraktur-R.svg",
+      "svg_sha256": "f41cb4a6eeb2d0e9b477a8a48f360ae1a9220e7f2a4fe62054b9080b6d6cc3ee"
+    },
+    {
+      "id": "Symbols-fraktur-N",
+      "source": "\\mathfrak{N}",
+      "svg": "Symbols-fraktur-N.svg",
+      "svg_sha256": "68786b47ea58913c0f736c92a65fd83208517f50ea90c14b89538a6bb431f7d9"
+    },
+    {
+      "id": "Fences-paren-both",
+      "source": "\\left( #? \\right)",
+      "svg": "Fences-paren-both.svg",
+      "svg_sha256": "01672d88722276d2b18ff9c66f4b37218b6b64b1e783e2d34a586e4060c84a4a"
+    },
+    {
+      "id": "Fences-paren-left",
+      "source": "\\left( #? \\right.",
+      "svg": "Fences-paren-left.svg",
+      "svg_sha256": "8f9d3bb5678f330ce763dbc3bb8018581718f3d2ac61492a8fd00a3bf3c2f94b"
+    },
+    {
+      "id": "Fences-paren-right",
+      "source": "\\left. #? \\right)",
+      "svg": "Fences-paren-right.svg",
+      "svg_sha256": "e34885862bb9dbfe12cf1385cdd66cdefe7bd99f6900fd184a52ad520c40d885"
+    },
+    {
+      "id": "Fences-bracket-both",
+      "source": "\\left[ #? \\right]",
+      "svg": "Fences-bracket-both.svg",
+      "svg_sha256": "8a594258e3926f25abb2ea71b3af54963d303ff0cd09012f3a0427b25e50ec12"
+    },
+    {
+      "id": "Fences-bracket-left",
+      "source": "\\left[ #? \\right.",
+      "svg": "Fences-bracket-left.svg",
+      "svg_sha256": "e211862f4c5b2af884cbc4bf54de144bb30180779066ab14eaa28ac3ef46b333"
+    },
+    {
+      "id": "Fences-bracket-right",
+      "source": "\\left. #? \\right]",
+      "svg": "Fences-bracket-right.svg",
+      "svg_sha256": "5fd477aae6e6ac7d25b7f767fb8cbe2a4a66ee4357cd7ff09c80bb20fbee6fcf"
+    },
+    {
+      "id": "Fences-brace-both",
+      "source": "\\left\\{ #? \\right\\}",
+      "svg": "Fences-brace-both.svg",
+      "svg_sha256": "0bbbb490e5274fdc47c67b30f3fcac351107beafcc54cc52d2675a2879b0ec66"
+    },
+    {
+      "id": "Fences-brace-left",
+      "source": "\\left\\{ #? \\right.",
+      "svg": "Fences-brace-left.svg",
+      "svg_sha256": "f2ef8aa9247f356c682bff62109146644fd12b9b3d4254aa5c719ac07ac752cb"
+    },
+    {
+      "id": "Fences-brace-right",
+      "source": "\\left. #? \\right\\}",
+      "svg": "Fences-brace-right.svg",
+      "svg_sha256": "fa42dcd18e7754040f7be3bd50ddaaf5788b7b0136394c07c233825450ed317f"
+    },
+    {
+      "id": "Fences-angle-both",
+      "source": "\\left\\langle #? \\right\\rangle",
+      "svg": "Fences-angle-both.svg",
+      "svg_sha256": "cb8b281cce010ca1facffc3c21a711b3bd012cb2cae428e7470fcd8704c14d66"
+    },
+    {
+      "id": "Fences-angle-left",
+      "source": "\\left\\langle #? \\right.",
+      "svg": "Fences-angle-left.svg",
+      "svg_sha256": "c77005649c91aaafd49958ba0d4c7b319452c6c8aa00ba4823a2d7f986fae3c0"
+    },
+    {
+      "id": "Fences-angle-right",
+      "source": "\\left. #? \\right\\rangle",
+      "svg": "Fences-angle-right.svg",
+      "svg_sha256": "254867599df71ec7516cbfd63d289ca6efeb4e5363abef7658192cf560dbc164"
+    },
+    {
+      "id": "Fences-bar-both",
+      "source": "\\left| #? \\right|",
+      "svg": "Fences-bar-both.svg",
+      "svg_sha256": "f75a38e61784f224dda1bb50644e4b2cfabb2329644252ad7ca676e368ad1876"
+    },
+    {
+      "id": "Fences-bar-left",
+      "source": "\\left| #? \\right.",
+      "svg": "Fences-bar-left.svg",
+      "svg_sha256": "d57e98b597375c5b49794c25d1aeb255d2842f81cb90e92fdfdd18b003a361b9"
+    },
+    {
+      "id": "Fences-bar-right",
+      "source": "\\left. #? \\right|",
+      "svg": "Fences-bar-right.svg",
+      "svg_sha256": "4514639bf3f3e27065f2f77547df36805317e1fbfbd378277779a93ae4c4adc2"
+    },
+    {
+      "id": "Fences-norm-both",
+      "source": "\\left\\Vert #? \\right\\Vert",
+      "svg": "Fences-norm-both.svg",
+      "svg_sha256": "feac2580ae316f66d1322e6bdfde1844fa6392b5b4106f5acd75486943df5b8c"
+    },
+    {
+      "id": "Fences-norm-left",
+      "source": "\\left\\Vert #? \\right.",
+      "svg": "Fences-norm-left.svg",
+      "svg_sha256": "4403ac9d642ac3e2e90cfcb7c2311dc5189ac9214a32930a9c1ce560b37d235b"
+    },
+    {
+      "id": "Fences-norm-right",
+      "source": "\\left. #? \\right\\Vert",
+      "svg": "Fences-norm-right.svg",
+      "svg_sha256": "4fe9d8a6f9769f3b68f0f72d9a4f37c9831936da2f44c906d89d1ba8e033ea4c"
+    },
+    {
+      "id": "Fences-floor-both",
+      "source": "\\left\\lfloor #? \\right\\rfloor",
+      "svg": "Fences-floor-both.svg",
+      "svg_sha256": "f20a45b43dc1a34f83c481d2f071b7b520fad7507acce1fa4998949e7bbedca7"
+    },
+    {
+      "id": "Fences-floor-left",
+      "source": "\\left\\lfloor #? \\right.",
+      "svg": "Fences-floor-left.svg",
+      "svg_sha256": "5b3c852aa672a1d50ff7eadc165711187c00278a5379860768034c5c827cb863"
+    },
+    {
+      "id": "Fences-floor-right",
+      "source": "\\left. #? \\right\\rfloor",
+      "svg": "Fences-floor-right.svg",
+      "svg_sha256": "4079d0abf02877b347c1a0535147e81df83c6b407f4d6174155122e90a54cb5f"
+    },
+    {
+      "id": "Fences-ceiling-both",
+      "source": "\\left\\lceil #? \\right\\rceil",
+      "svg": "Fences-ceiling-both.svg",
+      "svg_sha256": "bc6eb66e839d6c127527dba53d3d2079110e5cc9a923b8a2d3eed7e1384d5afc"
+    },
+    {
+      "id": "Fences-ceiling-left",
+      "source": "\\left\\lceil #? \\right.",
+      "svg": "Fences-ceiling-left.svg",
+      "svg_sha256": "4c77183f239476e10d087b005c0f886613b89bfd4b0445f84a3ad75a25b6574f"
+    },
+    {
+      "id": "Fences-ceiling-right",
+      "source": "\\left. #? \\right\\rceil",
+      "svg": "Fences-ceiling-right.svg",
+      "svg_sha256": "e5d81c9f1eb7c05f3ce1f37c5771992d361a0b34cdb2147cc9993338c83af445"
+    },
+    {
+      "id": "Fences-bracket-paren",
+      "source": "\\left[ #? \\right)",
+      "svg": "Fences-bracket-paren.svg",
+      "svg_sha256": "594b5a70c695de427571e7f05c3d5efe04f5aa9e02588c9310ca5a19c8d71dae"
+    },
+    {
+      "id": "Fences-paren-bracket",
+      "source": "\\left( #? \\right]",
+      "svg": "Fences-paren-bracket.svg",
+      "svg_sha256": "51a0097b33b0bc2d118471235df51961b7ee86fc2cda92d042775cf483693be5"
+    },
+    {
+      "id": "Fences-ket",
+      "source": "\\left| #? \\right\\rangle",
+      "svg": "Fences-ket.svg",
+      "svg_sha256": "4e11aabdfea85d3ee1b16eb4408ef3fd94745a6c754c4e93c415f92e8c9453fd"
+    },
+    {
+      "id": "Fences-bra",
+      "source": "\\left\\langle #? \\right|",
+      "svg": "Fences-bra.svg",
+      "svg_sha256": "b9c6ea7467d205a4cb087e0fdfd0afc8092e644628e935360b35b986cc93978b"
+    },
+    {
+      "id": "Fences-bracket-left-left",
+      "source": "\\left[ #? \\right[",
+      "svg": "Fences-bracket-left-left.svg",
+      "svg_sha256": "33e2f342d68d7e78efee4069b36b192e0fc0970b0e25515edcd02e744351d768"
+    },
+    {
+      "id": "Fences-bracket-right-right",
+      "source": "\\left] #? \\right]",
+      "svg": "Fences-bracket-right-right.svg",
+      "svg_sha256": "39be313d424fd0366b5f69845c36e17b5ae02d1997bb389a079e50e4c409b93b"
+    },
+    {
+      "id": "Fences-bracket-open-open",
+      "source": "\\left] #? \\right[",
+      "svg": "Fences-bracket-open-open.svg",
+      "svg_sha256": "cb771cf2430476895660ef66e110354896932105775c3c48d821548cb4325b43"
+    },
+    {
+      "id": "Fences-double-bracket-both",
+      "source": "\\left\\llbracket #? \\right\\rrbracket",
+      "svg": "Fences-double-bracket-both.svg",
+      "svg_sha256": "8e58e35d8e693e9b1e28702278c21fce4ee4735cf95a83c6fafe0ffd375ea8ed"
+    },
+    {
+      "id": "Fences-double-bracket-left",
+      "source": "\\left\\llbracket #? \\right.",
+      "svg": "Fences-double-bracket-left.svg",
+      "svg_sha256": "cb6627f6e94be64930a07444f6c670b6cb76f2ce57854a7bdb362ef62b29a4e2"
+    },
+    {
+      "id": "Fences-double-bracket-right",
+      "source": "\\left. #? \\right\\rrbracket",
+      "svg": "Fences-double-bracket-right.svg",
+      "svg_sha256": "c8af7dd373135b7ce00d54a78146fec2f140e09be65ffdc18ecf4ff1964fb738"
+    },
+    {
+      "id": "Fences-cases-two",
+      "source": "\\begin{cases} #? & #? \\\\ #? & #? \\end{cases}",
+      "svg": "Fences-cases-two.svg",
+      "svg_sha256": "4f39d4555838e39b336f7e53c3d31e53a019fdd8f0a056bf662fb89267e054c6"
+    },
+    {
+      "id": "Fences-cases-three",
+      "source": "\\begin{cases} #? & #? \\\\ #? & #? \\\\ #? & #? \\end{cases}",
+      "svg": "Fences-cases-three.svg",
+      "svg_sha256": "e01d8dbc8bf93492bf5b979d31b6486067a906e9344136e73035e95979306848"
+    },
+    {
+      "id": "Fences-system-brace-two",
+      "source": "\\left\\{ \\begin{array}{l} #? \\\\ #? \\end{array} \\right.",
+      "svg": "Fences-system-brace-two.svg",
+      "svg_sha256": "09957bb7fbf14d68a5ee9ab03fb03db853f2c55c84431096e71da313b846ccc3"
+    },
+    {
+      "id": "Fences-system-brace-three",
+      "source": "\\left\\{ \\begin{array}{l} #? \\\\ #? \\\\ #? \\end{array} \\right.",
+      "svg": "Fences-system-brace-three.svg",
+      "svg_sha256": "c9531230a77eb7ed0066dc3bcc904bcd9e61736fc0c54c9db0fe4b19735ccf38"
+    },
+    {
+      "id": "Fences-system-bracket-two",
+      "source": "\\left[ \\begin{array}{l} #? \\\\ #? \\end{array} \\right.",
+      "svg": "Fences-system-bracket-two.svg",
+      "svg_sha256": "735e2abcd4cfb8988e6563baac9bbda4d5aa6762ef00afc1d8fef632f6a82022"
+    },
+    {
+      "id": "Fences-system-bracket-three",
+      "source": "\\left[ \\begin{array}{l} #? \\\\ #? \\\\ #? \\end{array} \\right.",
+      "svg": "Fences-system-bracket-three.svg",
+      "svg_sha256": "c2f4d385473caad68fcaf95520ec24dda5f1c302ef032edb3611029230b1dd6b"
+    },
+    {
+      "id": "Fences-evaluation",
+      "source": "\\left. #? \\right|_{#?}^{#?}",
+      "svg": "Fences-evaluation.svg",
+      "svg_sha256": "034c242e5d0a900d499b562035b81f123b0fd09e6ffab07e00ad5aa4d83a7435"
+    },
+    {
+      "id": "Fences-bra-ket",
+      "source": "\\left\\langle #? \\middle| #? \\right\\rangle",
+      "svg": "Fences-bra-ket.svg",
+      "svg_sha256": "43ced71519509457b3092d2e7ffc081cf32e76785e4f7b14d772ff16fa73aa47"
+    },
+    {
+      "id": "Fractions-frac",
+      "source": "\\frac{#?}{#?}",
+      "svg": "Fractions-frac.svg",
+      "svg_sha256": "e176989b4995f6feba2025ecb8d35373587e9dc0220eb4ff87ec7a4c71e7efaa"
+    },
+    {
+      "id": "Fractions-tfrac",
+      "source": "\\tfrac{#?}{#?}",
+      "svg": "Fractions-tfrac.svg",
+      "svg_sha256": "cd933722da39878ba87e49f2aae6ed88352573184cca6a80f7a5d93be142e2cf"
+    },
+    {
+      "id": "Fractions-dfrac",
+      "source": "\\dfrac{#?}{#?}",
+      "svg": "Fractions-dfrac.svg",
+      "svg_sha256": "b9cee85c49a6d8f37546da5cd52a0796010f96d06ca7164b5802d9a41ba52d9c"
+    },
+    {
+      "id": "Fractions-sfrac",
+      "source": "\\sfrac{#?}{#?}",
+      "svg": "Fractions-sfrac.svg",
+      "svg_sha256": "45605fa42eb6aef86b4bfd3ed35006edb88babfc23156b7cb21f8240821bbab2"
+    },
+    {
+      "id": "Fractions-binom",
+      "source": "\\binom{#?}{#?}",
+      "svg": "Fractions-binom.svg",
+      "svg_sha256": "e800e40d9d73fd6259063ada02664db991108ae19d59aec5d90490c14a6b908a"
+    },
+    {
+      "id": "Fractions-linear",
+      "source": "{#?}/{#?}",
+      "svg": "Fractions-linear.svg",
+      "svg_sha256": "8929be1340426961ce230af07e12b43a1ebae7ed02f2fd5df6f4f413691d3aca"
+    },
+    {
+      "id": "Fractions-small-linear",
+      "source": "\\tsfrac{#?}{#?}",
+      "svg": "Fractions-small-linear.svg",
+      "svg_sha256": "990755d01744364a2d9bf475a51ddaf5dfc8551435003175412910d359942122"
+    },
+    {
+      "id": "Fractions-sqrt",
+      "source": "\\sqrt{#?}",
+      "svg": "Fractions-sqrt.svg",
+      "svg_sha256": "d945b866ba872c5f28e6d9fe938b8b259e729761760e4fcc285d23e19c59caa8"
+    },
+    {
+      "id": "Fractions-root",
+      "source": "\\sqrt[#?]{#?}",
+      "svg": "Fractions-root.svg",
+      "svg_sha256": "33e7458beaf95175306be71533c6519f474c52b4e0623cfa1251109b898ff423"
+    },
+    {
+      "id": "Fractions-long-division",
+      "source": "\\enclose{longdiv}{#?}",
+      "svg": "Fractions-long-division.svg",
+      "svg_sha256": "cc25ea721a0ce4d62f1e9d677183029403ecac580678db82fc04f1b0557db1f7"
+    },
+    {
+      "id": "Scripts-sup",
+      "source": "^{#?}",
+      "svg": "Scripts-sup.svg",
+      "svg_sha256": "e6464e85c31bc702e6dd20519a8d2715d48bbbace4001279b6991b216d57a1c8"
+    },
+    {
+      "id": "Scripts-sub",
+      "source": "_{#?}",
+      "svg": "Scripts-sub.svg",
+      "svg_sha256": "fbc82afdca819bbeccfa14e0cd766ceaa1f77dc9fbbd66e2df00d517172db4ef"
+    },
+    {
+      "id": "Scripts-subsup",
+      "source": "_{#?}^{#?}",
+      "svg": "Scripts-subsup.svg",
+      "svg_sha256": "9bad2559bf3447aed866ee1fb3c3f6f2019682907c3641a925ccc036e3947ac3"
+    },
+    {
+      "id": "Scripts-pre-sup-post-none",
+      "source": "\\prescript{#?}{}{#?}",
+      "svg": "Scripts-pre-sup-post-none.svg",
+      "svg_sha256": "3a24244ada29aae063c49c1a51808f8922eea935ed8c2dd2f0b4c7dbc14d58c8"
+    },
+    {
+      "id": "Scripts-pre-sup-post-sup",
+      "source": "\\prescript{#?}{}{#?}^{#?}",
+      "svg": "Scripts-pre-sup-post-sup.svg",
+      "svg_sha256": "f75ef2819cca08ee5180ac57ef76b4bf77e46ccd67458511a7f2ffce0554e288"
+    },
+    {
+      "id": "Scripts-pre-sup-post-sub",
+      "source": "\\prescript{#?}{}{#?}_{#?}",
+      "svg": "Scripts-pre-sup-post-sub.svg",
+      "svg_sha256": "56cfb0b01892e2eed096ea20cc2761ed1313e5c7eb8ac84ace4bedb9c6be0e81"
+    },
+    {
+      "id": "Scripts-pre-sup-post-both",
+      "source": "\\prescript{#?}{}{#?}_{#?}^{#?}",
+      "svg": "Scripts-pre-sup-post-both.svg",
+      "svg_sha256": "de5454cb69b7147546ff9147e268f578d977f6431a24e38600b575b6e799b8c3"
+    },
+    {
+      "id": "Scripts-pre-sub-post-none",
+      "source": "\\prescript{}{#?}{#?}",
+      "svg": "Scripts-pre-sub-post-none.svg",
+      "svg_sha256": "40e97b6dc820f9f45332458b75c699658b83fe41fa21f9d8e1c6087b1736685c"
+    },
+    {
+      "id": "Scripts-pre-sub-post-sup",
+      "source": "\\prescript{}{#?}{#?}^{#?}",
+      "svg": "Scripts-pre-sub-post-sup.svg",
+      "svg_sha256": "14f9e0ee8dad3bd8f2f28fd0ac678921f1927a9194d81a56027cf964574533c2"
+    },
+    {
+      "id": "Scripts-pre-sub-post-sub",
+      "source": "\\prescript{}{#?}{#?}_{#?}",
+      "svg": "Scripts-pre-sub-post-sub.svg",
+      "svg_sha256": "1a74d373dc9f53e905d6ce32e0e468e80b69fbb171e4b016ad71d94a219d03f2"
+    },
+    {
+      "id": "Scripts-pre-sub-post-both",
+      "source": "\\prescript{}{#?}{#?}_{#?}^{#?}",
+      "svg": "Scripts-pre-sub-post-both.svg",
+      "svg_sha256": "40b7515607fe67c258f50ed82e6eaadab3c6e0b4e001a4c618c89bb5ebd379d8"
+    },
+    {
+      "id": "Scripts-pre-both-post-none",
+      "source": "\\prescript{#?}{#?}{#?}",
+      "svg": "Scripts-pre-both-post-none.svg",
+      "svg_sha256": "298c36310017cc02060b8883ab646b5ffc17846b38b68a18c87f9e3fc70a70d3"
+    },
+    {
+      "id": "Scripts-pre-both-post-sup",
+      "source": "\\prescript{#?}{#?}{#?}^{#?}",
+      "svg": "Scripts-pre-both-post-sup.svg",
+      "svg_sha256": "a02b8b4def728a7c6060e66e5654ea83d84ff83f84d64031126baa9ab44d46b2"
+    },
+    {
+      "id": "Scripts-pre-both-post-sub",
+      "source": "\\prescript{#?}{#?}{#?}_{#?}",
+      "svg": "Scripts-pre-both-post-sub.svg",
+      "svg_sha256": "c3dd9a2c002727b6781b8144538bd3c322d158473cb97c8c6c1a0c06d3dfad2b"
+    },
+    {
+      "id": "Scripts-pre-both-post-both",
+      "source": "\\prescript{#?}{#?}{#?}_{#?}^{#?}",
+      "svg": "Scripts-pre-both-post-both.svg",
+      "svg_sha256": "3e014ab1463a73ac7edae43344fbdff35c244d2c116bdf6c291c4d30bed19324"
+    },
+    {
+      "id": "Scripts-overset",
+      "source": "\\overset{#?}{#?}",
+      "svg": "Scripts-overset.svg",
+      "svg_sha256": "215f79b288860f4385f9ca0cd8f282703ffed6782944e7e298a3e31cbbe6c140"
+    },
+    {
+      "id": "Scripts-underset",
+      "source": "\\underset{#?}{#?}",
+      "svg": "Scripts-underset.svg",
+      "svg_sha256": "552275324a1572a1edca30ed2972e7d8772288d1a58a89b72509f21fd6626b1b"
+    },
+    {
+      "id": "Scripts-overunderset",
+      "source": "\\overset{#?}{\\underset{#?}{#?}}",
+      "svg": "Scripts-overunderset.svg",
+      "svg_sha256": "048e37bc9cb241dd008f4464de9c8348d3fab3668cc45498a33bdcee734d8942"
+    },
+    {
+      "id": "Functions-lim",
+      "source": "\\lim_{#? \\to #?}",
+      "svg": "Functions-lim.svg",
+      "svg_sha256": "4a4cb4615f5ac8c7932dcebaf921618842f5900856eb524146476e9de115de2f"
+    },
+    {
+      "id": "Functions-min",
+      "source": "\\min_{#?}",
+      "svg": "Functions-min.svg",
+      "svg_sha256": "1cc217fbf1ab0dc3dbe9e91d6f6c9574b3fa86426a7cc47c19de831bebfafd0e"
+    },
+    {
+      "id": "Functions-max",
+      "source": "\\max_{#?}",
+      "svg": "Functions-max.svg",
+      "svg_sha256": "582c2bd5c878b180761cfe60061678cff206dbc1c9a96f74431f506117f5f35f"
+    },
+    {
+      "id": "Functions-limsup",
+      "source": "\\limsup",
+      "svg": "Functions-limsup.svg",
+      "svg_sha256": "9347380c564d62afb896858d61aa89500e37f285bdbbef78077afe5f1d66ccff"
+    },
+    {
+      "id": "Functions-liminf",
+      "source": "\\liminf",
+      "svg": "Functions-liminf.svg",
+      "svg_sha256": "5f9c35ed0be708f9e6c269db31911563a06a719efa0d4bfb7fdd9a7f76742b7a"
+    },
+    {
+      "id": "Functions-sup",
+      "source": "\\sup",
+      "svg": "Functions-sup.svg",
+      "svg_sha256": "5ccc4c794ab9aa581a45f6f8e656b7752539dc10ec84befa7444a991c024f03d"
+    },
+    {
+      "id": "Functions-inf",
+      "source": "\\inf",
+      "svg": "Functions-inf.svg",
+      "svg_sha256": "54b348dba7676f9f326f299f4973a228815b7d11670b8a19dad2b8ea5ecfa537"
+    },
+    {
+      "id": "Functions-sin",
+      "source": "\\sin",
+      "svg": "Functions-sin.svg",
+      "svg_sha256": "2b5c1e49ce7c31f15dcb6c4366b43b6b52958cc6854a331c8bd6e48ac8eb2fa6"
+    },
+    {
+      "id": "Functions-cos",
+      "source": "\\cos",
+      "svg": "Functions-cos.svg",
+      "svg_sha256": "a7ef11d4d9897e5d45cee1bb2346d835d744aa2bfe625b172e65991c9a332728"
+    },
+    {
+      "id": "Functions-tan",
+      "source": "\\tan",
+      "svg": "Functions-tan.svg",
+      "svg_sha256": "c6bc908c55c81386f56a98c084fdcf1e1173615a62b993ecd44841d119b1571f"
+    },
+    {
+      "id": "Functions-cot",
+      "source": "\\cot",
+      "svg": "Functions-cot.svg",
+      "svg_sha256": "e54228ca59d93b05ab2c0928c99c25de7830d4e357edb6d0ad573ec8da64a50c"
+    },
+    {
+      "id": "Functions-sec",
+      "source": "\\sec",
+      "svg": "Functions-sec.svg",
+      "svg_sha256": "1c6e0c2b27753299c1a666db461e11a3b28be979354b93db2116b6cf095bbd99"
+    },
+    {
+      "id": "Functions-csc",
+      "source": "\\csc",
+      "svg": "Functions-csc.svg",
+      "svg_sha256": "e3ec6ca88dac0ba97d1673c313aa11127f018129f9fc69c7452a9271a786d41d"
+    },
+    {
+      "id": "Functions-arcsin",
+      "source": "\\arcsin",
+      "svg": "Functions-arcsin.svg",
+      "svg_sha256": "5e61fd407d22eb2a0fac692a1bb740ade8bf144c9ad9776533cbbc3724c7b880"
+    },
+    {
+      "id": "Functions-arccos",
+      "source": "\\arccos",
+      "svg": "Functions-arccos.svg",
+      "svg_sha256": "b257b8607527a8e70291313fb61b0e59a1839025c28a2ae8beb3c01ca55da76b"
+    },
+    {
+      "id": "Functions-arctan",
+      "source": "\\arctan",
+      "svg": "Functions-arctan.svg",
+      "svg_sha256": "20b7cc54aa76f01f2bc972dbed03f5a0a9402a6142946cbc49e577a72f7ed2c3"
+    },
+    {
+      "id": "Functions-arccot",
+      "source": "\\operatorname{arccot}",
+      "svg": "Functions-arccot.svg",
+      "svg_sha256": "9b3c427b174a3654b090bead00e75a85085d69eaeded575c3f01806f9d758e61"
+    },
+    {
+      "id": "Functions-arcsec",
+      "source": "\\operatorname{arcsec}",
+      "svg": "Functions-arcsec.svg",
+      "svg_sha256": "a08814d2bd5c4410ad6d409fddc1f8c24c62d079364c40d7224a88245b1cb9f9"
+    },
+    {
+      "id": "Functions-arccsc",
+      "source": "\\operatorname{arccsc}",
+      "svg": "Functions-arccsc.svg",
+      "svg_sha256": "ecdd022f0e98064dcd7d1c3a9e899a11c932b6efe9232e85dd3c1bce87dfb427"
+    },
+    {
+      "id": "Functions-sinh",
+      "source": "\\sinh",
+      "svg": "Functions-sinh.svg",
+      "svg_sha256": "d61e250efce5c8950725aa99ea5186d20aae649f85004e692b4c252f590a12b6"
+    },
+    {
+      "id": "Functions-cosh",
+      "source": "\\cosh",
+      "svg": "Functions-cosh.svg",
+      "svg_sha256": "1faf945a791eed307687681f9b78ab7d5106e6512e9cca50b4bc11b7c12ac5cd"
+    },
+    {
+      "id": "Functions-tanh",
+      "source": "\\tanh",
+      "svg": "Functions-tanh.svg",
+      "svg_sha256": "4c78cebedc3b0d06e27e8ad54746dd25eb0e205b7612deff998d502eb46cb416"
+    },
+    {
+      "id": "Functions-coth",
+      "source": "\\coth",
+      "svg": "Functions-coth.svg",
+      "svg_sha256": "ae224c08288e49b829ea1473d652db2239c9bf62d5668128120c0eb470931f91"
+    },
+    {
+      "id": "Functions-sech",
+      "source": "\\operatorname{sech}",
+      "svg": "Functions-sech.svg",
+      "svg_sha256": "ceaf4931d4c8bdb305e48ffc38de7175f0d92dd7ab47267017b761f9c5d5b5c0"
+    },
+    {
+      "id": "Functions-csch",
+      "source": "\\operatorname{csch}",
+      "svg": "Functions-csch.svg",
+      "svg_sha256": "8d28452112d92e750893838523906f4f68089d1d13d7648b047ab652d401f265"
+    },
+    {
+      "id": "Functions-log",
+      "source": "\\log",
+      "svg": "Functions-log.svg",
+      "svg_sha256": "bb93bec64a03375bdd59901859d42b7febac53e29f066e45d9ad4f22a656013f"
+    },
+    {
+      "id": "Functions-ln",
+      "source": "\\ln",
+      "svg": "Functions-ln.svg",
+      "svg_sha256": "02c8c8cbdc3f095900839559c654db3725ffe67713e0408f0cbe382cb21fab54"
+    },
+    {
+      "id": "Functions-exp",
+      "source": "\\exp",
+      "svg": "Functions-exp.svg",
+      "svg_sha256": "2c1485f93139e2c65d3a81fb26df697ee8fe42ab6634e8af8e79adfb8fbab3a9"
+    },
+    {
+      "id": "Functions-det",
+      "source": "\\det",
+      "svg": "Functions-det.svg",
+      "svg_sha256": "2fd86558a8f209df7eac6e6782597257c2f03c0fefa41cdeb92d3ba234680c40"
+    },
+    {
+      "id": "Functions-dim",
+      "source": "\\dim",
+      "svg": "Functions-dim.svg",
+      "svg_sha256": "d01e240be012c89b095dd496d5d4385708ebc226b9487e731b49e10c7288b89d"
+    },
+    {
+      "id": "Functions-ker",
+      "source": "\\ker",
+      "svg": "Functions-ker.svg",
+      "svg_sha256": "435616ecccd8346ddf7d3f7798b5270c2f092af7a2f6d605b82e429cf47019b8"
+    },
+    {
+      "id": "Functions-hom",
+      "source": "\\hom",
+      "svg": "Functions-hom.svg",
+      "svg_sha256": "364503f35bf954cd8a461fb2351b15a19ea45d16d41b8bd2da4a2da501c65558"
+    },
+    {
+      "id": "Functions-deg",
+      "source": "\\deg",
+      "svg": "Functions-deg.svg",
+      "svg_sha256": "1d2ea2392faa32b5b63ae6561cda018970c2e354e7e7808e78461cf32965d2c9"
+    },
+    {
+      "id": "Functions-arg",
+      "source": "\\arg",
+      "svg": "Functions-arg.svg",
+      "svg_sha256": "d7a6862730c8a91c3f19db53b51cc5f8b01ae7fc878a1f736f336ec154909481"
+    },
+    {
+      "id": "Functions-gcd",
+      "source": "\\gcd",
+      "svg": "Functions-gcd.svg",
+      "svg_sha256": "dbc2799ec916cfef012bb177a8a782b0ca835556f11135bfc997056eefd7a3ce"
+    },
+    {
+      "id": "Functions-lcm",
+      "source": "\\operatorname{lcm}",
+      "svg": "Functions-lcm.svg",
+      "svg_sha256": "da1150279b921659500baf3f7cc0558725cf02cfd3ff0e2ffda98e6adcaf33dd"
+    },
+    {
+      "id": "Functions-sgn",
+      "source": "\\operatorname{sgn}",
+      "svg": "Functions-sgn.svg",
+      "svg_sha256": "f7b496d5adc38758a4d1908a17c5fe67b7b30e5b7f2e3794678cce245a66e666"
+    },
+    {
+      "id": "Functions-mod",
+      "source": "\\operatorname{mod}",
+      "svg": "Functions-mod.svg",
+      "svg_sha256": "d00e4ddb54ba0913680f224778af3e9fd6334e8e6860e203fb1ee515251a1875"
+    },
+    {
+      "id": "Functions-Pr",
+      "source": "\\Pr",
+      "svg": "Functions-Pr.svg",
+      "svg_sha256": "d31e68123eee7388c388a3918c32be115fd198f7fe66d0caa474093b282dcc74"
+    },
+    {
+      "id": "Sums-sum-side-lower",
+      "source": "\\sum\\nolimits_{#?} #?",
+      "svg": "Sums-sum-side-lower.svg",
+      "svg_sha256": "26ca14bb48f2eb784dffd2e683e3ef643b35d86591400c70568621f7740ebfd1"
+    },
+    {
+      "id": "Sums-sum-side-both",
+      "source": "\\sum\\nolimits_{#?}^{#?} #?",
+      "svg": "Sums-sum-side-both.svg",
+      "svg_sha256": "145891b74cd799fabff0c92e0d38eab4ceb8c87c4a150ca7824ee2f779c3bd1c"
+    },
+    {
+      "id": "Sums-sum-stack-lower",
+      "source": "\\sum\\limits_{#?} #?",
+      "svg": "Sums-sum-stack-lower.svg",
+      "svg_sha256": "739f2eb6be58f6697cd575e7136e383fedab4080bd83a4ca4d1b098544d829c8"
+    },
+    {
+      "id": "Sums-sum-stack-both",
+      "source": "\\sum\\limits_{#?}^{#?} #?",
+      "svg": "Sums-sum-stack-both.svg",
+      "svg_sha256": "981bf1ea187fee736285bf2fd35b073d27360f5358030031a9eeae990a3d1d56"
+    },
+    {
+      "id": "Integrals-int-side-lower",
+      "source": "\\int\\nolimits_{#?} #?",
+      "svg": "Integrals-int-side-lower.svg",
+      "svg_sha256": "4c312e06634135b4204d8cc7362fe2087fbdda7f14a9d7e3ee03876ed4ce7514"
+    },
+    {
+      "id": "Integrals-int-side-both",
+      "source": "\\int\\nolimits_{#?}^{#?} #?",
+      "svg": "Integrals-int-side-both.svg",
+      "svg_sha256": "87bf72ce33af5a8c32f90d6330920908aef43d42e03637f4d58c9a76cb933310"
+    },
+    {
+      "id": "Integrals-int-stack-lower",
+      "source": "\\int\\limits_{#?} #?",
+      "svg": "Integrals-int-stack-lower.svg",
+      "svg_sha256": "2f94a99109e8e900fa7bcc3c5fad175d889b0c8d16ebf5ff94959a0827cdf5d5"
+    },
+    {
+      "id": "Integrals-int-stack-both",
+      "source": "\\int\\limits_{#?}^{#?} #?",
+      "svg": "Integrals-int-stack-both.svg",
+      "svg_sha256": "98805837b4f9b3e8a6b048f38ad0b5cafbc193551c033aed8a13df9766280a42"
+    },
+    {
+      "id": "Integrals-iint-side-lower",
+      "source": "\\iint\\nolimits_{#?} #?",
+      "svg": "Integrals-iint-side-lower.svg",
+      "svg_sha256": "b709a901ce0ea9cfba22cd6ed2ca7842574a46cf5e7479922eb630ff2086e23f"
+    },
+    {
+      "id": "Integrals-iint-side-both",
+      "source": "\\iint\\nolimits_{#?}^{#?} #?",
+      "svg": "Integrals-iint-side-both.svg",
+      "svg_sha256": "d56efffb65278c4bd10398e671acc6c4a286059bb5115baba5dec6d3e12a273c"
+    },
+    {
+      "id": "Integrals-iint-stack-lower",
+      "source": "\\iint\\limits_{#?} #?",
+      "svg": "Integrals-iint-stack-lower.svg",
+      "svg_sha256": "a91cf03068d37176a10f3314a2b315c855d4533d52ecc87d5eaf17d1b45c6373"
+    },
+    {
+      "id": "Integrals-iint-stack-both",
+      "source": "\\iint\\limits_{#?}^{#?} #?",
+      "svg": "Integrals-iint-stack-both.svg",
+      "svg_sha256": "fb4b586d1674a12979727877331a99e7c9126c73943cda328f58a652840d56fc"
+    },
+    {
+      "id": "Integrals-iiint-side-lower",
+      "source": "\\iiint\\nolimits_{#?} #?",
+      "svg": "Integrals-iiint-side-lower.svg",
+      "svg_sha256": "2eef0fd31480ad90bd6c17836fd5c0576a4d9efc92fc4fe4453d459fda0242a6"
+    },
+    {
+      "id": "Integrals-iiint-side-both",
+      "source": "\\iiint\\nolimits_{#?}^{#?} #?",
+      "svg": "Integrals-iiint-side-both.svg",
+      "svg_sha256": "31af544d8e2bac4ad5cf22673d8b1adb54940f98103b012a86d52a737507ae7b"
+    },
+    {
+      "id": "Integrals-iiint-stack-lower",
+      "source": "\\iiint\\limits_{#?} #?",
+      "svg": "Integrals-iiint-stack-lower.svg",
+      "svg_sha256": "99b639f9abeea4e1374d4436328828972779369b6d1109ffc5e2639b92adb1b1"
+    },
+    {
+      "id": "Integrals-iiint-stack-both",
+      "source": "\\iiint\\limits_{#?}^{#?} #?",
+      "svg": "Integrals-iiint-stack-both.svg",
+      "svg_sha256": "675540095567ffc6f925f03850ea915bc4d7e0daf923a4abd893ed1052a9bb16"
+    },
+    {
+      "id": "Integrals-oint-side-lower",
+      "source": "\\oint\\nolimits_{#?} #?",
+      "svg": "Integrals-oint-side-lower.svg",
+      "svg_sha256": "9e22fc447ffb0637a636374abc510b9603c955fded6c8e9314cdaa61516d11af"
+    },
+    {
+      "id": "Integrals-oint-stack-lower",
+      "source": "\\oint\\limits_{#?} #?",
+      "svg": "Integrals-oint-stack-lower.svg",
+      "svg_sha256": "3a99595e4a187f1e685aff00ccdd97b7db6785e056c8b8780aa38cfb3741fd20"
+    },
+    {
+      "id": "Integrals-oiint-side-lower",
+      "source": "\\oiint\\nolimits_{#?} #?",
+      "svg": "Integrals-oiint-side-lower.svg",
+      "svg_sha256": "3c12f0de2b83541ce6b3e3e3aa62754c76d4b64348f673188174609e7660113d"
+    },
+    {
+      "id": "Integrals-oiint-stack-lower",
+      "source": "\\oiint\\limits_{#?} #?",
+      "svg": "Integrals-oiint-stack-lower.svg",
+      "svg_sha256": "2f6f566fbbf81bb58607290bf8da569e75d64ac0a7f4ab9d455de65f4312ebbd"
+    },
+    {
+      "id": "Integrals-oiiint-side-lower",
+      "source": "\\oiiint\\nolimits_{#?} #?",
+      "svg": "Integrals-oiiint-side-lower.svg",
+      "svg_sha256": "2b31e378ead69d91cc5dc6e6d38e7873fa6788e9a8093533ac1f3ead0ba1934e"
+    },
+    {
+      "id": "Integrals-oiiint-stack-lower",
+      "source": "\\oiiint\\limits_{#?} #?",
+      "svg": "Integrals-oiiint-stack-lower.svg",
+      "svg_sha256": "cb01f0fe56948b302c5f4c5f1201ffd72babf2e6c95ba5dea4bb97822d13aed1"
+    },
+    {
+      "id": "Integrals-varointclockwise-side-lower",
+      "source": "\\varointclockwise\\nolimits_{#?} #?",
+      "svg": "Integrals-varointclockwise-side-lower.svg",
+      "svg_sha256": "298275fd6b0386346b7a029ce1f236b781832525a8498584773e739d2a1142aa"
+    },
+    {
+      "id": "Integrals-varointclockwise-stack-lower",
+      "source": "\\varointclockwise\\limits_{#?} #?",
+      "svg": "Integrals-varointclockwise-stack-lower.svg",
+      "svg_sha256": "e96bc8b928353df974169ea46f521565f2397f7a7c55ad213616c8a465163a24"
+    },
+    {
+      "id": "Integrals-ointctrclockwise-side-lower",
+      "source": "\\ointctrclockwise\\nolimits_{#?} #?",
+      "svg": "Integrals-ointctrclockwise-side-lower.svg",
+      "svg_sha256": "55de4d29958c52987d4efc5a6fddba17b6f87e080ec9e64c6a4cdd7c311cca3c"
+    },
+    {
+      "id": "Integrals-ointctrclockwise-stack-lower",
+      "source": "\\ointctrclockwise\\limits_{#?} #?",
+      "svg": "Integrals-ointctrclockwise-stack-lower.svg",
+      "svg_sha256": "57ee8c756839868b48a2185c8ba21fee12784189efe3c7bb9d192c24ae7494d3"
+    },
+    {
+      "id": "BigOperators-prod-side-lower",
+      "source": "\\prod\\nolimits_{#?} #?",
+      "svg": "BigOperators-prod-side-lower.svg",
+      "svg_sha256": "fb889d8b50189af191b576ae7bd96c2c23f5102e2e512cac358390b526415273"
+    },
+    {
+      "id": "BigOperators-prod-side-both",
+      "source": "\\prod\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-prod-side-both.svg",
+      "svg_sha256": "64b5fe0ebb98765be3630a86fe992ccac66f7690b1d034e6c81e6eb98eb8e37a"
+    },
+    {
+      "id": "BigOperators-prod-stack-lower",
+      "source": "\\prod\\limits_{#?} #?",
+      "svg": "BigOperators-prod-stack-lower.svg",
+      "svg_sha256": "446d9b5e328d39e2556de0b18956ef0728ac17a5d2bda27b64165a3dbee74695"
+    },
+    {
+      "id": "BigOperators-prod-stack-both",
+      "source": "\\prod\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-prod-stack-both.svg",
+      "svg_sha256": "b7c10b51ef83b9bebb54bd4ea9d7febd04d5da318ca0ab7c4a34f0cb5720b996"
+    },
+    {
+      "id": "BigOperators-coprod-side-lower",
+      "source": "\\coprod\\nolimits_{#?} #?",
+      "svg": "BigOperators-coprod-side-lower.svg",
+      "svg_sha256": "394e57f6ad3251c499769c96203bbcd94f61813bf040cec70ce85bf22688f861"
+    },
+    {
+      "id": "BigOperators-coprod-side-both",
+      "source": "\\coprod\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-coprod-side-both.svg",
+      "svg_sha256": "a980f4d2ad6226cd3a33d5a49a636d7f5de52b31eaf51a6dbe62aad0d0101e16"
+    },
+    {
+      "id": "BigOperators-coprod-stack-lower",
+      "source": "\\coprod\\limits_{#?} #?",
+      "svg": "BigOperators-coprod-stack-lower.svg",
+      "svg_sha256": "a87acb33d2722b287dc94182032d5240a5132f559ddb4dd59b4419d2b12b8d31"
+    },
+    {
+      "id": "BigOperators-coprod-stack-both",
+      "source": "\\coprod\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-coprod-stack-both.svg",
+      "svg_sha256": "702ca69de308fe0485d522f9258375f074666aae9a67a774fa50198051b94d63"
+    },
+    {
+      "id": "BigOperators-bigcap-side-lower",
+      "source": "\\bigcap\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigcap-side-lower.svg",
+      "svg_sha256": "1db9d538fd0eedfe0751f393127e64ff319423a7aa03527d0f035274e6a4ab42"
+    },
+    {
+      "id": "BigOperators-bigcap-side-both",
+      "source": "\\bigcap\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigcap-side-both.svg",
+      "svg_sha256": "5a13f602b70c09b115dbbd1e9498721d1e2bd6b85899009be702045fd73387eb"
+    },
+    {
+      "id": "BigOperators-bigcap-stack-lower",
+      "source": "\\bigcap\\limits_{#?} #?",
+      "svg": "BigOperators-bigcap-stack-lower.svg",
+      "svg_sha256": "e487fe18acbaad242df6658bd6a2185779684b2d8ac6afdc9a2ad7b8dcd13304"
+    },
+    {
+      "id": "BigOperators-bigcap-stack-both",
+      "source": "\\bigcap\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigcap-stack-both.svg",
+      "svg_sha256": "08c4cab7563fffaab726455b1f1ec0c5d89502a78f68d1cc0f4c40fe340c49c0"
+    },
+    {
+      "id": "BigOperators-bigcup-side-lower",
+      "source": "\\bigcup\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigcup-side-lower.svg",
+      "svg_sha256": "9059a34d513643fdd5cc59c98f2519fac8410c58ac10c545d59af7c7dfd1d336"
+    },
+    {
+      "id": "BigOperators-bigcup-side-both",
+      "source": "\\bigcup\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigcup-side-both.svg",
+      "svg_sha256": "da4984902d755229f9ea4aeba4b7192939ef92533dce8830306f41a4f1839ee6"
+    },
+    {
+      "id": "BigOperators-bigcup-stack-lower",
+      "source": "\\bigcup\\limits_{#?} #?",
+      "svg": "BigOperators-bigcup-stack-lower.svg",
+      "svg_sha256": "2c6d894bc93275da9e118452603c259e878b0f647379b385e21377bf9585388c"
+    },
+    {
+      "id": "BigOperators-bigcup-stack-both",
+      "source": "\\bigcup\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigcup-stack-both.svg",
+      "svg_sha256": "8f24bc190046a839e314397b16d4e306675899c20a23c26a867e96585a456646"
+    },
+    {
+      "id": "BigOperators-bigwedge-side-lower",
+      "source": "\\bigwedge\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigwedge-side-lower.svg",
+      "svg_sha256": "a2e4c83d883f6c7d3e6ae794a43b1e67360a6e93f5a817dc24860a1226330bce"
+    },
+    {
+      "id": "BigOperators-bigwedge-side-both",
+      "source": "\\bigwedge\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigwedge-side-both.svg",
+      "svg_sha256": "ab0eac54a570f29dfc05396a29f51009f0ee2d0d04457dd3fde3ea89e7669ce1"
+    },
+    {
+      "id": "BigOperators-bigwedge-stack-lower",
+      "source": "\\bigwedge\\limits_{#?} #?",
+      "svg": "BigOperators-bigwedge-stack-lower.svg",
+      "svg_sha256": "681ceeab486809be0e37be2c519736ce0f31b0ad34c2708afe58fcf38e1d379b"
+    },
+    {
+      "id": "BigOperators-bigwedge-stack-both",
+      "source": "\\bigwedge\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigwedge-stack-both.svg",
+      "svg_sha256": "b1be9c8400bcd633b0ea907da7843ab7a30882abdac06c64a05b908f7882be79"
+    },
+    {
+      "id": "BigOperators-bigvee-side-lower",
+      "source": "\\bigvee\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigvee-side-lower.svg",
+      "svg_sha256": "829e3816877225ccfba75a905648add8fb41699229e832eee46b4fdb13825f5a"
+    },
+    {
+      "id": "BigOperators-bigvee-side-both",
+      "source": "\\bigvee\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigvee-side-both.svg",
+      "svg_sha256": "1775f9702b8bccb58c92db277421e286978d4c2c3d83e7dfa103b4ab6a410d5c"
+    },
+    {
+      "id": "BigOperators-bigvee-stack-lower",
+      "source": "\\bigvee\\limits_{#?} #?",
+      "svg": "BigOperators-bigvee-stack-lower.svg",
+      "svg_sha256": "84a523c35b0518cab38176f76d9590e60d2e2ba5d42b6e5fbed38f0c2b29058d"
+    },
+    {
+      "id": "BigOperators-bigvee-stack-both",
+      "source": "\\bigvee\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigvee-stack-both.svg",
+      "svg_sha256": "9896d5ff729e5219a2a2513a0abe7c192f5b1f69859bd01901248bbf3b28ac67"
+    },
+    {
+      "id": "BigOperators-bigotimes-side-lower",
+      "source": "\\bigotimes\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigotimes-side-lower.svg",
+      "svg_sha256": "36b9a8b7e5889fe468d0eb753ff6ef73ccf65af157eb99f90332c623eccc6a44"
+    },
+    {
+      "id": "BigOperators-bigotimes-side-both",
+      "source": "\\bigotimes\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigotimes-side-both.svg",
+      "svg_sha256": "9eca9b69cbc235da4a59787b8fbcf8f4f77a93587d4c95190b4beb84a513d2c7"
+    },
+    {
+      "id": "BigOperators-bigotimes-stack-lower",
+      "source": "\\bigotimes\\limits_{#?} #?",
+      "svg": "BigOperators-bigotimes-stack-lower.svg",
+      "svg_sha256": "f0e0da89c47046ffa75901fd415be380ec26ec5f30d63ddb2c8a548d016179bb"
+    },
+    {
+      "id": "BigOperators-bigotimes-stack-both",
+      "source": "\\bigotimes\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigotimes-stack-both.svg",
+      "svg_sha256": "e206e56b27c3ff6bda56199829f6fec1e59c98d0c36c4d02093036096ae2211d"
+    },
+    {
+      "id": "BigOperators-bigoplus-side-lower",
+      "source": "\\bigoplus\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigoplus-side-lower.svg",
+      "svg_sha256": "370a1a9a91af9d2daa3f715f20530e46c02277efbd08758fabfb8038e21092e5"
+    },
+    {
+      "id": "BigOperators-bigoplus-side-both",
+      "source": "\\bigoplus\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigoplus-side-both.svg",
+      "svg_sha256": "516929d657957164f2c61e41e0b3936d27de10f74c41f67874a8989ad856c702"
+    },
+    {
+      "id": "BigOperators-bigoplus-stack-lower",
+      "source": "\\bigoplus\\limits_{#?} #?",
+      "svg": "BigOperators-bigoplus-stack-lower.svg",
+      "svg_sha256": "7e0d49e173a2c8242e82ef981a1d648203e5f6c053ef374cc20ce99365b73069"
+    },
+    {
+      "id": "BigOperators-bigoplus-stack-both",
+      "source": "\\bigoplus\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigoplus-stack-both.svg",
+      "svg_sha256": "fd809433c9e47fa5a9da36783d896aa06dde9b388ef3f32be8bb41374ef418f3"
+    },
+    {
+      "id": "BigOperators-bigodot-side-lower",
+      "source": "\\bigodot\\nolimits_{#?} #?",
+      "svg": "BigOperators-bigodot-side-lower.svg",
+      "svg_sha256": "174fb57a2c5bf0bc11cb28de207c62de0003e840c0531b62be37809227259768"
+    },
+    {
+      "id": "BigOperators-bigodot-side-both",
+      "source": "\\bigodot\\nolimits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigodot-side-both.svg",
+      "svg_sha256": "9d25aab931bbb1c12d7e30e74f6208c7f7c2e7a0dbddd71393bb11ef7d3ec09b"
+    },
+    {
+      "id": "BigOperators-bigodot-stack-lower",
+      "source": "\\bigodot\\limits_{#?} #?",
+      "svg": "BigOperators-bigodot-stack-lower.svg",
+      "svg_sha256": "2739024a8048ec973b19e469b4cf2ace90610a83b24778be14d42108fc9eae1c"
+    },
+    {
+      "id": "BigOperators-bigodot-stack-both",
+      "source": "\\bigodot\\limits_{#?}^{#?} #?",
+      "svg": "BigOperators-bigodot-stack-both.svg",
+      "svg_sha256": "a50c964554b75511611bd3ce0f90f77be59b186cd3c09032deb87e42170f70f2"
+    },
+    {
+      "id": "Embellishments-dot",
+      "source": "\\dot{#?}",
+      "svg": "Embellishments-dot.svg",
+      "svg_sha256": "c0069b25f2cfeee6d519c0d9a5890987f860189e815c2b61d3898b0d4de9b54a"
+    },
+    {
+      "id": "Embellishments-ddot",
+      "source": "\\ddot{#?}",
+      "svg": "Embellishments-ddot.svg",
+      "svg_sha256": "ad36c08199b2f6cd94b601346b667860ebb31b8bbee794a1370da1e968b4d874"
+    },
+    {
+      "id": "Embellishments-dddot",
+      "source": "\\dddot{#?}",
+      "svg": "Embellishments-dddot.svg",
+      "svg_sha256": "ac3fca823d38a7eb62d3408554529fe2f5a241240affce65e545beb7bef0f995"
+    },
+    {
+      "id": "Embellishments-ddddot",
+      "source": "\\ddddot{#?}",
+      "svg": "Embellishments-ddddot.svg",
+      "svg_sha256": "032259be9673cc466ac0b7582c522faf95610a7ae5edc2c30d3b6e90a31e110c"
+    },
+    {
+      "id": "Embellishments-check",
+      "source": "\\check{#?}",
+      "svg": "Embellishments-check.svg",
+      "svg_sha256": "a2cd7ea4ee824549bea82d8d90ea9a586560a0ac297b76c8bea5e92c730d4d31"
+    },
+    {
+      "id": "Embellishments-breve",
+      "source": "\\breve{#?}",
+      "svg": "Embellishments-breve.svg",
+      "svg_sha256": "bf9f6624c1d125e6a766dca1ac631c455946564b72fc6731e4a0f9eea4bafbaa"
+    },
+    {
+      "id": "Embellishments-mathring",
+      "source": "\\mathring{#?}",
+      "svg": "Embellishments-mathring.svg",
+      "svg_sha256": "46698fea5ce24ee3b478a6b8cecb96b02b5ad23d0da70a98c0b2784b31ee8ea8"
+    },
+    {
+      "id": "Embellishments-underdot",
+      "source": "\\underdot{#?}",
+      "svg": "Embellishments-underdot.svg",
+      "svg_sha256": "c42fa11adb371e8576d36b1897b74fc67849da399b668bc2cdc1d27ff632cdc2"
+    },
+    {
+      "id": "Embellishments-underddot",
+      "source": "\\underddot{#?}",
+      "svg": "Embellishments-underddot.svg",
+      "svg_sha256": "89c9afa28d3dd1f21ab8dabe415ab9ce2aba73514e0851cfe9dc839b104021ad"
+    },
+    {
+      "id": "Embellishments-undertilde",
+      "source": "\\undertilde{#?}",
+      "svg": "Embellishments-undertilde.svg",
+      "svg_sha256": "c2f4b78ad0d07642dab73c53837f96d0afcd5681ce6df325b390a1d5eb68fbbb"
+    },
+    {
+      "id": "Embellishments-overleftharpoon",
+      "source": "\\overleftharpoon{#?}",
+      "svg": "Embellishments-overleftharpoon.svg",
+      "svg_sha256": "9025415180bf994255567a42a276fb7a68c9d60d0efc2a9a053412bba33e497c"
+    },
+    {
+      "id": "Embellishments-overrightharpoon",
+      "source": "\\overrightharpoon{#?}",
+      "svg": "Embellishments-overrightharpoon.svg",
+      "svg_sha256": "9a61fd9084dfd22723276350d2703408d41daa9ddf6579fdafae53ca78b4c742"
+    },
+    {
+      "id": "Embellishments-underleftharpoon",
+      "source": "\\underleftharpoon{#?}",
+      "svg": "Embellishments-underleftharpoon.svg",
+      "svg_sha256": "7ff2d23061107d217e0920b95576bcaf6d3f97a993928dadaae18f4c67f3b9e9"
+    },
+    {
+      "id": "Embellishments-underrightharpoon",
+      "source": "\\underrightharpoon{#?}",
+      "svg": "Embellishments-underrightharpoon.svg",
+      "svg_sha256": "338c1addbe4e374d3471b1073247bb2fb2f92c1257d3d4c96284a4037689a7e6"
+    },
+    {
+      "id": "Embellishments-cancel",
+      "source": "\\cancel{#?}",
+      "svg": "Embellishments-cancel.svg",
+      "svg_sha256": "bceb2b9897805ab64c4ebfd87249d1b8a123bb30e9dfbceceadd7894368b938a"
+    },
+    {
+      "id": "Embellishments-bcancel",
+      "source": "\\bcancel{#?}",
+      "svg": "Embellishments-bcancel.svg",
+      "svg_sha256": "e8abfe3bcd1f3fa479922a707b43abd868bf1ba2ee77e5344b288e317e310390"
+    },
+    {
+      "id": "Embellishments-xcancel",
+      "source": "\\xcancel{#?}",
+      "svg": "Embellishments-xcancel.svg",
+      "svg_sha256": "8b4b17426c5957ca5f2f843bf667cf93e6c7db38d18a2df933623a04f2ea243a"
+    },
+    {
+      "id": "Embellishments-strike-horizontal",
+      "source": "\\enclose{horizontalstrike}{#?}",
+      "svg": "Embellishments-strike-horizontal.svg",
+      "svg_sha256": "019acaadc8efdeaefd268a8c7bd2e3a13dc95b2939da3c9f933b85471af1f885"
+    },
+    {
+      "id": "Embellishments-prime",
+      "source": "{#?}'",
+      "svg": "Embellishments-prime.svg",
+      "svg_sha256": "17afcfc011f98b05285c28199a1cb1bd31053bff34b9ebdb1a8602fd53c06b0e"
+    },
+    {
+      "id": "Embellishments-double-prime",
+      "source": "{#?}''",
+      "svg": "Embellishments-double-prime.svg",
+      "svg_sha256": "1478ab93e358051c94c0faf1699b4eb6fa5a0f3934ac949762655b1dcbcbc70c"
+    },
+    {
+      "id": "Embellishments-triple-prime",
+      "source": "{#?}'''",
+      "svg": "Embellishments-triple-prime.svg",
+      "svg_sha256": "2cccfe17f8ad0ac099debf6e2c9d85b1be29b713622a0885ee46b4e666b755d9"
+    },
+    {
+      "id": "Embellishments-left-prime",
+      "source": "\\prescript{\\prime}{}{#?}",
+      "svg": "Embellishments-left-prime.svg",
+      "svg_sha256": "fbe8b6ac737aa92d62c60d9f78dc3015013605fb90575e84ce2bc04a68cb492e"
+    },
+    {
+      "id": "Embellishments-back-prime",
+      "source": "{#?}^{\\backprime}",
+      "svg": "Embellishments-back-prime.svg",
+      "svg_sha256": "0f1d10a873c1bc249a24fd528eb6d889b472fbcd5ae6885ccb5f9f93fc0adeac"
+    },
+    {
+      "id": "Bars-overline",
+      "source": "\\overline{#?}",
+      "svg": "Bars-overline.svg",
+      "svg_sha256": "355170924b8d37c21618daa782fe83d8fd5d3151e7927fe93b0dff998d9bc165"
+    },
+    {
+      "id": "Bars-underline",
+      "source": "\\underline{#?}",
+      "svg": "Bars-underline.svg",
+      "svg_sha256": "9016fa5b3d9f591eab2fadf8e70d7250183f6d0bfb5b184faeb9a8379f136ae6"
+    },
+    {
+      "id": "Bars-doubleoverline",
+      "source": "\\overline{\\overline{#?}}",
+      "svg": "Bars-doubleoverline.svg",
+      "svg_sha256": "a3a455525a2d4ba9fd9094a9b2ece8003a2755a08c09d3873a1ecf25fa9f6ed0"
+    },
+    {
+      "id": "Bars-doubleunderline",
+      "source": "\\underline{\\underline{#?}}",
+      "svg": "Bars-doubleunderline.svg",
+      "svg_sha256": "740736227be108ff65dfa85f1db92886195c3d80b2aaa93f0566a54437fd2243"
+    },
+    {
+      "id": "Bars-widehat",
+      "source": "\\widehat{#?}",
+      "svg": "Bars-widehat.svg",
+      "svg_sha256": "83136f385ae1f5c8335fce5bfb21926914ae427bae6168a559406a062cb4372f"
+    },
+    {
+      "id": "Bars-widetilde",
+      "source": "\\widetilde{#?}",
+      "svg": "Bars-widetilde.svg",
+      "svg_sha256": "b427243b4f1e3bdfba6926c30d95bca7d83a9f36f92bb590ed05f52a2e1a4ced"
+    },
+    {
+      "id": "Bars-wideparen",
+      "source": "\\wideparen{#?}",
+      "svg": "Bars-wideparen.svg",
+      "svg_sha256": "68c13d606896ffb6691b56a599da4f851dfb39f8e95c58fe3f68b5053309e516"
+    },
+    {
+      "id": "Bars-underparen",
+      "source": "\\underparen{#?}",
+      "svg": "Bars-underparen.svg",
+      "svg_sha256": "cc25434e44a1c3c8e9e9f25798693e58d252c56f7e75bc0940bac91be6e6320f"
+    },
+    {
+      "id": "Bars-overleftarrow",
+      "source": "\\overleftarrow{#?}",
+      "svg": "Bars-overleftarrow.svg",
+      "svg_sha256": "bb5d95313fbfffdd4298e659b5503c8abecc2cd9de58d1389f70cd3c772ca54f"
+    },
+    {
+      "id": "Bars-overrightarrow",
+      "source": "\\overrightarrow{#?}",
+      "svg": "Bars-overrightarrow.svg",
+      "svg_sha256": "2063a2770524edeae4974c401ae13ec625cea05de9b569a25dbef326da7d8a52"
+    },
+    {
+      "id": "Bars-overleftrightarrow",
+      "source": "\\overleftrightarrow{#?}",
+      "svg": "Bars-overleftrightarrow.svg",
+      "svg_sha256": "afb873b25e887148e6c57e096a1bc0a1f405eee504d4f6814286fe6f140faadc"
+    },
+    {
+      "id": "Bars-underleftarrow",
+      "source": "\\underleftarrow{#?}",
+      "svg": "Bars-underleftarrow.svg",
+      "svg_sha256": "df741828b7f3b547585e5925222acd6ae7b730b2676c5ed7a1f26913fa11d4c3"
+    },
+    {
+      "id": "Bars-underrightarrow",
+      "source": "\\underrightarrow{#?}",
+      "svg": "Bars-underrightarrow.svg",
+      "svg_sha256": "d56cc89244e9169be3666586b16eeb856b904cce9805c6474a6cfe6e69729382"
+    },
+    {
+      "id": "Bars-underleftrightarrow",
+      "source": "\\underleftrightarrow{#?}",
+      "svg": "Bars-underleftrightarrow.svg",
+      "svg_sha256": "cce27389fb23a0d12be072a526ee663ccd02c69bca0c92697c55e7edf3cef7e9"
+    },
+    {
+      "id": "Bars-overbrace",
+      "source": "\\overbrace{#?}",
+      "svg": "Bars-overbrace.svg",
+      "svg_sha256": "758bb7fd7c5d80fb77bf5c4f786560c6d588d9c2a1f6c9c5a39febc8a1bd9641"
+    },
+    {
+      "id": "Bars-overbrace-label",
+      "source": "\\overbrace{#?}^{#?}",
+      "svg": "Bars-overbrace-label.svg",
+      "svg_sha256": "035bbcd484239796c68cbcb33f2258568b3f6747e81c57b58579e1981ea6a721"
+    },
+    {
+      "id": "Bars-underbrace",
+      "source": "\\underbrace{#?}",
+      "svg": "Bars-underbrace.svg",
+      "svg_sha256": "2e514845a661c2f1cefab2c4293d4e1f7659f5efcd45ee7ff79a303ccbe1b670"
+    },
+    {
+      "id": "Bars-underbrace-label",
+      "source": "\\underbrace{#?}_{#?}",
+      "svg": "Bars-underbrace-label.svg",
+      "svg_sha256": "21a6a7c5b8dedad740a1ab04aec41df7ab8cfaee11c30c28e80adf09ac931b15"
+    },
+    {
+      "id": "Bars-overbracket",
+      "source": "\\overbracket{#?}",
+      "svg": "Bars-overbracket.svg",
+      "svg_sha256": "7d2d251e01d7bf41ada304da75360d933078a580c37c21992774ffb8fb2c45e5"
+    },
+    {
+      "id": "Bars-overbracket-label",
+      "source": "\\overbracket{#?}^{#?}",
+      "svg": "Bars-overbracket-label.svg",
+      "svg_sha256": "cb1b85833665342cfbb443da0c5703bad654f0394e9ebed572034fb41cc9c24a"
+    },
+    {
+      "id": "Bars-underbracket",
+      "source": "\\underbracket{#?}",
+      "svg": "Bars-underbracket.svg",
+      "svg_sha256": "939588e9db049e9a4c41a1e6cde371a3307cccb7d2cfa4402d786642704baa04"
+    },
+    {
+      "id": "Bars-underbracket-label",
+      "source": "\\underbracket{#?}_{#?}",
+      "svg": "Bars-underbracket-label.svg",
+      "svg_sha256": "078cee40ab60de6788c43a7a88c3f165affd9fb41c56957708bfcf692b761c47"
+    },
+    {
+      "id": "Bars-overline-label",
+      "source": "\\overset{#?}{\\overline{#?}}",
+      "svg": "Bars-overline-label.svg",
+      "svg_sha256": "20d0feae0f93e35fda5d4096340165179d7728701eb04d2fb303108135f4b4cd"
+    },
+    {
+      "id": "Bars-underline-label",
+      "source": "\\underset{#?}{\\underline{#?}}",
+      "svg": "Bars-underline-label.svg",
+      "svg_sha256": "9837278ebf5f3565c73bc21a405ebe7c137ee7f23313345f49085eab576367f6"
+    },
+    {
+      "id": "Bars-doubleoverline-label",
+      "source": "\\overset{#?}{\\overline{\\overline{#?}}}",
+      "svg": "Bars-doubleoverline-label.svg",
+      "svg_sha256": "8490d315f8f5a95db4f60ffd23d2aa71735e355a7db6fbe0a570f3daf4f12b05"
+    },
+    {
+      "id": "Bars-doubleunderline-label",
+      "source": "\\underset{#?}{\\underline{\\underline{#?}}}",
+      "svg": "Bars-doubleunderline-label.svg",
+      "svg_sha256": "186955e725d65b2c7038c614d6a33e1290018858cb3606039035a2393e3d418a"
+    },
+    {
+      "id": "LabeledArrows-rightarrow-top",
+      "source": "\\overset{#?}{\\rightarrow}",
+      "svg": "LabeledArrows-rightarrow-top.svg",
+      "svg_sha256": "12c4c980934acb212681cf675322703e693ad5768b2e34869d2dda71e0ae6141"
+    },
+    {
+      "id": "LabeledArrows-rightarrow-bottom",
+      "source": "\\underset{#?}{\\rightarrow}",
+      "svg": "LabeledArrows-rightarrow-bottom.svg",
+      "svg_sha256": "d84d2cb92693043936b540a2f0b215ee0a58562a8511e863b252039d6921507e"
+    },
+    {
+      "id": "LabeledArrows-rightarrow-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\rightarrow}}",
+      "svg": "LabeledArrows-rightarrow-both.svg",
+      "svg_sha256": "4497a080f5ace6971354f21188aa2cca49699b186ec17da01ea5d949ecc7aab7"
+    },
+    {
+      "id": "LabeledArrows-leftarrow-top",
+      "source": "\\overset{#?}{\\leftarrow}",
+      "svg": "LabeledArrows-leftarrow-top.svg",
+      "svg_sha256": "ce7007eb7c7821449625aecd97a3553d1eb89d2891d4707ef41df02201d2ed68"
+    },
+    {
+      "id": "LabeledArrows-leftarrow-bottom",
+      "source": "\\underset{#?}{\\leftarrow}",
+      "svg": "LabeledArrows-leftarrow-bottom.svg",
+      "svg_sha256": "088133503a2e2ab073153e747b3469ff2f58239dd5e80eb9a1175698e0ddcb3d"
+    },
+    {
+      "id": "LabeledArrows-leftarrow-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\leftarrow}}",
+      "svg": "LabeledArrows-leftarrow-both.svg",
+      "svg_sha256": "9fef77e5be44cd36d0a4e9711def6c729dccec0f2b7d2d0c531cf167c97333f2"
+    },
+    {
+      "id": "LabeledArrows-leftrightarrow-top",
+      "source": "\\overset{#?}{\\leftrightarrow}",
+      "svg": "LabeledArrows-leftrightarrow-top.svg",
+      "svg_sha256": "da6d6d8ef57a4bcf92aec9dcf2db0a50c8ac820530278d5dfbcbd350db7d32ec"
+    },
+    {
+      "id": "LabeledArrows-leftrightarrow-bottom",
+      "source": "\\underset{#?}{\\leftrightarrow}",
+      "svg": "LabeledArrows-leftrightarrow-bottom.svg",
+      "svg_sha256": "67b12d2bc5a03af5e36ae67e7f5160282492f7293ae3974622b86d18487f0d5e"
+    },
+    {
+      "id": "LabeledArrows-leftrightarrow-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\leftrightarrow}}",
+      "svg": "LabeledArrows-leftrightarrow-both.svg",
+      "svg_sha256": "40e2ec978993afb195402f448e3f6e81ac2c7cd78609a9e910867ee961ef777a"
+    },
+    {
+      "id": "LabeledArrows-Rightarrow-top",
+      "source": "\\overset{#?}{\\Rightarrow}",
+      "svg": "LabeledArrows-Rightarrow-top--cap.svg",
+      "svg_sha256": "14d4ceddc9b0e266a83c50853eb9f93d599bdc8a28319bde0d8ac9d2e06856e5"
+    },
+    {
+      "id": "LabeledArrows-Rightarrow-bottom",
+      "source": "\\underset{#?}{\\Rightarrow}",
+      "svg": "LabeledArrows-Rightarrow-bottom--cap.svg",
+      "svg_sha256": "9e039daff8748011620a16fa57908f9abc4166c92b85defa157cfe4c191b4a7f"
+    },
+    {
+      "id": "LabeledArrows-Rightarrow-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\Rightarrow}}",
+      "svg": "LabeledArrows-Rightarrow-both--cap.svg",
+      "svg_sha256": "7e3f04e9826584e04731d69a3b0cbcfa5db1eca8294312590f71cdf22e910904"
+    },
+    {
+      "id": "LabeledArrows-Leftarrow-top",
+      "source": "\\overset{#?}{\\Leftarrow}",
+      "svg": "LabeledArrows-Leftarrow-top--cap.svg",
+      "svg_sha256": "b8687796e4a5f5b8fe094b932c22a0a754e06c808bf3ab80aff50f581855018a"
+    },
+    {
+      "id": "LabeledArrows-Leftarrow-bottom",
+      "source": "\\underset{#?}{\\Leftarrow}",
+      "svg": "LabeledArrows-Leftarrow-bottom--cap.svg",
+      "svg_sha256": "933683cd56843ec4bc04a93ca441337f5e061037b13287a5cb51bec556917bcb"
+    },
+    {
+      "id": "LabeledArrows-Leftarrow-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\Leftarrow}}",
+      "svg": "LabeledArrows-Leftarrow-both--cap.svg",
+      "svg_sha256": "2a102f10e27a2ff0dbeac1c6b8d28db558d9133b3aa7ab8d7afbc67d49d8507f"
+    },
+    {
+      "id": "LabeledArrows-Leftrightarrow-top",
+      "source": "\\overset{#?}{\\Leftrightarrow}",
+      "svg": "LabeledArrows-Leftrightarrow-top--cap.svg",
+      "svg_sha256": "5474b5693fb998f2ea06f2ed2e3a50292690dfa8ba7c10f621c5d3c530d90e84"
+    },
+    {
+      "id": "LabeledArrows-Leftrightarrow-bottom",
+      "source": "\\underset{#?}{\\Leftrightarrow}",
+      "svg": "LabeledArrows-Leftrightarrow-bottom--cap.svg",
+      "svg_sha256": "62e04fbda17c63f8283bb58af87fa65fddcbeb3907d7d8532dc472c02c21a5a8"
+    },
+    {
+      "id": "LabeledArrows-Leftrightarrow-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\Leftrightarrow}}",
+      "svg": "LabeledArrows-Leftrightarrow-both--cap.svg",
+      "svg_sha256": "69fbdc5c28ca137728b5e7f16e7997298f02aeb8de26d02e78a8bb548803e650"
+    },
+    {
+      "id": "LabeledArrows-rightharpoonup-top",
+      "source": "\\overset{#?}{\\rightharpoonup}",
+      "svg": "LabeledArrows-rightharpoonup-top.svg",
+      "svg_sha256": "f1b1d41fabb446c99e93d34472d2bd1cc1bf1908e60c5ef576ecf0ae03808b41"
+    },
+    {
+      "id": "LabeledArrows-rightharpoonup-bottom",
+      "source": "\\underset{#?}{\\rightharpoonup}",
+      "svg": "LabeledArrows-rightharpoonup-bottom.svg",
+      "svg_sha256": "5f2b29efa822677047602d1881fd1bf2e465d660fd842defc10770fc43d79f74"
+    },
+    {
+      "id": "LabeledArrows-rightharpoonup-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\rightharpoonup}}",
+      "svg": "LabeledArrows-rightharpoonup-both.svg",
+      "svg_sha256": "1c6a9e16c4540b8fc4c5162b6f432df86b983b5c0a6526164391936e50d38a11"
+    },
+    {
+      "id": "LabeledArrows-leftharpoonup-top",
+      "source": "\\overset{#?}{\\leftharpoonup}",
+      "svg": "LabeledArrows-leftharpoonup-top.svg",
+      "svg_sha256": "30a9188a3eaa27d2e8e645b737222821f98485eef00ee61c19bea4734bc2f2ba"
+    },
+    {
+      "id": "LabeledArrows-leftharpoonup-bottom",
+      "source": "\\underset{#?}{\\leftharpoonup}",
+      "svg": "LabeledArrows-leftharpoonup-bottom.svg",
+      "svg_sha256": "f21ddf025c6cbf177c8b7f97faf5a8b3b4dc660d91912c5096d3c43e35273a28"
+    },
+    {
+      "id": "LabeledArrows-leftharpoonup-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\leftharpoonup}}",
+      "svg": "LabeledArrows-leftharpoonup-both.svg",
+      "svg_sha256": "d9dbfea1af911bbdab918dd72c6c6aea108043e7e0338622bd06498b80f3d27a"
+    },
+    {
+      "id": "LabeledArrows-rightleftharpoons-top",
+      "source": "\\overset{#?}{\\rightleftharpoons}",
+      "svg": "LabeledArrows-rightleftharpoons-top.svg",
+      "svg_sha256": "5036d34caacab35cbc2dbdce1d1b33e1b4a8082fa146b8d9d91a27843ad8019e"
+    },
+    {
+      "id": "LabeledArrows-rightleftharpoons-bottom",
+      "source": "\\underset{#?}{\\rightleftharpoons}",
+      "svg": "LabeledArrows-rightleftharpoons-bottom.svg",
+      "svg_sha256": "e0dacb5a133f4d85bd4ca5b14fda688dba98b8a57117782903eee7d17e513cb2"
+    },
+    {
+      "id": "LabeledArrows-rightleftharpoons-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\rightleftharpoons}}",
+      "svg": "LabeledArrows-rightleftharpoons-both.svg",
+      "svg_sha256": "31f70cfdbacd91f2d6738809368530288fc6b0ba49c2442e4eeb9134d0db6f29"
+    },
+    {
+      "id": "LabeledArrows-leftrightharpoons-top",
+      "source": "\\overset{#?}{\\leftrightharpoons}",
+      "svg": "LabeledArrows-leftrightharpoons-top.svg",
+      "svg_sha256": "39c913e3a627cb17561f100fcf8d9707001e861d8a88444489c15d2af4f31414"
+    },
+    {
+      "id": "LabeledArrows-leftrightharpoons-bottom",
+      "source": "\\underset{#?}{\\leftrightharpoons}",
+      "svg": "LabeledArrows-leftrightharpoons-bottom.svg",
+      "svg_sha256": "44ce164e84f39a3eb3814ceddb8e7c61eb7a711862efa05b4ff137863abd219e"
+    },
+    {
+      "id": "LabeledArrows-leftrightharpoons-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\leftrightharpoons}}",
+      "svg": "LabeledArrows-leftrightharpoons-both.svg",
+      "svg_sha256": "d9a0952e65b988d8f0e360b2402265b84e71983b28a0fb5006303b159ab72b5d"
+    },
+    {
+      "id": "LabeledArrows-mapsto-top",
+      "source": "\\overset{#?}{\\mapsto}",
+      "svg": "LabeledArrows-mapsto-top.svg",
+      "svg_sha256": "754089314bd7503b62f46032ea5d6d4f244e280e787f0aa8636426e3f01cbb2b"
+    },
+    {
+      "id": "LabeledArrows-mapsto-bottom",
+      "source": "\\underset{#?}{\\mapsto}",
+      "svg": "LabeledArrows-mapsto-bottom.svg",
+      "svg_sha256": "39bdb2655f156b406a79bc481d8fabff9be6596c1ed2947c791fb44213cce35c"
+    },
+    {
+      "id": "LabeledArrows-mapsto-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\mapsto}}",
+      "svg": "LabeledArrows-mapsto-both.svg",
+      "svg_sha256": "332abe662e2bb2f1340a02c31e4332f97febc9def9494687d8a750d3654017ce"
+    },
+    {
+      "id": "LabeledArrows-rightleftarrows-top",
+      "source": "\\overset{#?}{\\rightleftarrows}",
+      "svg": "LabeledArrows-rightleftarrows-top.svg",
+      "svg_sha256": "e930526e17bd3bbc306593a48b0221c87250a9ad9e5cb06f28fe0c77bd8f9a29"
+    },
+    {
+      "id": "LabeledArrows-rightleftarrows-bottom",
+      "source": "\\underset{#?}{\\rightleftarrows}",
+      "svg": "LabeledArrows-rightleftarrows-bottom.svg",
+      "svg_sha256": "c3f28c957787806b9e644c92b01e47d3bef6183fc0acf50a7d0ac3dd7a489361"
+    },
+    {
+      "id": "LabeledArrows-rightleftarrows-both",
+      "source": "\\overset{#?}{\\underset{#?}{\\rightleftarrows}}",
+      "svg": "LabeledArrows-rightleftarrows-both.svg",
+      "svg_sha256": "6696cb3e93f61cc2d5a340cf299d0db65ba25d3578ed4c409b4797da1d103982"
+    },
+    {
+      "id": "Matrices-plain-1x2",
+      "source": "\\begin{matrix} #? & #? \\end{matrix}",
+      "svg": "Matrices-plain-1x2.svg",
+      "svg_sha256": "8b57b88149b4d5799aa733010601c186d2b671c86e65a2b270e8d81e02d740db"
+    },
+    {
+      "id": "Matrices-plain-2x1",
+      "source": "\\begin{matrix} #? \\\\ #? \\end{matrix}",
+      "svg": "Matrices-plain-2x1.svg",
+      "svg_sha256": "63ae74fcd2ab8a97ede411e0b7315ddcf977dca44278cd117fe29e9ba1357362"
+    },
+    {
+      "id": "Matrices-plain-1x3",
+      "source": "\\begin{matrix} #? & #? & #? \\end{matrix}",
+      "svg": "Matrices-plain-1x3.svg",
+      "svg_sha256": "31dd82ac10a204ea072f145a393a37f451484bdab4da7ed46ba4925bc21a54a0"
+    },
+    {
+      "id": "Matrices-plain-3x1",
+      "source": "\\begin{matrix} #? \\\\ #? \\\\ #? \\end{matrix}",
+      "svg": "Matrices-plain-3x1.svg",
+      "svg_sha256": "b94f305950b42d5ac3f6db0257db4ea85e24c265ca17cf0b2d9c71c5bc9f0ecc"
+    },
+    {
+      "id": "Matrices-plain-2x2",
+      "source": "\\begin{matrix} #? & #? \\\\ #? & #? \\end{matrix}",
+      "svg": "Matrices-plain-2x2.svg",
+      "svg_sha256": "4c948e1d1e0bb36756bfa133b1ecfb513de58c7c60800c037aa096884874deb9"
+    },
+    {
+      "id": "Matrices-plain-3x3",
+      "source": "\\begin{matrix} #? & #? & #? \\\\ #? & #? & #? \\\\ #? & #? & #? \\end{matrix}",
+      "svg": "Matrices-plain-3x3.svg",
+      "svg_sha256": "72a88df4d455549b1b6304855152d5a56af69345df8dec3b613ac2cc7d9f5c9e"
+    },
+    {
+      "id": "Matrices-plain-1x4",
+      "source": "\\begin{matrix} #? & #? & #? & #? \\end{matrix}",
+      "svg": "Matrices-plain-1x4.svg",
+      "svg_sha256": "87019c71c1769e4f90d2c8d94089401cc6611e3804d4d41343932e8647230fd6"
+    },
+    {
+      "id": "Matrices-plain-4x1",
+      "source": "\\begin{matrix} #? \\\\ #? \\\\ #? \\\\ #? \\end{matrix}",
+      "svg": "Matrices-plain-4x1.svg",
+      "svg_sha256": "02bdc3d884393d958b854d06473e45206904a30a5919a3f124411435b4e66de0"
+    },
+    {
+      "id": "Matrices-plain-4x4",
+      "source": "\\begin{matrix} #? & #? & #? & #? \\\\ #? & #? & #? & #? \\\\ #? & #? & #? & #? \\\\ #? & #? & #? & #? \\end{matrix}",
+      "svg": "Matrices-plain-4x4.svg",
+      "svg_sha256": "974266a98043d5fee1d1ce56f400a2fdd44e2f28046c7bfd73ba2a1b6bcc7ab2"
+    },
+    {
+      "id": "Matrices-pmatrix2",
+      "source": "\\begin{pmatrix} #? & #? \\\\ #? & #? \\end{pmatrix}",
+      "svg": "Matrices-pmatrix2.svg",
+      "svg_sha256": "9fae81e5e3834e7baa2e750076f42df71932c2f7ce3fd25b91983026834060b9"
+    },
+    {
+      "id": "Matrices-pmatrix3",
+      "source": "\\begin{pmatrix} #? & #? & #? \\\\ #? & #? & #? \\\\ #? & #? & #? \\end{pmatrix}",
+      "svg": "Matrices-pmatrix3.svg",
+      "svg_sha256": "b045834c7982d16b4e56205564ebd0dc7cc234a0b1bf1ac560204d29acf73311"
+    },
+    {
+      "id": "Matrices-bmatrix2",
+      "source": "\\begin{bmatrix} #? & #? \\\\ #? & #? \\end{bmatrix}",
+      "svg": "Matrices-bmatrix2.svg",
+      "svg_sha256": "643b8dcbd2e5d33304a4c1e2d1cf64e7ac4f045eeea2e6058459a4cb0e78648c"
+    },
+    {
+      "id": "Matrices-bmatrix3",
+      "source": "\\begin{bmatrix} #? & #? & #? \\\\ #? & #? & #? \\\\ #? & #? & #? \\end{bmatrix}",
+      "svg": "Matrices-bmatrix3.svg",
+      "svg_sha256": "23447aafd8bac941a9584616c26fb81062bfb00ba255b98449dc633a57a02332"
+    },
+    {
+      "id": "Matrices-vmatrix2",
+      "source": "\\begin{vmatrix} #? & #? \\\\ #? & #? \\end{vmatrix}",
+      "svg": "Matrices-vmatrix2.svg",
+      "svg_sha256": "188e8077ae1cd64c2a61ada364265546d85f9e6d32d44566e87b0c2ed6b117fe"
+    },
+    {
+      "id": "Matrices-vmatrix3",
+      "source": "\\begin{vmatrix} #? & #? & #? \\\\ #? & #? & #? \\\\ #? & #? & #? \\end{vmatrix}",
+      "svg": "Matrices-vmatrix3.svg",
+      "svg_sha256": "f78d8b1e62d9f51240ad64e5ef309da17a6ff978c919f4d7fb520e77e357d083"
+    },
+    {
+      "id": "Matrices-Vmatrix2",
+      "source": "\\begin{Vmatrix} #? & #? \\\\ #? & #? \\end{Vmatrix}",
+      "svg": "Matrices-Vmatrix2--cap.svg",
+      "svg_sha256": "220f71d5d893fbcde3ba85ba100cbd3bfc0e9d32cb27b064cd7cedcc37b29648"
+    },
+    {
+      "id": "Matrices-Vmatrix3",
+      "source": "\\begin{Vmatrix} #? & #? & #? \\\\ #? & #? & #? \\\\ #? & #? & #? \\end{Vmatrix}",
+      "svg": "Matrices-Vmatrix3--cap.svg",
+      "svg_sha256": "97a8a2ae72aabb9adb10161d40088a0b28e82676e7d865bee5448ea338248aee"
+    },
+    {
+      "id": "Matrices-dots-row",
+      "source": "\\begin{matrix} #? & \\cdots & #? \\end{matrix}",
+      "svg": "Matrices-dots-row.svg",
+      "svg_sha256": "95eb0065239b7405eb0a853ad7378023eacced1adbf5159e4652289136dd82c0"
+    },
+    {
+      "id": "Matrices-dots-column",
+      "source": "\\begin{matrix} #? \\\\ \\vdots \\\\ #? \\end{matrix}",
+      "svg": "Matrices-dots-column.svg",
+      "svg_sha256": "96436286512049c6e332d5dc7a16b9ad0c5b421d740c240d316a2ad5a463ba2c"
+    },
+    {
+      "id": "Matrices-dots-matrix",
+      "source": "\\begin{matrix} #? & \\cdots & #? \\\\ \\vdots & \\ddots & \\vdots \\\\ #? & \\cdots & #? \\end{matrix}",
+      "svg": "Matrices-dots-matrix.svg",
+      "svg_sha256": "16a165cc60e1e9650ef98901bd59e3fa2509655dff6e4c5be053ce3e2de767b7"
+    },
+    {
+      "id": "Boxes-top-left",
+      "source": "\\enclose{top left}{#?}",
+      "svg": "Boxes-top-left.svg",
+      "svg_sha256": "0a4b752f45a12db498e108259a53db798da0fc3fba09142f42bc29c42547e6ed"
+    },
+    {
+      "id": "Boxes-top-right",
+      "source": "\\enclose{top right}{#?}",
+      "svg": "Boxes-top-right.svg",
+      "svg_sha256": "1da25e230079538c48ee86d703bfd411e1cf016f07b010ed1da57efd4dcd40a0"
+    },
+    {
+      "id": "Boxes-bottom-left",
+      "source": "\\enclose{bottom left}{#?}",
+      "svg": "Boxes-bottom-left.svg",
+      "svg_sha256": "a8558735f4488a1b3b2f845c750930bb428e0126b3743c12a50d34565d60616c"
+    },
+    {
+      "id": "Boxes-bottom-right",
+      "source": "\\enclose{bottom right}{#?}",
+      "svg": "Boxes-bottom-right.svg",
+      "svg_sha256": "c886092fa61208dc3db466a44e8deb351d2e644eec25ddde1e29a34186ad76d5"
+    },
+    {
+      "id": "Boxes-box",
+      "source": "\\enclose{box}{#?}",
+      "svg": "Boxes-box.svg",
+      "svg_sha256": "d8922a6a72abc5b1764f50e9a56085e8d076c92609ad886c3316fca6985de037"
+    },
+    {
+      "id": "Boxes-roundedbox",
+      "source": "\\enclose{roundedbox}{#?}",
+      "svg": "Boxes-roundedbox.svg",
+      "svg_sha256": "6aa593d059533f79ee5561e8dbac7b996bd023e04fe24123f28cea5fb7f2f7d7"
+    },
+    {
+      "id": "Boxes-top-bottom-left",
+      "source": "\\enclose{top bottom left}{#?}",
+      "svg": "Boxes-top-bottom-left.svg",
+      "svg_sha256": "df4dcd9f0e87dd7e8341da8822136b769bc9fc3feebfd8cee2fbecffeb7d29eb"
+    },
+    {
+      "id": "Boxes-top-bottom-right",
+      "source": "\\enclose{top bottom right}{#?}",
+      "svg": "Boxes-top-bottom-right.svg",
+      "svg_sha256": "e0c7623686b3c3df880b1bc7b5e9c5d06e09cbc21a04350d7489cddabd274115"
+    },
+    {
+      "id": "Boxes-top-left-right",
+      "source": "\\enclose{top left right}{#?}",
+      "svg": "Boxes-top-left-right.svg",
+      "svg_sha256": "67717a2f9d09f45868e8cd9919946e28fba00e0d1e1e6f6201a32e00d834bc8a"
+    },
+    {
+      "id": "Boxes-bottom-left-right",
+      "source": "\\enclose{bottom left right}{#?}",
+      "svg": "Boxes-bottom-left-right.svg",
+      "svg_sha256": "3622a850f84a8549b359dfa8b2e42766aa66d3b2b191b30a63a9e940097d215c"
+    },
+    {
+      "id": "Spaces-space-0.083333",
+      "source": "\\hspace{0.083333em}",
+      "svg": "Spaces-space-0.083333.svg",
+      "svg_sha256": "746a2bc90e19c726c0a3e6f167288ff6bd29a024876e6a927fb12b623c823bf3"
+    },
+    {
+      "id": "Spaces-space-0.166667",
+      "source": "\\,",
+      "svg": "Spaces-space-0.166667.svg",
+      "svg_sha256": "962f999fbc0fb74c496d22c92bd3e712ed31bb399ab61ec62312c963a86f8022"
+    },
+    {
+      "id": "Spaces-space-0.222222",
+      "source": "\\:",
+      "svg": "Spaces-space-0.222222.svg",
+      "svg_sha256": "caccbdb053c478dcb67c06da5e5fc03d137170fab6c86a9faa6bc3e4adec989a"
+    },
+    {
+      "id": "Spaces-space-0.277778",
+      "source": "\\;",
+      "svg": "Spaces-space-0.277778.svg",
+      "svg_sha256": "f66f3372f6b2b04c45c7e5343b24cbe087cdf468ff9d95840bc8617ba3fc92a0"
+    },
+    {
+      "id": "Spaces-space-1",
+      "source": "\\quad",
+      "svg": "Spaces-space-1.svg",
+      "svg_sha256": "a31af25285b5125a2ab5901502b73f6ba2fdd7e87054fd1acb1c289a333dc759"
+    },
+    {
+      "id": "Spaces-space-2",
+      "source": "\\qquad",
+      "svg": "Spaces-space-2.svg",
+      "svg_sha256": "ea36690660c7248e52fe2b05dc47a3f8a7e16a5094b511d736877f7020c99f39"
+    }
+  ]
+}

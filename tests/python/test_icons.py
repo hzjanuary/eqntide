@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts/assets"))
 sys.path.insert(0, str(ROOT / "scripts/packaging"))
 import export_brand_icons  # noqa: E402
 import generate_palette_icons  # noqa: E402
+import math_svg_builders  # noqa: E402
 import package_native  # noqa: E402
 import render_icons  # noqa: E402
 
@@ -97,12 +98,77 @@ class RenderedIconsTests(unittest.TestCase):
             directory = Path(temporary)
             obsolete = directory / "part_99.rs"
             obsolete.write_text("obsolete generated code")
+            obsolete_math = directory / "math_part_99.rs"
+            obsolete_math.write_text("obsolete generated math code")
             entry = generate_palette_icons.parse_catalog()[0]
             with patch.object(generate_palette_icons, "RUST_SOURCE_DIR", directory), \
                  patch.object(generate_palette_icons, "SOURCE_MANIFEST_PATH", directory / "manifest.json"):
                 generate_palette_icons.write_source_mapping([entry])
             self.assertFalse(obsolete.exists())
+            self.assertFalse(obsolete_math.exists())
             self.assertTrue((directory / "part_0.rs").is_file())
+            self.assertTrue((directory / "math_part_0.rs").is_file())
+            mod_text = (directory / "mod.rs").read_text(encoding="utf-8")
+            self.assertIn("pub(crate) fn source_svg(", mod_text)
+            self.assertIn("pub(crate) fn source_svg_math(", mod_text)
+
+    def test_math_palette_and_sidebar_svgs_match_manifests(self):
+        entries = generate_palette_icons.parse_catalog()
+        self.assertEqual(len(entries), 524)
+
+        math_svgs = list(generate_palette_icons.MATH_SVG_OUT_DIR.glob("*.svg"))
+        self.assertEqual(len(math_svgs), len(entries))
+        self.assertEqual(len({p.name.lower() for p in math_svgs}), len(entries))
+
+        math_meta = json.loads(generate_palette_icons.MATH_SOURCE_MANIFEST_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(math_meta["icon_width"], 40)
+        self.assertEqual(math_meta["icon_height"], 26)
+        self.assertEqual(len(math_meta["entries"]), len(entries))
+        for item in math_meta["entries"]:
+            svg_path = generate_palette_icons.MATH_SVG_OUT_DIR / item["svg"]
+            self.assertTrue(svg_path.is_file())
+            self.assertTrue(item["svg_sha256"])
+
+        ui_icons = generate_palette_icons.parse_ui_group_icons()
+        self.assertEqual(len(ui_icons), 13)
+        self.assertEqual(ui_icons, list(math_svg_builders.SIDEBAR_ICONS))
+        sidebar_svgs = list(generate_palette_icons.SIDEBAR_MATH_DIR.glob("*.svg"))
+        self.assertEqual({p.stem for p in sidebar_svgs}, set(ui_icons))
+
+        sidebar_meta = json.loads(generate_palette_icons.SIDEBAR_MATH_MANIFEST_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(sidebar_meta["icon_width"], 24)
+        self.assertEqual(sidebar_meta["icon_height"], 24)
+        self.assertEqual([item["id"] for item in sidebar_meta["entries"]], ui_icons)
+        for item in sidebar_meta["entries"]:
+            svg_path = generate_palette_icons.SIDEBAR_MATH_DIR / item["svg"]
+            self.assertTrue(svg_path.is_file())
+            self.assertTrue(item["svg_sha256"])
+
+    def test_stale_math_manifest_and_missing_math_assets_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest_path = Path(temporary) / "manifest.json"
+            metadata = json.loads(generate_palette_icons.MATH_SOURCE_MANIFEST_PATH.read_text(encoding="utf-8"))
+            metadata["entries"][0]["source"] = "stale-math-source"
+            manifest_path.write_text(json.dumps(metadata), encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(generate_palette_icons, "MATH_SOURCE_MANIFEST_PATH", manifest_path), \
+                 contextlib.redirect_stderr(errors):
+                self.assertEqual(generate_palette_icons.check_all(), 1)
+            self.assertIn("math palette SVG manifest is stale", errors.getvalue())
+
+        with tempfile.TemporaryDirectory() as temporary:
+            errors = io.StringIO()
+            with patch.object(generate_palette_icons, "MATH_SVG_OUT_DIR", Path(temporary)), \
+                 contextlib.redirect_stderr(errors):
+                self.assertEqual(generate_palette_icons.check_all(), 1)
+            self.assertIn("Missing math palette SVG:", errors.getvalue())
+
+        with tempfile.TemporaryDirectory() as temporary:
+            errors = io.StringIO()
+            with patch.object(generate_palette_icons, "SIDEBAR_MATH_DIR", Path(temporary)), \
+                 contextlib.redirect_stderr(errors):
+                self.assertEqual(generate_palette_icons.check_all(), 1)
+            self.assertIn("Missing sidebar math SVG:", errors.getvalue())
 
     def test_word_dotm_embeds_distinct_ribbon_icons(self):
         expected = {

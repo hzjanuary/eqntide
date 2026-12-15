@@ -1,0 +1,71 @@
+{
+  "icon_width": 24,
+  "icon_height": 24,
+  "entries": [
+    {
+      "id": "math-x-divide-y",
+      "svg": "math-x-divide-y.svg",
+      "svg_sha256": "1341b163ac1c2dd4b294a0b829156afc0a6bfa00d433f57a298fb28be582a2a4"
+    },
+    {
+      "id": "x-power-y",
+      "svg": "x-power-y.svg",
+      "svg_sha256": "a407e6df8c92ccac788ab8714138808c1916850d4a8cda4e71c42762c086d4f3"
+    },
+    {
+      "id": "parentheses",
+      "svg": "parentheses.svg",
+      "svg_sha256": "20ebe1dde9e17d5c87ac46a48c4f65ade595d34a7ddae0d9ab4b103e594fad43"
+    },
+    {
+      "id": "math-integral",
+      "svg": "math-integral.svg",
+      "svg_sha256": "acd1ad1608ab836d1a8c238dd3c25b3ff3ba1279be11131e1bf00be1f6547c4c"
+    },
+    {
+      "id": "sum",
+      "svg": "sum.svg",
+      "svg_sha256": "c53e0a81827f3f08f89a14e1c0f18b96af2181f5869a33e29231ee547ed1ede9"
+    },
+    {
+      "id": "matrix",
+      "svg": "matrix.svg",
+      "svg_sha256": "0ebaa35f9b7af0347a3c5f96f6d0713f4dc009465adfd8892163d243046a0b9f"
+    },
+    {
+      "id": "overline",
+      "svg": "overline.svg",
+      "svg_sha256": "f00dbdf81f3a57a302c77c9b9197d3c16cc0e8ae3ff6a6d4f7a8e46379a0e398"
+    },
+    {
+      "id": "math-sin",
+      "svg": "math-sin.svg",
+      "svg_sha256": "7391925668e8d8774c645268628c1087b5ea42793532aa871d1c04d7d2cff8b9"
+    },
+    {
+      "id": "math-equal-lower",
+      "svg": "math-equal-lower.svg",
+      "svg_sha256": "c6058d03210ca72c70ea2f03e7113caa371914040d8460fbfa99341f76f5e008"
+    },
+    {
+      "id": "arrows-left-right",
+      "svg": "arrows-left-right.svg",
+      "svg_sha256": "c5138558858d21fd635234edb0d365337059c0d084687104e347986a04e9e06f"
+    },
+    {
+      "id": "arrow-autofit-right",
+      "svg": "arrow-autofit-right.svg",
+      "svg_sha256": "36585ce74b3b871279b9c254cf051cb46456ecf587546ea2dee42c9d9c496887"
+    },
+    {
+      "id": "math-avg",
+      "svg": "math-avg.svg",
+      "svg_sha256": "ffed3665f9b623d30a48f1bc7d124a47cfe8ae618136c95a6e377e2dbe49a214"
+    },
+    {
+      "id": "alpha",
+      "svg": "alpha.svg",
+      "svg_sha256": "0003817ab6bca21aca9b982624fae304dc817e67db9c1917b5d5ec984fae987d"
+    }
+  ]
+}

@@ -1,5 +1,13 @@
 //! Generated palette SVG source lookup; regenerate with scripts/assets/generate_palette_icons.py.
 
+mod math_part_0;
+mod math_part_1;
+mod math_part_2;
+mod math_part_3;
+mod math_part_4;
+mod math_part_5;
+mod math_part_6;
+mod math_part_7;
 mod part_0;
 mod part_1;
 mod part_2;
@@ -9,7 +17,7 @@ mod part_5;
 mod part_6;
 mod part_7;
 
-/// Finds the bundled SVG for a canonical catalog source.
+/// Finds the bundled outline SVG for a canonical catalog source.
 pub(crate) fn source_svg(source: &str) -> Option<&'static [u8]> {
     [
         part_0::SOURCES,
@@ -20,6 +28,24 @@ pub(crate) fn source_svg(source: &str) -> Option<&'static [u8]> {
         part_5::SOURCES,
         part_6::SOURCES,
         part_7::SOURCES,
+    ]
+    .into_iter()
+    .flatten()
+    .find_map(|(candidate, bytes)| (*candidate == source).then_some(*bytes))
+}
+
+/// Finds the bundled math-font SVG for a canonical catalog source.
+#[allow(dead_code)]
+pub(crate) fn source_svg_math(source: &str) -> Option<&'static [u8]> {
+    [
+        math_part_0::SOURCES,
+        math_part_1::SOURCES,
+        math_part_2::SOURCES,
+        math_part_3::SOURCES,
+        math_part_4::SOURCES,
+        math_part_5::SOURCES,
+        math_part_6::SOURCES,
+        math_part_7::SOURCES,
     ]
     .into_iter()
     .flatten()
