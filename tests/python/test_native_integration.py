@@ -139,8 +139,13 @@ class NativeIntegration(unittest.TestCase):
             installer,
         )
 
-        # De-elevated relaunch from Finish page and silent /RESTART flag
+        # De-elevated relaunch from Finish page (unchecked by default) and silent /RESTART flag
         self.assertIn('!define MUI_FINISHPAGE_RUN_FUNCTION LaunchDesktopAsUser', installer)
+        self.assertIn('!define MUI_FINISHPAGE_RUN_NOTCHECKED', installer)
+        self.assertLess(
+            installer.index('!define MUI_FINISHPAGE_RUN_NOTCHECKED'),
+            installer.index('!insertmacro MUI_PAGE_FINISH'),
+        )
         self.assertNotIn(r'!define MUI_FINISHPAGE_RUN "$INSTDIR\eqntide-desktop.exe"', installer)
         self.assertIn(r"""Exec '"$WINDIR\explorer.exe" "$INSTDIR\eqntide-desktop.exe"'""", installer)
         self.assertIn('${GetParameters} $0', installer)
