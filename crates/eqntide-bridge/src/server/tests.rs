@@ -2687,6 +2687,7 @@ fn host_capabilities_requires_auth_and_reports_mathtype_ole_flag() {
     assert_eq!(auth_resp.status, 200, "{}", auth_resp.body);
     let parsed: crate::protocol::HostCapabilitiesResponse =
         serde_json::from_str(&auth_resp.body).expect("parse host capabilities");
+    assert_eq!(parsed, detect_host_capabilities());
     #[cfg(not(windows))]
     assert!(!parsed.mathtype_ole_installed);
 }
