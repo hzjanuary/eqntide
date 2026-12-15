@@ -1,6 +1,7 @@
 //! Runtime install-mode detection and platform-specific update execution.
 
 use super::{portable, InstallMode, UpdateInstallOutcome};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -170,15 +171,39 @@ fn trim_trailing_separators(raw: &str) -> &str {
     raw.trim_end_matches(['\\', '/'])
 }
 
+fn resolve_verified_powershell_exe(system_root: Option<&OsStr>) -> Option<PathBuf> {
+    let root = PathBuf::from(system_root?);
+    if !root.is_absolute() {
+        return None;
+    }
+    let candidate = root
+        .join("System32")
+        .join("WindowsPowerShell")
+        .join("v1.0")
+        .join("powershell.exe");
+    if candidate.is_absolute() && candidate.is_file() {
+        Some(candidate)
+    } else {
+        None
+    }
+}
+
 fn run_windows_nsis_install(
     staged_exe: &Path,
     install_dir: &Path,
 ) -> Result<UpdateInstallOutcome, String> {
+    let system_root = std::env::var_os("SystemRoot").or_else(|| std::env::var_os("SYSTEMROOT"));
+    let Some(powershell_exe) = resolve_verified_powershell_exe(system_root.as_deref()) else {
+        return Err(
+            "Failed to locate Windows PowerShell under SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe."
+                .into(),
+        );
+    };
     let arg_line = format_nsis_update_args(install_dir);
     let script = build_windows_runas_script(staged_exe, &arg_line);
     let encoded = encode_powershell_encoded_command(&script);
 
-    let mut command = Command::new("powershell.exe");
+    let mut command = Command::new(powershell_exe);
     command.args([
         "-NoProfile",
         "-NonInteractive",
@@ -515,6 +540,26 @@ mod tests {
             UpdateInstallOutcome::Cancelled
         );
         assert!(map_windows_runas_exit_code(Some(5), "Access denied").is_err());
+    }
+
+    #[test]
+    fn resolve_verified_powershell_exe_requires_absolute_existing_file() {
+        let temp_dir = tempfile::tempdir().expect("create tempdir");
+        let ps_dir = temp_dir
+            .path()
+            .join("System32")
+            .join("WindowsPowerShell")
+            .join("v1.0");
+        std::fs::create_dir_all(&ps_dir).expect("create PowerShell dir");
+        assert!(resolve_verified_powershell_exe(Some(temp_dir.path().as_os_str())).is_none());
+        assert!(resolve_verified_powershell_exe(Some(OsStr::new("relative/windows"))).is_none());
+        assert!(resolve_verified_powershell_exe(None).is_none());
+
+        let ps_path = ps_dir.join("powershell.exe");
+        std::fs::write(&ps_path, b"stub").expect("write stub powershell.exe");
+        let resolved = resolve_verified_powershell_exe(Some(temp_dir.path().as_os_str()))
+            .expect("resolve powershell.exe");
+        assert_eq!(resolved, ps_path);
     }
 
     #[test]
