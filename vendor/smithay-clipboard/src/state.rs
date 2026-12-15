@@ -207,7 +207,7 @@ impl State {
         let _ = self
             .loop_handle
             .insert_source(read_pipe, move |_, file, state| {
-                let file = unsafe { file.get_mut() };
+                let mut file = &**file;
                 loop {
                     match file.read(&mut reader_buffer) {
                         Ok(0) => {
@@ -270,7 +270,7 @@ impl State {
         let _ = self
             .loop_handle
             .insert_source(write_pipe, move |_, file, _| {
-                let file = unsafe { file.get_mut() };
+                let mut file = &**file;
                 loop {
                     match file.write(&contents[written..]) {
                         Ok(n) if written + n == contents.len() => {

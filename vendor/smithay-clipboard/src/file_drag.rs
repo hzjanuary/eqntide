@@ -24,11 +24,16 @@ pub enum Event {
 
 /// Installs the process-local receiver without creating a second data device.
 pub fn set_handler(handler: impl Fn(Event) + Send + Sync + 'static) {
-    *HANDLER.lock().unwrap() = Some(Arc::new(handler));
+    *HANDLER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Arc::new(handler));
 }
 
 pub(crate) fn emit(event: Event) {
-    let handler = HANDLER.lock().unwrap().clone();
+    let handler = HANDLER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
     if let Some(handler) = handler {
         handler(event);
     }
