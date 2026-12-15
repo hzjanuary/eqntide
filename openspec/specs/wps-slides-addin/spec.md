@@ -52,19 +52,17 @@ The add-in SHALL open tagged picture equations and delimited LaTeX for editing. 
 - **THEN** `publish.xml` and `authaddin.json` contain both `EqnTide` (`type="wps"`) and `EqnTideSlides` (`type="wpp"`) after install
 - **AND** `--uninstall` removes only EqnTide entries while keeping third-party `wps` and `wpp` entries intact
 
-### Requirement: Selecting an equation activates the EqnTide tab
-The add-in SHALL listen for Presentation `WindowSelectionChange` and defer activation of `TabEqnTide` when exactly one EqnTide-tagged shape or Equation/MathType OLE object is selected. Selection inspection SHALL use metadata and OLE identity without copying shapes or calling the bridge.
+### Requirement: Selecting an equation in WPS Presentation preserves the active Ribbon tab
+The WPS Slides add-in (`addins/wps-slides/`) SHALL NOT call `ribbon.ActivateTab("TabEqnTide")` on selection changes or load, while keeping `WindowSelectionChange` action-ownership validation active. Because WPP's JavaScript API (`libjswppapi`) does not expose `WindowBeforeDoubleClick`, the add-in SHALL NOT emulate double-click via `WindowSelectionChange`.
 
-#### Scenario: Selecting a formula displays EqnTide after the contextual tab
-- **WHEN** the user selects a supported equation shape
-- **THEN** the add-in activates EqnTide once after a 350 ms quiet period following the latest selection event, allowing WPP to apply its delayed contextual picture tab update first
-- **AND** repeated events for the same selected equation do not override a manual tab change
-- **AND** leaving and reselecting the equation allows activation again
+#### Scenario: Selecting an equation shape leaves the active Ribbon tab unchanged
+- **WHEN** the user selects an EqnTide equation picture or MathType OLE shape in WPS Presentation on Linux or Windows
+- **THEN** the add-in does not invoke `ribbon.ActivateTab("TabEqnTide")`
+- **AND** active action ownership validation still runs on selection changes
 
-#### Scenario: A pending activation becomes stale
-- **WHEN** the selection, slide, or presentation changes before the activation timer runs
-- **THEN** the stale activation is discarded
-- **AND** ordinary pictures, text selections, and multiple selected shapes do not trigger activation
+#### Scenario: Repeated selection events do not trigger Edit Equation
+- **WHEN** the user clicks or re-selects an EqnTide equation shape in WPS Presentation
+- **THEN** `WindowSelectionChange` does not launch `EditEquation` automatically
 
 ### Requirement: WPS Slides Toggle LaTeX safely skips native OMML in mixed selections
 When a user invokes Toggle LaTeX in WPS Presentation on a selection containing unsupported native OMML equations alongside EqnTide picture equations or delimited LaTeX, the add-in SHALL leave native OMML equations untouched without error and without invoking unstable native OMML host APIs, while converting all supported MathType pictures and delimited LaTeX.
