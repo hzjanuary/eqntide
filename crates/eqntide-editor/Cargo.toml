@@ -8,3 +8,6 @@ publish = false
 [dependencies]
 eqntide = { workspace = true }
 unicode-segmentation = "1"
+
+[lints]
+workspace = true

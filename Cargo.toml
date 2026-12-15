@@ -15,6 +15,9 @@ keywords = ["omml", "mathtype", "latex", "docx", "mathml"]
 categories = ["command-line-utilities", "text-processing", "parser-implementations"]
 repository = "https://github.com/vananh2801/eqntide"
 
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
 [workspace.dependencies]
 eqntide = { path = "crates/eqntide" }
 eqntide-editor = { path = "crates/eqntide-editor" }

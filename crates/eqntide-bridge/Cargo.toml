@@ -19,3 +19,6 @@ tempfile = { workspace = true }
 [dev-dependencies]
 eqntide = { workspace = true, features = ["test-support"] }
 zip = { workspace = true }
+
+[lints]
+workspace = true
