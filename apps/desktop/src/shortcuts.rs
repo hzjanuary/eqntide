@@ -782,6 +782,20 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
+    fn apple_command_key_matches_saved_chords_without_control() {
+        let modifiers = egui::Modifiers {
+            mac_cmd: true,
+            command: true,
+            shift: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            ShortcutChord::from_egui_event(egui::Key::R, modifiers),
+            ShortcutChord::parse("Cmd+Shift+R")
+        );
+    }
+
+    #[test]
     fn default_palette_shortcuts_match_valid_disjoint_canonical_entries() {
         let mut seen_sources = HashSet::new();
         let mut seen_chords = HashSet::new();
