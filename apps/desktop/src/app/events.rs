@@ -384,6 +384,9 @@ impl App {
                                     self.update_state = UpdateState::Idle;
                                 }
                             }
+                            Ok(update::UpdateInstallOutcome::InstallerOpened) => {
+                                self.perform_update_restart(ctx, None);
+                            }
                             Ok(update::UpdateInstallOutcome::ReadyToRestart(maybe_exe)) => {
                                 self.perform_update_restart(ctx, maybe_exe);
                             }

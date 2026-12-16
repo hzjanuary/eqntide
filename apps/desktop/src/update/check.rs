@@ -136,7 +136,15 @@ pub(super) fn evaluate_release_payload(
         release_url.clone()
     };
 
+    let version = format!(
+        "{}.{}.{}",
+        remote_semver.0, remote_semver.1, remote_semver.2
+    );
     let asset = match &install_mode {
+        InstallMode::MacOsPkg => {
+            let name = format!("eqntide-{version}-macos-arm64.pkg");
+            select_exact_asset_url(payload, &name).map(|url| UpdateAsset { name, url })
+        }
         InstallMode::WindowsNsis { .. } => windows_setup,
         InstallMode::LinuxDeb { .. } => select_matching_asset(payload, "-linux-x64.deb")
             .or_else(|| select_matching_asset(payload, ".deb")),
@@ -151,10 +159,7 @@ pub(super) fn evaluate_release_payload(
     let checksums_url = select_exact_asset_url(payload, CHECKSUMS_ASSET_NAME);
 
     Ok(UpdateCheckOutcome::Available(UpdateRelease {
-        version: format!(
-            "{}.{}.{}",
-            remote_semver.0, remote_semver.1, remote_semver.2
-        ),
+        version,
         release_url,
         download_url,
         asset,
@@ -260,6 +265,31 @@ mod tests {
                 }
             ]
         })
+    }
+
+    #[test]
+    fn macos_requires_exact_stable_asset_and_manifest() {
+        let mut payload = sample_release("v0.12.0", false, false);
+        let eligible = |payload: &serde_json::Value| {
+            matches!(evaluate_release_payload(payload, "0.11.0", InstallMode::MacOsPkg, false).unwrap(),
+                UpdateCheckOutcome::Available(release) if release.can_self_update())
+        };
+        for (name, expected) in [
+            ("eqntide-0.12.0-macos-x64.pkg", false),
+            ("eqntide-0.11.0-macos-arm64.pkg", false),
+            ("eqntide-0.12.0-macos-arm64.pkg", true),
+        ] {
+            payload["assets"][0] = serde_json::json!({"name":name, "browser_download_url": format!("https://github.com/vananh2801/eqntide/releases/download/v0.12.0/{name}")});
+            assert_eq!(eligible(&payload), expected);
+        }
+        payload["prerelease"] = true.into();
+        assert!(!eligible(&payload));
+        payload["prerelease"] = false.into();
+        payload["assets"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|item| item["name"] != CHECKSUMS_ASSET_NAME);
+        assert!(!eligible(&payload));
     }
 
     #[test]

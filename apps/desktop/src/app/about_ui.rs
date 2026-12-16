@@ -184,6 +184,11 @@ impl App {
                         .strong()
                         .color(tokens.accent),
                 );
+                if release.can_self_update()
+                    && release.install_mode == update::InstallMode::MacOsPkg
+                {
+                    ui.label("EqnTide will quit after opening Installer. Approve the unsigned package, then reopen EqnTide.");
+                }
                 if let Some(notice) = &self.update_notice {
                     ui.add_space(theme::SPACE_XS);
                     ui.label(egui::RichText::new(notice).small().color(tokens.text_muted));
@@ -193,8 +198,14 @@ impl App {
                     if release.can_self_update() {
                         if ui::widgets::primary_button_with(ui, tokens, true, |ui| {
                             ui.add(
-                                egui::Button::new("Update & Restart")
-                                    .min_size(Vec2::new(0.0, theme::BUTTON_HEIGHT)),
+                                egui::Button::new(
+                                    if release.install_mode == update::InstallMode::MacOsPkg {
+                                        "Download & Open Installer"
+                                    } else {
+                                        "Update & Restart"
+                                    },
+                                )
+                                .min_size(Vec2::new(0.0, theme::BUTTON_HEIGHT)),
                             )
                         })
                         .clicked()
@@ -344,10 +355,16 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.add_enabled_ui(false, |ui| ui::widgets::standard_button(ui, "Installing…"));
                     ui.label(
-                        egui::RichText::new(format!(
-                            "Installing v{}… Confirm any administrator prompt to restart.",
-                            release.version
-                        ))
+                        egui::RichText::new(
+                            if release.install_mode == update::InstallMode::MacOsPkg {
+                                format!("Opening Installer for v{}…", release.version)
+                            } else {
+                                format!(
+                                    "Installing v{}… Confirm any administrator prompt to restart.",
+                                    release.version
+                                )
+                            },
+                        )
                         .color(tokens.text_muted),
                     );
                 });
