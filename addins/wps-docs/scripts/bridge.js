@@ -163,8 +163,11 @@ function getBridgeToken() {
         try { tempPath = String(wps.Env.GetTempPath() || ""); } catch (_) {}
       }
       if (homePath) {
+        homePath = homePath.replace(/\/+$/, "");
+        var macToken = homePath + "/Library/Application Support/com.eqntide.EqnTide/bridge.token";
+        if (typeof navigator !== "undefined" && /mac/i.test(navigator.platform || "")) pushCandidate(macToken);
         pushCandidate(homePath + "/.local/share/eqntide/bridge.token");
-        pushCandidate(homePath + "/Library/Application Support/com.eqntide.EqnTide/bridge.token");
+        pushCandidate(macToken);
       }
       var isWindows = (typeof navigator !== "undefined" && /win/i.test(navigator.platform || "")) ||
         /^[A-Za-z]:[\\/]/.test(homePath) || /^[A-Za-z]:[\\/]/.test(tempPath);
@@ -375,12 +378,14 @@ function ColdStartDesktopEditor() {
       if (assistants[i] && typeof assistants[i].ShellExecute === "function") {
         // The installer/portable registration owns the executable location on
         // Windows and Linux. Prefer the registered URI.
+        if (typeof navigator !== "undefined" && /mac/i.test(navigator.platform || "")) {
+          if (assistants[i].ShellExecute("/usr/bin/open", uri) !== false) return;
+          continue;
+        }
         assistants[i].ShellExecute(uri, "");
         if (typeof navigator !== "undefined") {
           if (/linux/i.test(navigator.platform || "")) {
             assistants[i].ShellExecute("/usr/bin/xdg-open", uri);
-          } else if (/mac/i.test(navigator.platform || "")) {
-            assistants[i].ShellExecute("/usr/bin/open", uri);
           }
         }
         break;

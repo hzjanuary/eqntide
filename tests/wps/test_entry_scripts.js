@@ -11,6 +11,21 @@ for (const host of ['wps-docs', 'wps-slides']) {
   for (const callback of ['OnAddinLoad', 'OnAction', 'GetImage', 'InsertEquation', 'EditEquation', 'ToggleLatex']) {
     assert.equal(typeof context[callback], 'function', `${host}: ${callback}`);
   }
+  const launches = [];
+  let token = 'token-first';
+  context.navigator = { platform: 'MacIntel' };
+  context.window = {};
+  context.wps = {
+    Env: { GetHomePath: () => '/Users/test/' },
+    FileSystem: { ReadFile: file => file === '/Users/test/Library/Application Support/com.eqntide.EqnTide/bridge.token' ? token : 'stale' },
+    OAAssist: { ShellExecute: (...args) => launches.push(args) }
+  };
+  assert.equal(context.getBridgeToken(), token);
+  token = 'token-rotated';
+  context.refreshBridgeToken(() => {}, true, 'token-first');
+  assert.equal(context.getBridgeToken(), token);
+  context.ColdStartDesktopEditor();
+  assert.deepEqual(launches, [['/usr/bin/open', 'eqntide://open']]);
   const missing = scripts.filter((_script, index) => index !== 2);
   assert.throws(() => loadScripts(vm.createContext({ console }), directory, missing), /EqnTide script order/);
   const reordered = scripts.slice();

@@ -26,7 +26,7 @@ function initAppEventListeners() {
 function hostOnAddinLoad(ribbonUI) {
   g_ribbonUI = ribbonUI;
   initAppEventListeners();
-  console.log("EqnTide WPS Slides JS Add-in loaded successfully.");
+  if (typeof console !== "undefined" && console && typeof console.log === "function") console.log("EqnTide WPS Slides JS Add-in loaded successfully.");
 }
 
 /** Provide icon images for Ribbon buttons. */
