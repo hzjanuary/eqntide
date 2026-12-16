@@ -325,3 +325,24 @@ fn make_test_docx_body(body_xml: &str) -> Vec<u8> {
     std::io::Write::write_all(&mut zip_writer, doc_xml.as_bytes()).unwrap();
     zip_writer.finish().unwrap().into_inner()
 }
+
+#[test]
+fn extreme_part_indices_preserve_existing_parts_and_allow_conversion() {
+    let input = make_test_docx_body("<w:p><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></w:p>");
+    let mut package = Package::read(&input).unwrap();
+    let parts = [
+        format!("word/embeddings/oleObject{}.bin", usize::MAX),
+        format!("word/media/equation{}.emf", usize::MAX),
+        String::from("word/embeddings/oleObject1.bin"),
+    ];
+    for part in &parts {
+        package.set(part, b"existing".to_vec());
+    }
+    let (output, summary) = convert_bytes(&package.write().unwrap()).unwrap();
+    assert_eq!(summary.converted, 1);
+    let result = Package::read(&output).unwrap();
+    for part in &parts {
+        assert_eq!(result.get(part), Some(b"existing".as_slice()));
+    }
+    assert!(result.contains("word/embeddings/oleObject2.bin"));
+}

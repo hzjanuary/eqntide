@@ -173,12 +173,12 @@ impl Job {
             .pkg
             .contains(&format!("word/embeddings/oleObject{}.bin", self.ole_index))
         {
-            self.ole_index += 1;
+            self.ole_index = self.ole_index.checked_add(1).unwrap_or(1);
         }
         let bin_name = format!("word/embeddings/oleObject{}.bin", self.ole_index);
         self.pkg.set(&bin_name, ole_bin);
         let target = format!("embeddings/oleObject{}.bin", self.ole_index);
-        self.ole_index += 1;
+        self.ole_index = self.ole_index.checked_add(1).unwrap_or(1);
 
         // 6. Add relationship
         let rel_id = self.new_rel_id();
@@ -197,10 +197,10 @@ impl Job {
             Some(picture) => {
                 let mut img_name = format!("word/media/equation{}.{}", self.img_index, picture.ext);
                 while self.pkg.contains(&img_name) {
-                    self.img_index += 1;
+                    self.img_index = self.img_index.checked_add(1).unwrap_or(1);
                     img_name = format!("word/media/equation{}.{}", self.img_index, picture.ext);
                 }
-                self.img_index += 1;
+                self.img_index = self.img_index.checked_add(1).unwrap_or(1);
                 self.pkg.set(&img_name, picture.data);
                 let img_rid = self.new_img_rel_id();
                 add_relationship(
