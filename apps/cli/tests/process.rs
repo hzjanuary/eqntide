@@ -16,10 +16,12 @@ fn help_version_and_usage_keep_their_stream_and_exit_contracts() {
             assert!(stdout.contains("Usage:"));
             assert!(stdout.contains("--server"));
         } else {
-            assert_eq!(
-                stdout,
-                format!("eqntide-cli {}\n", env!("CARGO_PKG_VERSION"))
-            );
+            let version = if cfg!(target_os = "macos") {
+                eqntide::version::release_version()
+            } else {
+                env!("CARGO_PKG_VERSION")
+            };
+            assert_eq!(stdout, format!("eqntide-cli {version}\n"));
         }
     }
     let output = Command::new(env!("CARGO_BIN_EXE_eqntide-cli"))

@@ -16,7 +16,12 @@ fn help_and_version_succeed_on_stdout_without_an_input() {
             assert!(output.contains("Usage:"));
             assert!(output.contains("--server"));
         } else {
-            assert_eq!(output, format!("eqntide-cli {}\n", eqntide::VERSION));
+            let version = if cfg!(target_os = "macos") {
+                eqntide::version::release_version()
+            } else {
+                env!("CARGO_PKG_VERSION")
+            };
+            assert_eq!(output, format!("eqntide-cli {version}\n"));
         }
     }
 }

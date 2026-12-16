@@ -74,6 +74,8 @@ jobs:
         run: cargo build --workspace --release --locked --target ${{ matrix.target }}
       - name: Build and smoke test Apple Silicon package
         if: runner.os == 'macOS'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           cargo build --workspace --release --locked --target aarch64-apple-darwin
           python scripts/packaging/package_native.py --target aarch64-apple-darwin
