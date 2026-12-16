@@ -354,7 +354,7 @@ function insertMathTypeAtDocRange(doc, targetRange, waitData, shouldMoveCursor, 
   });
 }
 
-function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, batch, continuationFont, transaction, continuationContext) {
+function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, batch, continuationFont, transaction, continuationContext, retryXml) {
   continuationFont = continuationFont || (batch && batch.continuationFont) ||
     continuationFontForRange(targetRange, false);
   var packageXml = waitData && (waitData.flat_opc || waitData.result);
@@ -365,6 +365,7 @@ function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, ba
   var formattedPackage = batch ? formatMathTypePackageForWps(packageXml, waitData, batch.fontPt) : null;
   if (formattedPackage) packageXml = formattedPackage;
   packageXml = persistMathTypeContinuation(packageXml, continuationFont);
+  if (retryXml) packageXml = retryXml;
   var usePackagePosition = hasMathTypePackagePosition(packageXml);
   var insertPos = targetRange.Start;
   var targetEnd = trimTrailingBreaks(doc, insertPos, targetRange.End);
@@ -373,7 +374,7 @@ function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, ba
   }
 
   var replaced = targetEnd - insertPos;
-  var originalEnd = batch ? batch.documentEnd : getDocEnd(doc);
+  var originalEnd = batch && !retryXml ? batch.documentEnd : getDocEnd(doc);
   var origLeadingBreaks = countLeadingBreaks(doc, targetEnd, originalEnd, 2);
   var suffixSpan = targetEnd < originalEnd ? Math.min(32, originalEnd - targetEnd) : 0;
   var suffix = suffixSpan > 0
@@ -381,7 +382,7 @@ function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, ba
     : "";
 
   var insertionRange = targetRange;
-  if (batch && batch.collapsedImport) {
+  if (batch && batch.collapsedImport && replaced > 0) {
     // On Linux keep a partial selection's XML import at a single insertion point.
     targetRange.Delete();
     if (getDocEnd(doc) !== originalEnd - replaced) {
@@ -471,6 +472,33 @@ function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, ba
   } finally {
     if (timings) timings.lookupMs += batchNow() - lookupStarted;
   }
+  // A global lookup can find the next equation when WPS hides this one.
+  if (located && (located.start < insertPos || located.start >= insertedEnd || located.range.End > insertedEnd)) located = null;
+  var shape = located && located.shape;
+  var visible = writerShapeSize(shape);
+  var xmlVisible = !batch || visible !== true ? writerEquationXmlSize(range) : null;
+  var collapsed = visible === false || xmlVisible === false;
+  if (shape && writerHasEquationDimensions(waitData) &&
+      (collapsed || (visible === null && !formattedPackage && xmlVisible !== true))) {
+    restoreWriterEquationSize(shape, waitData);
+    visible = writerShapeSize(shape);
+    if (xmlVisible === false) xmlVisible = writerEquationXmlSize(doc.Range(insertPos, insertedEnd));
+  }
+  if (visible === false || xmlVisible === false ||
+      ((collapsed || retryXml) && visible !== true && xmlVisible !== true)) {
+    var fallback = !retryXml && writerWholePointPackage(packageXml, waitData);
+    if (!fallback || range.Start !== insertPos || range.End !== insertedEnd || getDocEnd(doc) !== newEnd ||
+        doc.Range(insertedEnd, insertedEnd + suffixSpan).Text !== suffix) {
+      throw new Error("WPS could not restore a visible equation size.");
+    }
+    // Retry once inside the original mutation so failure restores the source.
+    range.Delete();
+    if (getDocEnd(doc) !== newEnd - (insertedEnd - insertPos)) {
+      throw new Error("WPS could not isolate the zero-size equation for recovery.");
+    }
+    return importPreparedMathType(doc, doc.Range(insertPos, insertPos), waitData, shouldMoveCursor,
+      batch, continuationFont, transaction, continuationContext, fallback);
+  }
   if (!located) {
     if (timings) {
       timings.missingShapes++;
@@ -494,11 +522,6 @@ function importPreparedMathType(doc, targetRange, waitData, shouldMoveCursor, ba
   }
 
   try {
-    if (!formattedPackage) {
-      if (typeof waitData.width_pt === "number" && waitData.width_pt > 0) pic.Width = waitData.width_pt;
-      if (typeof waitData.height_pt === "number" && waitData.height_pt > 0) pic.Height = waitData.height_pt;
-    }
-
     var pictureRange = located.range;
     var pictureEnd = pictureRange.End;
     var actualStart = located.start;

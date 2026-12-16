@@ -497,3 +497,123 @@ for (const kind of ['Writer', 'Slides']) {
     assert.equal(finalStatus, 200);
   });
 }
+
+// Writer can persist the embedded payload but collapse its VML preview on import.
+const sizedEquation = '<pkg:package><w:r><w:object w:dxaOrig="454" w:dyaOrig="194">' +
+  '<v:shape id="eq" type="#eq_type" style="width:22.7pt;height:9.7pt" o:ole="">' +
+  '<v:imagedata r:id="image1"/></v:shape><o:OLEObject ProgID="Equation.DSMT4" ShapeID="eq" r:id="ole1"/>' +
+  '</w:object></w:r><pkg:binaryData>AQID</pkg:binaryData></pkg:package>';
+
+function sizeFixture() {
+  const state = sessionFixture('Writer');
+  const story = state.host.stories.get('body');
+  const imports = [];
+  const before = story.text;
+  const { context, wait } = state.start('size');
+  function save() {
+    const find = state.controller.findInsertedInlineShape;
+    state.controller.findInsertedInlineShape = (...args) => {
+      imports.push(story.objects[0].xml);
+      return find(...args);
+    };
+    wait.respond(200, { ...state.ready('size'), flat_opc: sizedEquation, width_pt: 22.68, height_pt: 9.69 });
+  }
+  return { ...state, context, save, story, before, imports };
+}
+
+test('Writer repairs a locked zero-sized equation before acknowledging the session', () => {
+  const state = sizeFixture();
+  const shape = { LockAspectRatio: -1, Width: 0, Height: 0 };
+  const writes = [];
+  const locked = new Proxy(shape, { set(target, name, value) {
+    if (name === 'Width' || name === 'Height') {
+      assert.equal(target.LockAspectRatio, 0);
+      writes.push(name);
+    }
+    target[name] = value;
+    return true;
+  } });
+  state.controller.findInsertedInlineShape = (_doc, range, start) => ({ shape: locked, range, start });
+  state.save();
+  assert.deepEqual(writes, ['Width', 'Height']);
+  assert.equal(shape.LockAspectRatio, -1);
+  assert.equal(shape.Width, 22.68);
+  assert.equal(shape.Height, 9.69);
+  assert.equal(state.imports.length, 1);
+  assert.equal(state.context.phase, 'applied');
+  assert.ok(state.latest('/session/size/ack'));
+});
+
+test('Writer leaves a valid size alone and never resizes an adjacent shape', () => {
+  for (const adjacent of [false, true]) {
+    const state = sizeFixture();
+    const shape = { Width: adjacent ? 0 : 23, Height: 10 };
+    state.controller.findInsertedInlineShape = (_doc, range, start) =>
+      ({ shape, range, start: adjacent ? range.End : start });
+    state.save();
+    assert.equal(shape.Width, adjacent ? 0 : 23);
+    assert.equal(shape.Height, 10);
+    assert.equal(state.context.phase, 'applied');
+    assert.equal(state.imports.length, 1);
+  }
+});
+
+for (const persistent of [false, true]) {
+  test('Writer zero-size w:pict without an InlineShape: ' + (persistent ? 'rollback' : 'one retry'), () => {
+    const state = sizeFixture();
+    state.controller.findInsertedInlineShape = () => {
+      if (persistent || state.imports.length === 1) {
+        state.story.objects[0].xml = '<w:pict><v:shape id="_x0000_s1026" style="height:0pt;width:0pt;" o:ole="t"/>' +
+          '<o:OLEObject ProgID="Equation.DSMT4" ShapeID="_x0000_s1026" r:id="rId4"/></w:pict>';
+      }
+      return null;
+    };
+    state.save();
+    assert.equal(state.imports.length, 2);
+    assert.match(state.imports[1], /w:dxaOrig="460" w:dyaOrig="200"/);
+    assert.match(state.imports[1], /width:23pt;height:10pt/);
+    assert.match(state.imports[1], /<pkg:binaryData>AQID<\/pkg:binaryData>/);
+    if (persistent) {
+      assert.equal(state.context.phase, 'failed');
+      assert.equal(state.latest('/session/size/ack'), undefined);
+      assert.equal(state.committed(), 0);
+      assert.equal(state.story.text, state.before);
+      assert.match(state.alerts[0], /visible equation size/);
+    } else {
+      assert.ok(state.latest('/session/size/ack'));
+      assert.equal(state.committed(), 1);
+      assert.equal(state.story.text, '\u0001' + state.before);
+    }
+  });
+}
+
+test('Writer rolls back when WPS silently ignores a single collapsed dimension', () => {
+  const state = sizeFixture();
+  const shape = { Width: 23, get Height() { return '0'; }, set Height(value) {} };
+  state.controller.findInsertedInlineShape = (_doc, range, start) => ({ shape, range, start });
+  state.save();
+  assert.equal(state.imports.length, 2);
+  assert.equal(state.context.phase, 'failed');
+  assert.equal(state.latest('/session/size/ack'), undefined);
+  assert.equal(state.story.text, state.before);
+});
+
+test('Writer batch retry preserves the character after a LaTeX selection', () => {
+  const host = writerHost();
+  const controller = writerController(host).context;
+  const story = host.stories.get('body');
+  const suffix = story.text.slice(4);
+  let attempts = 0;
+  controller.findInsertedInlineShape = () => {
+    if (++attempts === 1) story.objects[0].xml = sizedEquation.replace('9.7pt', '0pt');
+    return null;
+  };
+  controller.insertMathTypeAtDocRange(host.doc, host.doc.Range(0, 4), {
+    flat_opc: sizedEquation, depth_pt: 2, width_pt: 22.68, height_pt: 9.69
+  }, false, { documentEnd: story.text.length, collapsedImport: true, fontPt: 12 });
+  assert.equal(attempts, 2);
+  assert.equal(story.text, '\u0001' + suffix);
+  assert.equal(story.objects.length, 1);
+  assert.match(story.objects[0].xml, /width:23pt;height:10pt/);
+  assert.match(story.objects[0].xml, /w:position w:val="-4"/);
+});

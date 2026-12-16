@@ -95,4 +95,69 @@ function restoreContinuationFont(snapshot) {
 }
 
 
+// WPS can expose a zero-sized OLE object as w:pict without an InlineShape.
+// Inspect only the inserted range and only a single equation's VML shape.
+function writerEquationXmlSize(range) {
+  var xml;
+  try { xml = range.WordOpenXML; } catch (_) { return null; }
+  if (!xml || typeof xml !== "string") return null;
+  var objects = xml.match(/<o:OLEObject\b[^>]*>/gi);
+  var shapes = xml.match(/<v:shape\b[^>]*>/gi);
+  if (!objects || objects.length !== 1 || !/\bProgID=["']Equation\./i.test(objects[0]) ||
+      !shapes || shapes.length !== 1) return null;
+  var shapeId = /\bShapeID=["']([^"']+)["']/i.exec(objects[0]);
+  var id = /\sid=["']([^"']+)["']/i.exec(shapes[0]);
+  if (shapeId && (!id || shapeId[1] !== id[1])) return null;
+  var style = /\bstyle=["']([^"']+)["']/i.exec(shapes[0]);
+  if (!style) return null;
+  var width = /(?:^|;)\s*width\s*:\s*([\d.]+)\s*pt\s*(?:;|$)/i.exec(style[1]);
+  var height = /(?:^|;)\s*height\s*:\s*([\d.]+)\s*pt\s*(?:;|$)/i.exec(style[1]);
+  if ((width && Number(width[1]) === 0) || (height && Number(height[1]) === 0)) return false;
+  return width && height && Number(width[1]) > 0 && Number(height[1]) > 0 ? true : null;
+}
+
+function writerShapeSize(shape) {
+  if (!shape) return null;
+  var width, height;
+  try { width = shape.Width; } catch (_) {}
+  try { height = shape.Height; } catch (_) {}
+  if (typeof width === "string" && width.trim()) width = Number(width);
+  if (typeof height === "string" && height.trim()) height = Number(height);
+  if (width === 0 || height === 0) return false;
+  return width > 0 && height > 0 && width < 9999999 && height < 9999999 ? true : null;
+}
+
+function writerHasEquationDimensions(data) {
+  return typeof data.width_pt === "number" && isFinite(data.width_pt) && data.width_pt > 0 &&
+    typeof data.height_pt === "number" && isFinite(data.height_pt) && data.height_pt > 0;
+}
+
+// Unlock a collapsed aspect ratio only for the duration of the repair.
+function restoreWriterEquationSize(shape, data) {
+  var lock;
+  try { lock = shape.LockAspectRatio; } catch (_) {}
+  try {
+    if (lock) {
+      try { shape.LockAspectRatio = 0; } catch (_) {}
+    }
+    try { shape.Width = data.width_pt; } catch (_) {}
+    try { shape.Height = data.height_pt; } catch (_) {}
+  } finally {
+    if (lock) {
+      try { shape.LockAspectRatio = lock; } catch (_) {}
+    }
+  }
+}
+
+// Use whole points only on retry, keeping the original OLE and EMF payloads.
+function writerWholePointPackage(xml, data) {
+  if (!writerHasEquationDimensions(data)) return null;
+  var width = Math.max(1, Math.round(data.width_pt));
+  var height = Math.max(1, Math.round(data.height_pt));
+  var style = /(<v:shape\b[^>]*\bstyle=")width:[\d.]+pt;height:[\d.]+pt(?=;|")/i;
+  if (!style.test(xml)) return null;
+  return xml.replace(style, '$1width:' + width + 'pt;height:' + height + 'pt')
+    .replace(/w:dxaOrig="\d+" w:dyaOrig="\d+"/, 'w:dxaOrig="' + width * 20 + '" w:dyaOrig="' + height * 20 + '"');
+}
+
 EqnTideModules.register("formatting", "ribbon");
