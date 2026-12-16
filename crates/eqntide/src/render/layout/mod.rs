@@ -242,6 +242,7 @@ impl MathContext {
 
 /// Lay out a `<math>` tree; returns the root [`LBox`] and the base em size in pixels.
 pub(crate) fn layout_math(math: &MathNode, font_pt: f32) -> Result<(LBox, f32)> {
+    let font_pt = super::validate_font_pt(font_pt)?;
     let em = font_pt * PX_PER_PT;
     let mut layout = Layout {
         font_set: fonts(),
@@ -302,7 +303,13 @@ impl Layout {
         }
         self.depth += 1;
         let result = self.node_inner(node, em, ctx).map(|mut layout_box| {
-            layout_box.mark(node);
+            if !layout_box
+                .hits
+                .iter()
+                .any(|hit| hit.key == node as *const _ as usize)
+            {
+                layout_box.mark(node);
+            }
             layout_box
         });
         self.depth -= 1;
