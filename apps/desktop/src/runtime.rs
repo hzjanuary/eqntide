@@ -82,9 +82,28 @@ pub fn start_bridge(tx: Sender<Event>) {
             Ok(handle) => Ok(Some(handle)),
             Err(err) => healthy()
                 .map(|_| None)
-                .map_err(|_| format!("Bridge unavailable: {err}")),
+                .map_err(|reason| format!("Bridge unavailable: {err} ({reason})")),
         };
+        #[cfg(target_os = "macos")]
+        let connected = result.is_ok();
         let _ = tx.send(Event::Bridge(result));
+        #[cfg(target_os = "macos")]
+        if connected {
+            use eqntide_bridge::macos_wps::{configure, Action};
+            match configure(Action::Startup) {
+                Ok(0) => {}
+                Ok(_) => {
+                    let _ = tx.send(Event::WpsNotice(
+                        "WPS add-ins updated. Quit and reopen WPS.".into(),
+                    ));
+                }
+                Err(error) => {
+                    let _ = tx.send(Event::WpsNotice(format!(
+                        "WPS setup failed: {error}. Retry with eqntide-cli --wps repair."
+                    )));
+                }
+            }
+        }
     });
 }
 
@@ -121,6 +140,27 @@ fn healthy() -> Result<(), String> {
         .read_json()
         .map_err(|err| err.to_string())?;
     if health.status == "ok" && health.server == "eqntide-bridge" {
+        #[cfg(target_os = "macos")]
+        {
+            // Refuse a bridge owned by a different login before sending credentials.
+            let owner = eqntide::config::effective_uid().to_string();
+            let status = std::process::Command::new("/usr/sbin/lsof")
+                .args([
+                    "-nP",
+                    "-a",
+                    "-u",
+                    &owner,
+                    "-iTCP:17890",
+                    "-sTCP:LISTEN",
+                    "-t",
+                ])
+                .stdout(std::process::Stdio::null())
+                .status()
+                .map_err(|err| err.to_string())?;
+            if !status.success() || get("/target")?["status"] != "ok" {
+                return Err("Bridge does not belong to this login".into());
+            }
+        }
         Ok(())
     } else {
         Err("Port 17890 is occupied by another service".into())

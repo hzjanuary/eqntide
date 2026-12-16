@@ -128,8 +128,9 @@ case "${OS}" in
     install_linux_wps
     ;;
   Darwin*)
-    echo "macOS support is temporarily disabled (no test hardware)." >&2
-    exit 1
+    mode=repair
+    if [[ "$ACTION" == uninstall ]]; then mode=remove; fi
+    exec /Applications/EqnTide.app/Contents/MacOS/eqntide-cli --wps "$mode"
     ;;
   *)
     echo "Unsupported OS: ${OS}. Please use install-addin.ps1 on Windows."

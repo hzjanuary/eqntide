@@ -21,6 +21,8 @@
 
 mod artifacts;
 pub(crate) mod compute;
+#[cfg(any(target_os = "macos", test))]
+pub mod macos_wps;
 pub mod protocol;
 pub mod server;
 pub mod session;

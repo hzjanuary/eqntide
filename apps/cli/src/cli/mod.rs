@@ -19,15 +19,22 @@ static LOGGER: StderrLogger = StderrLogger;
 
 /// Convert equations in a .docx file or directory between OMML and MathType OLE objects.
 #[derive(Parser, Debug)]
+#[cfg_attr(target_os = "macos", command(version = eqntide::version::release_version()))]
+#[cfg_attr(not(target_os = "macos"), command(version))]
 #[command(
     name = "eqntide-cli",
-    version,
     about = "Convert equations in a .docx file or directory (recursively) between OMML and MathType OLE objects."
 )]
 pub(super) struct Args {
     /// Input .docx file or directory containing .docx files (scanned recursively)
-    #[arg(required_unless_present = "server")]
+    #[cfg_attr(not(target_os = "macos"), arg(required_unless_present = "server"))]
+    #[cfg_attr(target_os = "macos", arg(required_unless_present_any = ["server","wps"]))]
     input: Option<PathBuf>,
+
+    /// Repair WPS registration, manage the independent Ribbon test, or remove both.
+    #[cfg(target_os = "macos")]
+    #[arg(long, conflicts_with_all=["server","input"], value_parser=["repair","probe","remove-probe","remove"])]
+    wps: Option<String>,
 
     /// Start the local loopback HTTP bridge server (127.0.0.1:17890) for Office/WPS Add-ins and the native desktop
     #[arg(long, short = 's')]
@@ -149,6 +156,35 @@ where
 
     configure_logging(args.verbose, args.quiet);
 
+    #[cfg(target_os = "macos")]
+    if let Some(command) = args.wps.as_deref() {
+        use eqntide_bridge::macos_wps::{configure, Action};
+        let action = match command {
+            "repair" => Action::Repair,
+            "probe" => Action::Probe,
+            "remove-probe" => Action::RemoveProbe,
+            "remove" => Action::Remove,
+            _ => return 2,
+        };
+        return match configure(action) {
+            Ok(0) => {
+                let _ = writeln!(out, "No matching WPS profile. Open WPS first and retry.");
+                0
+            }
+            Ok(count) => {
+                let _ = writeln!(
+                    out,
+                    "Updated {count} WPS profile(s). Fully quit and reopen WPS."
+                );
+                0
+            }
+            Err(error) => {
+                let _ = writeln!(err, "WPS setup failed: {error}");
+                1
+            }
+        };
+    }
+
     // ── Server Mode ───────────────────────────────────────────────────────────
     if args.server {
         let addr = format_bind_addr(&args.host, args.port);
@@ -172,7 +208,20 @@ where
                     out,
                     "Bridge server running on http://{addr}. Press Ctrl+C to stop."
                 );
+                #[cfg(target_os = "macos")]
+                let installed = installed_bridge_identity();
+                #[cfg(target_os = "macos")]
+                if let Err(error) =
+                    eqntide_bridge::macos_wps::configure(eqntide_bridge::macos_wps::Action::Startup)
+                {
+                    let _ = writeln!(err, "WPS setup failed: {error}");
+                }
                 while handle.addr().port() != 0 {
+                    #[cfg(target_os = "macos")]
+                    if installed.is_some() && installed_bridge_identity() != installed {
+                        // Let the updated app start its own bridge after replacement or removal.
+                        break;
+                    }
                     std::thread::sleep(std::time::Duration::from_millis(500));
                 }
                 return 0;
@@ -272,6 +321,17 @@ fn configure_logging(verbose: bool, quiet: bool) {
     // set_logger fails if already installed (e.g. repeated calls in tests); fine.
     let _ = log::set_logger(&LOGGER);
     log::set_max_level(log_level(verbose, quiet));
+}
+
+#[cfg(target_os = "macos")]
+fn installed_bridge_identity() -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let path = std::path::Path::new("/Applications/EqnTide.app/Contents/MacOS/eqntide-cli");
+    if std::env::current_exe().ok()? != path {
+        return None;
+    }
+    let metadata = path.metadata().ok()?;
+    Some((metadata.dev(), metadata.ino()))
 }
 
 #[cfg(test)]

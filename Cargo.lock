@@ -1338,6 +1338,7 @@ dependencies = [
  "eqntide",
  "log",
  "rayon",
+ "roxmltree",
  "serde",
  "serde_json",
  "tempfile",

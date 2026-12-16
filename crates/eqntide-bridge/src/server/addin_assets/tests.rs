@@ -44,3 +44,19 @@ fn nested_shipped_scripts_are_served_without_escaping_the_host_root() {
         assert!(serve_addin_file(&candidates, "scripts/../bridge-token.js", None).is_none());
     }
 }
+
+#[test]
+fn app_bundle_serves_both_hosts_from_resources() {
+    let work = tempfile::tempdir().unwrap();
+    let contents = work.path().join("EqnTide.app/Contents");
+    let executable_dir = contents.join("MacOS");
+    for (folder, host) in [
+        ("wps-addin", "wps-docs"),
+        ("wps-slides-addin", "wps-slides"),
+    ] {
+        let candidates =
+            addin_base_candidates(folder, &format!("addins/{host}"), Some(&executable_dir));
+        assert_eq!(candidates[0], contents.join("Resources").join(host));
+        assert!(serve_addin_file(&candidates, "bridge-token.js", None).is_none());
+    }
+}

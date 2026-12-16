@@ -16,7 +16,11 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+roxmltree = "0.21"
+
 [dev-dependencies]
+roxmltree = "0.21"
 eqntide = { workspace = true, features = ["test-support"] }
 zip = { workspace = true }
 

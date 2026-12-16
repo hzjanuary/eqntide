@@ -52,6 +52,8 @@ impl App {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                     self.handle_window_request(request);
                 }
+                #[cfg(target_os = "macos")]
+                Event::WpsNotice(message) => self.status = message,
                 Event::Bridge(result) => match result {
                     Ok(handle) => {
                         self.bridge_status = if handle.is_some() {
