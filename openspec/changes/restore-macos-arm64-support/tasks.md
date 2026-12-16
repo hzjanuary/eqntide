@@ -39,7 +39,7 @@
 ## 7. Release validation and user guidance
 
 - [x] 7.1 Extend check_release.py and release.yml together. Dry-run stable and beta fixtures with all five assets and SHA256SUMS.txt. Verify missing or tampered packages fail and prior platform filenames remain unchanged.
-- [ ] 7.2 Update README and release notes with experimental scope, unsigned distribution, checksum comparison, per-item approval when available, policy restrictions and rollback. Check links and commands against the candidate.
+- [x] 7.2 Document experimental Apple Silicon support in README and docs/MACOS.md, including unsigned installation, checksum verification, per-item approval, managed-device restrictions and rollback. Label only the macOS release asset Experimental. Verify stable and beta labels, unchanged filenames and release notes free of recurring platform notices.
 - [x] 7.3 Publish a tester checklist in the repository covering steps below, expected outcomes, OS and WPS versions and redacted error reports. Verify no tokens or private documents are requested.
 
 ## 8. Integrated acceptance before publication

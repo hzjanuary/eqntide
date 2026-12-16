@@ -4,6 +4,8 @@ This experimental build targets ARM64 Macs. Intel and Universal packages and Mic
 
 ## Install a candidate
 
+GitHub may display `(Experimental)` after the installer name. The downloaded file and its entry in `SHA256SUMS.txt` both end in `.pkg`.
+
 1. Obtain `eqntide-<version>-macos-arm64.pkg` and its expected SHA-256 from the trusted release or CI run. In Terminal, change to the download directory and run `shasum -a 256 ./eqntide-<version>-macos-arm64.pkg` with the actual filename. Compare the entire digest with the matching line. Stop on a mismatch or unknown origin.
 2. Close EqnTide and WPS. Open the package in Finder. The package is unsigned, application code is signed ad hoc and there is no Apple notarization. The checksum detects changed bytes but does not identify the publisher.
 3. If macOS cannot identify the developer, review [Apple's guidance](https://support.apple.com/en-us/102445). Only for a verified download you trust, use **System Settings → Privacy & Security → Open Anyway** if offered after trying to open the file. Respect managed-device restrictions. Stop on malware or damage alerts. Leave Gatekeeper enabled.

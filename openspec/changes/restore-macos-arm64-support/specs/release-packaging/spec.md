@@ -14,6 +14,12 @@ The build pipeline SHALL run native ARM64 workspace checks and deliver one full 
 - **WHEN** a matching v1.2.3-beta.1 tag is packaged
 - **THEN** the asset is named eqntide-1.2.3-beta.1-macos-arm64.pkg
 
+#### Scenario: Experimental package on stable and pre-release tags
+- **WHEN** GitHub publishes an experimental Apple Silicon installer
+- **THEN** only the macOS asset displays its filename followed by ` (Experimental)`
+- **AND** the download name and checksum entry retain the original filename
+- **AND** the workflow does not add a recurring macOS notice to the release notes
+
 #### Scenario: Unsupported architecture
 - **WHEN** an Intel or Universal macOS build is requested or staged binaries contain an unexpected slice
 - **THEN** packaging fails before producing a distributable

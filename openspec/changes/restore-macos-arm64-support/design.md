@@ -37,5 +37,5 @@ Select the exact stable package in installed ARM64 mode. Reuse the existing trus
 ## Migration Plan
 
 1. Build a candidate in CI and test fresh install, upgrade, cancellation and removal on Apple Silicon before enabling tagged publication.
-2. Enable the fifth asset and its validator together. Label Mac support experimental in documentation without changing GitHub tag semantics.
+2. Enable the fifth asset and its validator together. Keep experimental status in the README, macOS guide and GitHub display label of the macOS package. Preserve filenames, checksums and GitHub tag semantics. Reserve release notes for changes in that version.
 3. If a regression blocks distribution, revert the Mac publishing and validation changes together for future tags. Keep historical checksums intact. Remove owned startup and WPS entries before uninstalling, preserve documents and preferences, and reinstall a prior verified package if available.

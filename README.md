@@ -40,9 +40,9 @@ Download and run **`eqntide-<version>-windows-x64-setup.exe`** from [GitHub Rele
   bash scripts/install-bridge-service.sh  # Optional systemd user bridge (--print-unit to preview)
   ```
 
-### macOS (Apple Silicon, experimental)
+### macOS (Apple Silicon, Experimental)
 
-The unsigned `eqntide-<version>-macos-arm64.pkg` includes Desktop, CLI, a per-login bridge and both WPS client payloads. The app registers both clients in detected WPS profiles. Native compatibility still needs verification. See [installation, updates, removal and the tester checklist](docs/MACOS.md) before opening a candidate.
+Download `eqntide-<version>-macos-arm64.pkg` and `SHA256SUMS.txt` from the same release. The installer is unsigned and includes Desktop, CLI, a per-login bridge and both WPS add-ins. WPS Writer and Presentation still need testing on a real Mac. Follow the [macOS guide](docs/MACOS.md) to verify the checksum before installing, update or roll back.
 
 ### Troubleshooting
 

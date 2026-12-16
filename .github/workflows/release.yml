@@ -39,15 +39,11 @@ jobs:
         run: |
           python scripts/packaging/check_release.py --write-checksums dist --artifacts dist
       - name: Publish release assets
+        id: release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
-          body: |
-            **Experimental Apple Silicon package** — unsigned installer, ad-hoc signed app, no notarization.
-            Compare the package SHA-256 with SHA256SUMS.txt before opening it.
-            WPS host integration is pending validation.
-            [Installation, updates and rollback](https://github.com/vananh2801/eqntide/blob/${{ github.ref_name }}/docs/MACOS.md)
           files: |
             dist/*/*/*.tar.gz
             dist/*/*/*.deb
@@ -55,3 +51,15 @@ jobs:
             dist/*/*/*.exe
             dist/*/*/*.pkg
             dist/SHA256SUMS.txt
+      - name: Label the experimental macOS installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSETS: ${{ steps.release.outputs.assets }}
+        run: |
+          package="eqntide-${GITHUB_REF_NAME#v}-macos-arm64.pkg"
+          asset_id=$(jq -er --arg package "$package" '
+            map(select(.name == $package))
+            | if length == 1 then .[0].id else error("Expected one macOS installer") end
+          ' <<< "$ASSETS")
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" \
+            -f label="$package (Experimental)" --silent
