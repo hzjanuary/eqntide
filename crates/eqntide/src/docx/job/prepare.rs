@@ -9,7 +9,7 @@ use super::super::to_omml::{
 use super::sources::{WorkItem, WorkKind};
 use super::Picture;
 use crate::error::{Error, Result};
-use crate::mtef::decode::{mtef_to_mathml, ole_to_mathml};
+use crate::mtef::decode::{try_mtef_to_mathml, try_ole_to_mathml};
 use crate::ole::{extract_mtef_from_emf, extract_mtef_from_wmf};
 use crate::omml::decode::{omml_to_mathml, NS_M};
 use crate::xml::Element;
@@ -109,8 +109,10 @@ pub(super) fn prepare_item(
                     continue;
                 };
                 capture_binary(&mut diagnostic, rid, lookup, rel_map);
-                decoded = Some(mtef_to_mathml(&mtef).ok_or_else(|| {
-                    Error::InvalidMtef(format!("failed to decode MTEF from {path}"))
+                decoded = Some(try_mtef_to_mathml(&mtef).and_then(|math| {
+                    math.ok_or_else(|| {
+                        Error::InvalidMtef(format!("failed to decode MTEF from {path}"))
+                    })
                 }));
                 break;
             }
@@ -218,7 +220,7 @@ fn decode_ole(
     lookup: &PartLookup<'_>,
     rel_map: &HashMap<String, String>,
 ) -> Result<MathNode> {
-    if let Some(mathml) = preferred_metafile_math(images, rid, lookup, rel_map) {
+    if let Some(mathml) = preferred_metafile_math(images, rid, lookup, rel_map)? {
         return Ok(mathml);
     }
     let path = rel_map
@@ -227,7 +229,7 @@ fn decode_ole(
     let bytes = lookup
         .get(path)
         .ok_or_else(|| Error::MissingPart(path.clone()))?;
-    ole_to_mathml(bytes)
+    try_ole_to_mathml(bytes)?
         .ok_or_else(|| Error::InvalidMtef(format!("failed to decode MTEF from {path}")))
 }
 

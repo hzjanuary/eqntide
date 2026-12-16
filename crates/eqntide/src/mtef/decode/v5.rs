@@ -124,18 +124,11 @@ pub(super) fn parse_v5_record(
                 raw_mt_code
             };
             let is_textmode = matches!(typeface, TF_TEXT | TF_USER1 | TF_USER2);
-            let mut embells = Vec::new();
-            if (opts & OPT_CHAR_EMBELL) != 0 {
-                for obj in parse_v5_object_list(stream, depth) {
-                    if let MtefObj::Char {
-                        mt_code: embell_code,
-                        ..
-                    } = obj
-                    {
-                        embells.push(embell_code as u8);
-                    }
-                }
-            }
+            let embells = if (opts & OPT_CHAR_EMBELL) != 0 {
+                super::parse::parse_embellishments(stream, depth, super::parse::Version::V5)?
+            } else {
+                Vec::new()
+            };
             Some(MtefObj::Char {
                 typeface,
                 mt_code,

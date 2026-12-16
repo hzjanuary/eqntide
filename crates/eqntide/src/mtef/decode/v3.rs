@@ -40,18 +40,11 @@ pub(super) fn parse_v3_record(
             let typeface = (tf_signed as i16 + 128) as u8;
             let mt_code = stream.mtef16()?;
             let is_textmode = matches!(typeface, TF_TEXT | TF_USER1 | TF_USER2);
-            let mut embells = Vec::new();
-            if (options & OPT_CHAR_EMBELL) != 0 {
-                for obj in parse_v3_object_list(stream, depth) {
-                    if let MtefObj::Char {
-                        mt_code: embell_code,
-                        ..
-                    } = obj
-                    {
-                        embells.push(embell_code as u8);
-                    }
-                }
-            }
+            let embells = if (options & OPT_CHAR_EMBELL) != 0 {
+                super::parse::parse_embellishments(stream, depth, super::parse::Version::V3)?
+            } else {
+                Vec::new()
+            };
             Some(MtefObj::Char {
                 typeface,
                 mt_code,

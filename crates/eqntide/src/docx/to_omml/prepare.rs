@@ -280,24 +280,26 @@ pub(super) fn prepare_to_omml_item(
                     continue;
                 };
                 let kind_str = if is_wmf { "WMF" } else { "EMF" };
-                let outcome = match mtef_to_mathml(&mtef_bytes) {
-                    Some(mathml) => {
-                        convert_mathml_to_omml_checked(&mathml, options).map_err(|err| {
-                            Box::new(build_metafile_failure_detail(
-                                "omml_encode",
-                                target_path,
-                                img_bytes,
-                                err,
-                            ))
-                        })
-                    }
-                    None => Err(Box::new(build_metafile_failure_detail(
+                let outcome = match try_mtef_to_mathml(&mtef_bytes).and_then(|math| {
+                    math.ok_or_else(|| {
+                        Error::InvalidMtef(format!(
+                            "failed to decode {kind_str} MTEF in {target_path}"
+                        ))
+                    })
+                }) {
+                    Ok(mathml) => convert_mathml_to_omml_checked(&mathml, options).map_err(|err| {
+                        Box::new(build_metafile_failure_detail(
+                            "omml_encode",
+                            target_path,
+                            img_bytes,
+                            err,
+                        ))
+                    }),
+                    Err(error) => Err(Box::new(build_metafile_failure_detail(
                         "metafile_decode",
                         target_path,
                         img_bytes,
-                        Error::InvalidMtef(format!(
-                            "failed to decode {kind_str} MTEF in {target_path}"
-                        )),
+                        error,
                     ))),
                 };
                 return Ok(ToOmmlPrepared::MetafileRun {

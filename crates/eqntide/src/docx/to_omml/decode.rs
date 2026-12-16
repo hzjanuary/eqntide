@@ -57,18 +57,21 @@ pub(crate) fn preferred_metafile_math(
     ole_id: &str,
     lookup: &PartLookup<'_>,
     rel_map: &HashMap<String, String>,
-) -> Option<MathNode> {
-    image_ids.iter().find_map(|id| {
-        let path = rel_map.get(id)?;
-        let ole = rel_map
-            .get(ole_id)
-            .and_then(|ole_path| lookup.get(ole_path));
-        let mtef = crate::ole::repair_legacy_metafile_mtef(
-            mtef_from_metafile(path, lookup.get(path)?)?,
-            ole,
-        );
-        mtef_to_mathml(&mtef)
-    })
+) -> Result<Option<MathNode>> {
+    image_ids
+        .iter()
+        .find_map(|id| {
+            let path = rel_map.get(id)?;
+            let ole = rel_map
+                .get(ole_id)
+                .and_then(|ole_path| lookup.get(ole_path));
+            let mtef = crate::ole::repair_legacy_metafile_mtef(
+                mtef_from_metafile(path, lookup.get(path)?)?,
+                ole,
+            );
+            try_mtef_to_mathml(&mtef).transpose()
+        })
+        .transpose()
 }
 
 /// Internal conversion stage helper.
@@ -90,7 +93,7 @@ fn decode_ole_rid_to_mathml(
     lookup: &PartLookup<'_>,
     rel_map: &HashMap<String, String>,
 ) -> Result<MathNode> {
-    if let Some(math) = preferred_metafile_math(image_ids, rid, lookup, rel_map) {
+    if let Some(math) = preferred_metafile_math(image_ids, rid, lookup, rel_map)? {
         return Ok(math);
     }
     let target_path = rel_map
@@ -99,7 +102,7 @@ fn decode_ole_rid_to_mathml(
     let ole_bytes = lookup
         .get(target_path)
         .ok_or_else(|| Error::MissingPart(target_path.clone()))?;
-    ole_to_mathml(ole_bytes)
+    try_ole_to_mathml(ole_bytes)?
         .ok_or_else(|| Error::InvalidMtef(format!("failed to decode MTEF from {target_path}")))
 }
 

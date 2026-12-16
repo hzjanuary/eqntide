@@ -44,7 +44,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use rayon::prelude::*;
 
 use crate::error::{Error, Result};
-use crate::mtef::decode::{mtef_to_mathml, ole_to_mathml};
+use crate::mtef::decode::{try_mtef_to_mathml, try_ole_to_mathml};
 use crate::ole::{extract_mtef_from_emf, extract_mtef_from_wmf};
 use crate::omml::decode::NS_M;
 use crate::omml::encode::{apply_math_font, apply_math_font_size, mathml_to_omml};

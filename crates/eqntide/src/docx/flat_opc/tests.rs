@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::mathml::MathNode;
+use crate::mtef::mtef_to_mathml;
 
 mod omml;
 
@@ -712,6 +713,29 @@ fn mixed_flat_opc_package_respects_omml_and_mathtype_kind_hints() {
         base64_encode(&ole_bytes),
         base64_encode(&emf_pic.emf),
     );
+
+    // An over-limit preview must not silently select another equation in the package.
+    let records = crate::mtef::embellished_char(crate::mtef::TF_VARIABLE, 'x' as u32, &[2; 33]);
+    let bad_preview =
+        render_emf_with_mtef(&mt_math, 12.0, Some(&crate::mtef::build_mtef(&records))).unwrap();
+    let oversized = mixed_pkg.replace(
+        &base64_encode(&emf_pic.emf),
+        &base64_encode(&bad_preview.emf),
+    );
+    let error = flat_opc_to_mathml(&oversized).unwrap_err();
+    assert!(error.to_string().contains("32 embellishments"));
+    let FlatOpcBatchExtractOutcome::Ok { items, .. } =
+        extract_flat_opc_equations_in_order(&oversized, FlatOpcTargetKind::InlineShapes, Some(1))
+            .unwrap()
+    else {
+        panic!("expected one inline shape")
+    };
+    assert!(!items[0].ok);
+    assert!(items[0]
+        .error
+        .as_deref()
+        .unwrap()
+        .contains("32 embellishments"));
 
     // Explicit OMML hint extracts <m:oMath> and ignores sibling MathType OLE/EMF parts.
     assert_eq!(

@@ -119,14 +119,13 @@ pub(super) fn decode_inline_shape_container(
         };
         saw_metafile_mtef = true;
         let repaired_mtef = crate::ole::repair_legacy_metafile_mtef(raw_mtef, ole_bytes);
-        if let Some(math) = mtef_to_mathml(&repaired_mtef) {
-            return FlatOpcExtractedItem {
-                is_equation: true,
-                ok: true,
-                latex: Some(math.to_latex()),
-                error: None,
-                diagnostic_payload: None,
-            };
+        if let Some(result) = try_mtef_to_mathml(&repaired_mtef).transpose() {
+            return decoded_binary(result, || {
+                FlatOpcDiagnosticPayload::Binary(
+                    metafile_filename(part_name, &part.content_type, img_bytes),
+                    img_bytes.to_vec(),
+                )
+            });
         }
         if first_metafile_failure.is_none() {
             first_metafile_failure = Some((
@@ -138,14 +137,10 @@ pub(super) fn decode_inline_shape_container(
     }
 
     if let Some(bytes) = ole_bytes {
-        if let Some(math) = ole_to_mathml(bytes) {
-            return FlatOpcExtractedItem {
-                is_equation: true,
-                ok: true,
-                latex: Some(math.to_latex()),
-                error: None,
-                diagnostic_payload: None,
-            };
+        if let Some(result) = try_ole_to_mathml(bytes).transpose() {
+            return decoded_binary(result, || {
+                FlatOpcDiagnosticPayload::Binary("ole.bin".to_owned(), bytes.to_vec())
+            });
         }
     }
 
@@ -184,5 +179,27 @@ pub(super) fn decode_inline_shape_container(
         latex: None,
         error: Some(error_msg),
         diagnostic_payload: Some(diagnostic_payload),
+    }
+}
+
+fn decoded_binary(
+    result: crate::Result<crate::MathNode>,
+    payload: impl FnOnce() -> FlatOpcDiagnosticPayload,
+) -> FlatOpcExtractedItem {
+    match result {
+        Ok(math) => FlatOpcExtractedItem {
+            is_equation: true,
+            ok: true,
+            latex: Some(math.to_latex()),
+            error: None,
+            diagnostic_payload: None,
+        },
+        Err(error) => FlatOpcExtractedItem {
+            is_equation: true,
+            ok: false,
+            latex: None,
+            error: Some(error.to_string()),
+            diagnostic_payload: Some(payload()),
+        },
     }
 }

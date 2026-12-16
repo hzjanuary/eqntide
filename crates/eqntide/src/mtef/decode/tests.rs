@@ -293,3 +293,71 @@ fn fence_templates_decode_as_stretchy_prefix_postfix_and_preserve_obrack_roundtr
         assert!(crate::render::render_interactive(&decoded, 12.0).is_ok());
     }
 }
+
+#[test]
+fn excessive_embellishments_reject_the_whole_equation_in_both_versions() {
+    for version in [3, 5] {
+        for count in [32, 33, 2000] {
+            // Include a valid first character to catch a partial decode.
+            let mut records = if version == 3 {
+                vec![3, 0, 0, 0, 0, 0x02, 0x83, b'y', 0, 0x12, 0x83, b'x', 0]
+            } else {
+                vec![0x02, 0, 0x83, b'y', 0, 0x02, 1, 0x83, b'x', 0]
+            };
+            for _ in 0..count {
+                records.push(6);
+                if version == 5 {
+                    records.push(0);
+                }
+                records.push(2);
+            }
+            records.push(0);
+            let stream = if version == 5 {
+                build_mtef(&records)
+            } else {
+                records
+            };
+            if count == 32 {
+                let math = mtef_to_mathml(&stream).unwrap();
+                assert_eq!(
+                    math.iter()
+                        .iter()
+                        .filter(|node| node.tag == "mover")
+                        .count(),
+                    count
+                );
+            } else {
+                let error = try_mtef_to_mathml(&stream).unwrap_err();
+                assert!(error.to_string().contains("32 embellishments"));
+                assert!(mtef_to_mathml(&stream).is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn ole_conversion_reports_the_embellishment_limit() {
+    let records = crate::mtef::embellished_char(TF_VARIABLE, 'x' as u32, &[2; 33]);
+    let ole = crate::make_ole(&crate::make_equation_native(&records)).unwrap();
+    let error = crate::ole_to_omml_xml(&ole).unwrap_err();
+    assert!(error.to_string().contains("32 embellishments"));
+}
+
+#[test]
+fn flat_relocation_chain_stays_bounded() {
+    // Flat LINE with nested parentheses followed by superscript relocation chains.
+    let mut chain_inner = Vec::new();
+    for _ in 0..200 {
+        chain_inner.extend_from_slice(&[0x02, 0x00, 0x83, 0x28, 0x00]); // '('
+    }
+    chain_inner.extend_from_slice(&[0x02, 0x00, 0x83, 0x78, 0x00]); // 'x'
+    for _ in 0..200 {
+        chain_inner.extend_from_slice(&[0x02, 0x00, 0x83, 0x29, 0x00]); // ')'
+                                                                        // REC_TMPL tmSUP (selector=28, var=0, options=0) with one subobject line('2') + REC_END
+        chain_inner.extend_from_slice(&[
+            0x03, 0x00, 28, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x83, 0x32, 0x00, 0x00, 0x00,
+        ]);
+    }
+    let decoded_chain = mtef_to_mathml(&build_mtef(&chain_inner)).expect("decode bounded chain");
+    assert!(!decoded_chain.children.is_empty());
+}

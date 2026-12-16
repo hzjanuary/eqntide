@@ -12,6 +12,9 @@
 //!
 //! Reference: \[MS-CFB\] <https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb>
 
+mod metafile;
+pub use metafile::{extract_mtef_from_emf, extract_mtef_from_wmf, WMF_SIGNATURE};
+
 use crate::error::{Error, Result};
 
 /// CFB signature.
@@ -482,21 +485,23 @@ fn parse_directory_entries(dir_bytes: &[u8]) -> Vec<DirItem> {
 }
 
 fn collect_fat_sector_ids(data: &[u8], header: &CfbHeader) -> Option<Vec<u32>> {
+    let max_physical_sectors = data.len() / header.sector_size + 1;
+    let mut visited_fat = std::collections::HashSet::new();
     let mut fat_sects = Vec::new();
+
     for i in 0..CFB_HEADER_DIFAT_ENTRIES {
         let sect = get_u32(data, 76 + i * 4)?;
-        if sect < DIFSECT {
-            fat_sects.push(sect);
-        }
+        record_fat_sector_id(sect, max_physical_sectors, &mut visited_fat, &mut fat_sects);
     }
 
     let mut difat_sect = header.first_difat_sect;
-    let max_difat = header
-        .num_difat_sects
-        .min(data.len() / header.sector_size + 1);
+    let max_difat = header.num_difat_sects.min(max_physical_sectors);
     let mut visited_difat = std::collections::HashSet::new();
     for _ in 0..max_difat {
-        if difat_sect >= DIFSECT || !visited_difat.insert(difat_sect) {
+        if difat_sect >= DIFSECT
+            || fat_sects.len() >= max_physical_sectors
+            || !visited_difat.insert(difat_sect)
+        {
             break;
         }
         let Some(sector) = read_sector(data, header.sector_size, difat_sect) else {
@@ -505,8 +510,9 @@ fn collect_fat_sector_ids(data: &[u8], header: &CfbHeader) -> Option<Vec<u32>> {
         let entries = header.sector_size / 4;
         for i in 0..entries.saturating_sub(1) {
             if let Some(sect) = get_u32(sector, i * 4) {
-                if sect < DIFSECT {
-                    fat_sects.push(sect);
+                record_fat_sector_id(sect, max_physical_sectors, &mut visited_fat, &mut fat_sects);
+                if fat_sects.len() >= max_physical_sectors {
+                    break;
                 }
             }
         }
@@ -515,8 +521,28 @@ fn collect_fat_sector_ids(data: &[u8], header: &CfbHeader) -> Option<Vec<u32>> {
     Some(fat_sects)
 }
 
+fn record_fat_sector_id(
+    sect: u32,
+    max_physical_sectors: usize,
+    visited_fat: &mut std::collections::HashSet<u32>,
+    fat_sects: &mut Vec<u32>,
+) {
+    if sect < DIFSECT
+        && (sect as usize) < max_physical_sectors
+        && fat_sects.len() < max_physical_sectors
+        && visited_fat.insert(sect)
+    {
+        fat_sects.push(sect);
+    }
+}
+
 fn collect_fat(data: &[u8], sector_size: usize, fat_sects: &[u32]) -> Vec<u32> {
-    let mut fat = Vec::with_capacity(fat_sects.len() * (sector_size / 4));
+    let entries_per_sector = sector_size / 4;
+    let capacity = fat_sects
+        .len()
+        .saturating_mul(entries_per_sector)
+        .min(data.len() / 4 + entries_per_sector);
+    let mut fat = Vec::with_capacity(capacity);
     for &sect in fat_sects {
         if let Some(sector) = read_sector(data, sector_size, sect) {
             for entry in sector.as_chunks::<4>().0 {
@@ -571,7 +597,11 @@ impl<'a> CfbReader<'a> {
             self.header.sector_size,
             &self.fat,
             self.header.first_minifat_sect,
-            Some(self.header.num_minifat_sects * self.header.sector_size),
+            Some(
+                self.header
+                    .num_minifat_sects
+                    .saturating_mul(self.header.sector_size),
+            ),
         );
         bytes
             .as_chunks::<4>()
@@ -732,298 +762,5 @@ mod legacy_preview_tests {
     }
 }
 
-const WMF_PLACEABLE: [u8; 4] = [0xD7, 0xCD, 0xC6, 0x9A];
-pub const WMF_SIGNATURE: &[u8] = b"Design Science, Inc.\x00";
-
-/// Extract the MTEF byte stream embedded inside a MathType EMF picture
-/// (`EMR_COMMENT` with `"AppsMFCC"` signature), if any.
-pub fn extract_mtef_from_emf(data: &[u8]) -> Option<Vec<u8>> {
-    if data.len() < 88 {
-        return None;
-    }
-    // Verify EMF signature at offset 40 (dSignature == 0x464D_4520 " EMF") and record type 1 (EMR_HEADER)
-    if get_u32(data, 0)? != 1 || get_u32(data, 40)? != 0x464D_4520 {
-        return None;
-    }
-
-    let mut pos = 0;
-    let mut total: Option<usize> = None;
-    let mut payload = Vec::new();
-
-    while pos + 8 <= data.len() {
-        let kind = get_u32(data, pos)?;
-        let size = get_u32(data, pos + 4)? as usize;
-        if size < 8 || !size.is_multiple_of(4) {
-            break;
-        }
-        let next_pos = pos.checked_add(size)?;
-        if next_pos > data.len() {
-            break;
-        }
-
-        if kind == 0x0000_0046 && size >= 12 {
-            // EMR_COMMENT record:
-            // offset + 8: cbData (u32)
-            // offset + 12: CommentData (cbData bytes)
-            let cb_data = get_u32(data, pos + 8)? as usize;
-            let data_end = (pos + 12 + cb_data).min(next_pos);
-            if pos + 12 <= data_end {
-                let comment_data = &data[pos + 12..data_end];
-                if let Some(app_off) = comment_data.windows(8).position(|w| w == b"AppsMFCC") {
-                    let chunk = &comment_data[app_off..];
-                    if chunk.len() >= 18 {
-                        let size_total = get_u32(chunk, 10)? as usize;
-                        let size_chunk = get_u32(chunk, 14)? as usize;
-                        let mut body = &chunk[18..];
-                        if body.starts_with(WMF_SIGNATURE) {
-                            body = &body[WMF_SIGNATURE.len()..];
-                        }
-                        if total.is_none() {
-                            total = Some(size_total);
-                        }
-                        let take = if size_chunk > 0 && size_chunk <= body.len() {
-                            &body[..size_chunk]
-                        } else {
-                            body
-                        };
-                        if payload.len().saturating_add(take.len()) > MAX_MTEF_BYTES {
-                            return None;
-                        }
-                        payload.extend_from_slice(take);
-                    }
-                }
-            }
-        } else if kind == 14 {
-            // EMR_EOF record
-            break;
-        }
-
-        pos = next_pos;
-    }
-
-    if payload.is_empty() {
-        return None;
-    }
-    if let Some(t) = total {
-        if t > 0 && t < payload.len() {
-            payload.truncate(t);
-        }
-    }
-    if matches!(payload.first(), Some(3 | 5)) {
-        Some(payload)
-    } else {
-        None
-    }
-}
-
-/// Extract the MTEF byte stream embedded inside a MathType WMF picture
-/// (`META_ESCAPE` / `MFCOMMENT` with `"AppsMFCC"` signature), if any.
-pub fn extract_mtef_from_wmf(data: &[u8]) -> Option<Vec<u8>> {
-    let off = if data.starts_with(&WMF_PLACEABLE) {
-        22
-    } else {
-        0
-    };
-    let mut pos = off + 18; // skip standard METAHEADER
-    let mut total: Option<usize> = None;
-    let mut payload = Vec::new();
-
-    while pos + 6 <= data.len() {
-        let size = get_u32(data, pos)? as usize;
-        let func = get_u16(data, pos + 4)?;
-        if size < 3 {
-            break;
-        }
-        if func == 0x0626 && pos + 10 <= data.len() {
-            // META_ESCAPE
-            let esc = get_u16(data, pos + 6)?;
-            let count = get_u16(data, pos + 8)? as usize;
-            let chunk_end = (pos + 10 + count).min(data.len());
-            let chunk = &data[pos + 10..chunk_end];
-            if esc == 15 && chunk.len() >= 18 && &chunk[..8] == b"AppsMFCC" {
-                let size_total = get_u32(chunk, 10)? as usize;
-                let size_chunk = get_u32(chunk, 14)? as usize;
-                let mut body = &chunk[18..];
-                if body.starts_with(WMF_SIGNATURE) {
-                    body = &body[WMF_SIGNATURE.len()..];
-                }
-                if total.is_none() {
-                    total = Some(size_total);
-                }
-                let take = if size_chunk > 0 && size_chunk <= body.len() {
-                    &body[..size_chunk]
-                } else {
-                    body
-                };
-                if payload.len().saturating_add(take.len()) > MAX_MTEF_BYTES {
-                    return None;
-                }
-                payload.extend_from_slice(take);
-            }
-        }
-        pos = pos.checked_add(size.checked_mul(2)?)?;
-    }
-
-    if payload.is_empty() {
-        return None;
-    }
-    if let Some(t) = total {
-        if t > 0 && t < payload.len() {
-            payload.truncate(t);
-        }
-    }
-    if matches!(payload.first(), Some(3 | 5)) {
-        Some(payload)
-    } else {
-        None
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_extract_mtef_from_emf_roundtrip() {
-        let node = crate::mathml::MathNode::with_children(
-            "math",
-            vec![crate::mathml::MathNode::leaf("mi", "x")],
-        );
-        let preview = crate::render::emf::render_emf(&node, 12.0).unwrap();
-        let extracted = extract_mtef_from_emf(&preview.emf).expect("MTEF extracted from EMF");
-        assert_eq!(extracted[0], 5, "MTEF version should be 5");
-        let mathml = crate::mtef::decode::mtef_to_mathml(&extracted).expect("decodes to mathml");
-        assert_eq!(mathml.children[0].children[0].text, "x");
-    }
-
-    #[test]
-    fn test_make_and_extract_ole_roundtrip_small_and_large() {
-        // Small stream (< 4096 bytes -> MiniStream)
-        let eq_small = vec![
-            0x05, 0x00, 0x00, 0x05, 0x00, b'D', b'S', b'M', b'T', b'5', 0x00, 0x00, 0x0A, 0x01,
-            0x00, 0x00,
-        ];
-        let native_small = crate::mtef::make_equation_native(&[0x02, 0x00, 0x83, b'x', 0x00]);
-        let ole_small = make_ole(&native_small).unwrap();
-        let extracted_small = extract_mtef_from_ole(&ole_small).unwrap();
-        assert_eq!(extracted_small[0], 5);
-        assert!(extracted_small.len() > 12);
-        let _ = eq_small;
-
-        // Large stream (>= 4096 bytes -> regular FAT sectors)
-        let large_payload = vec![0x02; 5000];
-        let native_large = crate::mtef::make_equation_native(&large_payload);
-        let ole_large = make_ole(&native_large).unwrap();
-        let extracted_large = extract_mtef_from_ole(&ole_large).unwrap();
-        assert_eq!(extracted_large.len(), native_large.len() - 28);
-    }
-
-    #[test]
-    fn reads_equation_native_at_the_mini_stream_boundary() {
-        for payload_len in [MINI_CUTOFF - 29, MINI_CUTOFF - 28] {
-            let payload = vec![0xA5; payload_len];
-            let native = crate::mtef::make_equation_native(&payload);
-            let ole = make_ole(&native).unwrap();
-
-            assert_eq!(read_ole_stream(&ole, MTEF_STREAM_NAMES), Some(native));
-            assert_eq!(
-                extract_mtef_from_ole(&ole),
-                Some(crate::mtef::build_mtef(&payload))
-            );
-        }
-    }
-
-    #[test]
-    fn reads_streams_across_fat_and_mini_fat_chains() {
-        let mini_payload = vec![0x11; MINI_SECTOR * 3 + 7];
-        let large_payload = vec![0x22; SECTOR * 3 + 19];
-        for payload in [&mini_payload, &large_payload] {
-            let native = crate::mtef::make_equation_native(payload);
-            let ole = make_ole(&native).unwrap();
-
-            assert_eq!(read_ole_stream(&ole, MTEF_STREAM_NAMES), Some(native));
-            assert_eq!(
-                extract_mtef_from_ole(&ole),
-                Some(crate::mtef::build_mtef(payload))
-            );
-        }
-    }
-
-    #[test]
-    fn rejects_malformed_compound_files_without_panicking() {
-        assert_eq!(read_ole_stream(&[], MTEF_STREAM_NAMES), None);
-        assert_eq!(read_ole_stream(&MAGIC, MTEF_STREAM_NAMES), None);
-
-        let native = crate::mtef::make_equation_native(&[5, 0, 0]);
-        let mut ole = make_ole(&native).unwrap();
-        ole[0] = 0;
-        assert_eq!(read_ole_stream(&ole, MTEF_STREAM_NAMES), None);
-
-        let truncated = &make_ole(&native).unwrap()[..SECTOR];
-        assert_eq!(read_ole_stream(truncated, MTEF_STREAM_NAMES), None);
-    }
-
-    #[test]
-    fn oversized_multi_chunk_emf_and_wmf_mtef_streams_are_rejected() {
-        let build_emf = |chunk_count: usize, chunk_len: usize| {
-            let mut emf = vec![0u8; 88];
-            put_u32(&mut emf, 0, 1); // EMR_HEADER
-            put_u32(&mut emf, 4, 88);
-            put_u32(&mut emf, 40, 0x464D_4520); // " EMF"
-            let total_bytes = (chunk_count * chunk_len) as u32;
-            for idx in 0..chunk_count {
-                let mut comment = Vec::with_capacity(18 + chunk_len);
-                comment.extend_from_slice(b"AppsMFCC");
-                comment.extend_from_slice(&[0u8; 2]);
-                comment.extend_from_slice(&total_bytes.to_le_bytes());
-                comment.extend_from_slice(&(chunk_len as u32).to_le_bytes());
-                let fill = if idx == 0 { 5u8 } else { 0u8 };
-                comment.resize(18 + chunk_len, fill);
-                let padded_len = (comment.len() + 3) & !3;
-                let record_size = 12 + padded_len;
-                emf.extend_from_slice(&0x0000_0046u32.to_le_bytes()); // EMR_COMMENT
-                emf.extend_from_slice(&(record_size as u32).to_le_bytes());
-                emf.extend_from_slice(&(comment.len() as u32).to_le_bytes());
-                emf.extend_from_slice(&comment);
-                emf.resize(emf.len() + (padded_len - comment.len()), 0);
-            }
-            emf
-        };
-
-        let valid_emf = build_emf(2, 64);
-        assert_eq!(extract_mtef_from_emf(&valid_emf).unwrap().len(), 128);
-        let oversized_emf = build_emf(5, 1024 * 1024);
-        assert!(extract_mtef_from_emf(&oversized_emf).is_none());
-
-        let build_wmf = |chunk_count: usize, chunk_len: usize| {
-            let mut wmf = vec![0u8; 18]; // standard METAHEADER
-            let total_bytes = (chunk_count * chunk_len) as u32;
-            for idx in 0..chunk_count {
-                let mut chunk = Vec::with_capacity(18 + chunk_len);
-                chunk.extend_from_slice(b"AppsMFCC");
-                chunk.extend_from_slice(&[0u8; 2]);
-                chunk.extend_from_slice(&total_bytes.to_le_bytes());
-                chunk.extend_from_slice(&(chunk_len as u32).to_le_bytes());
-                let fill = if idx == 0 { 5u8 } else { 0u8 };
-                chunk.resize(18 + chunk_len, fill);
-                let byte_len = chunk.len();
-                let padded_len = (byte_len + 1) & !1;
-                let record_words = (10 + padded_len) / 2;
-                wmf.extend_from_slice(&(record_words as u32).to_le_bytes());
-                wmf.extend_from_slice(&0x0626u16.to_le_bytes()); // META_ESCAPE
-                wmf.extend_from_slice(&15u16.to_le_bytes()); // MFCOMMENT
-                wmf.extend_from_slice(&(byte_len as u16).to_le_bytes());
-                wmf.extend_from_slice(&chunk);
-                if padded_len > byte_len {
-                    wmf.push(0);
-                }
-            }
-            wmf
-        };
-
-        let valid_wmf = build_wmf(2, 64);
-        assert_eq!(extract_mtef_from_wmf(&valid_wmf).unwrap().len(), 128);
-        let oversized_wmf = build_wmf(75, 60_000);
-        assert!(extract_mtef_from_wmf(&oversized_wmf).is_none());
-    }
-}
+mod tests;

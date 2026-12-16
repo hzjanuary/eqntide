@@ -33,9 +33,6 @@ mod templates;
 mod v3;
 mod v5;
 
-#[cfg(test)]
-mod tests;
-
 /// Intermediate AST node decoded from MTEF v3/v5 binary records before
 /// sub/superscript base relocation and MathML conversion.
 #[derive(Debug, Clone)]
@@ -72,11 +69,26 @@ pub(super) enum MtefObj {
 /// Convert raw MTEF bytes (after stripping the 28-byte OLE header, or extracted
 /// from a WMF comment) into a [`MathNode`] `<math>` tree.
 pub fn mtef_to_mathml(mtef_data: &[u8]) -> Option<MathNode> {
-    entry::decode_to_mathml(mtef_data)
+    try_mtef_to_mathml(mtef_data).ok().flatten()
 }
 
 /// Extract MTEF from a MathType OLE binary (`.bin`) and decode it into a [`MathNode`] tree.
 pub fn ole_to_mathml(ole_data: &[u8]) -> Option<MathNode> {
-    let mtef = extract_mtef_from_ole(ole_data)?;
-    mtef_to_mathml(&mtef)
+    try_ole_to_mathml(ole_data).ok().flatten()
 }
+
+/// Preserve hard decoder errors for callers that report conversion failures.
+pub(crate) fn try_mtef_to_mathml(data: &[u8]) -> crate::Result<Option<MathNode>> {
+    entry::decode_to_mathml(data)
+}
+
+/// Decode an OLE payload while distinguishing missing data from a hard limit.
+pub(crate) fn try_ole_to_mathml(data: &[u8]) -> crate::Result<Option<MathNode>> {
+    match extract_mtef_from_ole(data) {
+        Some(bytes) => try_mtef_to_mathml(&bytes),
+        None => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests;

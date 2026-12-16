@@ -5,47 +5,45 @@ use super::stream::ByteStream;
 use super::{v3, v5, MtefObj};
 
 const MAX_RECORD_DEPTH: usize = 64;
+/// Maximum number of attached marks decoded per character.
+pub(super) const MAX_EMBELLISHMENTS_PER_CHAR: usize = 32;
 
-/// Parse a sequence of MTEF v5 records until `REC_END`, EOF, or [`MAX_RECORD_DEPTH`].
-pub(super) fn parse_v5_object_list(stream: &mut ByteStream<'_>, depth: usize) -> Vec<MtefObj> {
-    if depth > MAX_RECORD_DEPTH {
-        return Vec::new();
-    }
-    let mut objects = Vec::new();
-    while stream.remaining() > 0 {
-        let Some(record_type) = stream.uint8() else {
-            break;
-        };
-        if record_type == REC_END {
-            break;
-        }
-        if let Some(object) = v5::parse_v5_record(stream, record_type, false, depth + 1) {
-            objects.push(object);
-        }
-    }
-    objects
+/// Record tag encoding for the current stream.
+#[derive(Clone, Copy)]
+pub(super) enum Version {
+    /// Options share the first byte with the record type.
+    V3,
+    /// Each record type has its own byte.
+    V5,
 }
 
-/// Parse a sequence of MTEF v3 records until `REC_END`, EOF, or [`MAX_RECORD_DEPTH`].
+/// Parse v5 records through the end of the current list.
+pub(super) fn parse_v5_object_list(stream: &mut ByteStream<'_>, depth: usize) -> Vec<MtefObj> {
+    std::iter::from_fn(|| next_record(stream, depth, Version::V5)).collect()
+}
+
+/// Parse v3 records through the end of the current list.
 pub(super) fn parse_v3_object_list(stream: &mut ByteStream<'_>, depth: usize) -> Vec<MtefObj> {
-    if depth > MAX_RECORD_DEPTH {
-        return Vec::new();
-    }
-    let mut objects = Vec::new();
-    while stream.remaining() > 0 {
-        let Some(tag) = stream.uint8() else {
-            break;
-        };
-        let record_type = tag & 0x0F;
-        let options = (tag >> 4) & 0x0F;
-        if record_type == REC_END {
-            break;
+    std::iter::from_fn(|| next_record(stream, depth, Version::V3)).collect()
+}
+
+/// Read one character's marks without allocating the whole record list.
+pub(super) fn parse_embellishments(
+    stream: &mut ByteStream<'_>,
+    depth: usize,
+    version: Version,
+) -> Option<Vec<u8>> {
+    let mut marks = Vec::new();
+    while let Some(object) = next_record(stream, depth, version) {
+        if let MtefObj::Char { mt_code, .. } = object {
+            if marks.len() == MAX_EMBELLISHMENTS_PER_CHAR {
+                stream.reject_embellishments();
+                return None;
+            }
+            marks.push(mt_code as u8);
         }
-        if let Some(object) = v3::parse_v3_record(stream, record_type, options, depth + 1) {
-            objects.push(object);
-        }
     }
-    objects
+    Some(marks)
 }
 
 /// Return whether `object` carries visible math content (excluding metadata and size markers).
@@ -144,4 +142,23 @@ fn read_nibble_dim(stream: &mut ByteStream<'_>) {
             break;
         }
     }
+}
+
+fn next_record(stream: &mut ByteStream<'_>, depth: usize, version: Version) -> Option<MtefObj> {
+    if depth > MAX_RECORD_DEPTH {
+        return None;
+    }
+    while stream.remaining() > 0 {
+        let tag = stream.uint8()?;
+        let object = match version {
+            Version::V3 if tag & 0x0f == REC_END => return None,
+            Version::V5 if tag == REC_END => return None,
+            Version::V3 => v3::parse_v3_record(stream, tag & 0x0f, tag >> 4, depth + 1),
+            Version::V5 => v5::parse_v5_record(stream, tag, false, depth + 1),
+        };
+        if object.is_some() {
+            return object;
+        }
+    }
+    None
 }

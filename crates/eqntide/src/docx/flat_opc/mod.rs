@@ -40,7 +40,7 @@ use std::collections::HashMap;
 
 use crate::error::{Error, Result};
 use crate::mathml::MathNode;
-use crate::mtef::decode::{mtef_to_mathml, ole_to_mathml};
+use crate::mtef::decode::{try_mtef_to_mathml, try_ole_to_mathml};
 use crate::mtef::encode::mathml_to_mtef_bytes;
 use crate::mtef::make_equation_native;
 use crate::ole::{extract_mtef_from_emf, extract_mtef_from_wmf, make_ole};

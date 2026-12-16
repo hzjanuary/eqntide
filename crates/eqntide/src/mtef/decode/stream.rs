@@ -9,6 +9,7 @@ pub(super) struct ByteStream<'a> {
     data: &'a [u8],
     pos: usize,
     nibble: Option<u8>,
+    limit_exceeded: bool,
 }
 
 impl<'a> ByteStream<'a> {
@@ -18,7 +19,19 @@ impl<'a> ByteStream<'a> {
             data,
             pos: 0,
             nibble: None,
+            limit_exceeded: false,
         }
+    }
+
+    /// Stop all enclosing record lists after an excessive embellishment count.
+    pub(super) fn reject_embellishments(&mut self) {
+        self.limit_exceeded = true;
+        self.set_position(self.data.len());
+    }
+
+    /// Distinguish a hard limit from an empty stream eligible for version fallback.
+    pub(super) fn exceeded_embellishment_limit(&self) -> bool {
+        self.limit_exceeded
     }
 
     /// Return the number of unread bytes remaining in the buffer.

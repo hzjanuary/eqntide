@@ -108,3 +108,77 @@ fn labeled_arrow_directions_and_both_slots_survive_mtef() {
         );
     }
 }
+
+#[test]
+fn consecutive_bigops_and_oversized_matrices_fail_cleanly() {
+    let mut bigop_children: Vec<MathNode> = (0..400).map(|_| MathNode::leaf("mo", "∑")).collect();
+    bigop_children.push(MathNode::leaf("mi", "x"));
+    let flat_bigops = MathNode::with_children("math", bigop_children);
+    assert!(matches!(
+        mathml_to_mtef_bytes(&flat_bigops),
+        Err(crate::error::Error::TooDeep)
+    ));
+
+    let mut rows = Vec::with_capacity(200);
+    let mut wide_row = MathNode::new("mtr");
+    for _ in 0..80 {
+        wide_row.children.push(MathNode::with_children(
+            "mtd",
+            vec![MathNode::leaf("mn", "1")],
+        ));
+    }
+    rows.push(wide_row);
+    for _ in 0..199 {
+        rows.push(MathNode::new("mtr"));
+    }
+    let jagged_matrix =
+        MathNode::with_children("math", vec![MathNode::with_children("mtable", rows)]);
+    assert!(matches!(
+        mathml_to_mtef_bytes(&jagged_matrix),
+        Err(crate::error::Error::InvalidMtef(_))
+    ));
+}
+
+#[test]
+fn matrix_boundaries_preserve_cell_values_and_reject_overflow() {
+    for (height, width) in [(2, 64), (2, 65), (3, 100), (127, 127), (128, 2), (2, 128)] {
+        let rows = (0..height)
+            .map(|row| {
+                let cells = (0..width)
+                    .map(|col| {
+                        let value = (row * width + col + 1).to_string();
+                        MathNode::with_children("mtd", vec![MathNode::leaf("mn", &value)])
+                    })
+                    .collect();
+                MathNode::with_children("mtr", cells)
+            })
+            .collect();
+        let math = MathNode::with_children("math", vec![MathNode::with_children("mtable", rows)]);
+        if width > 127 || height > 127 {
+            assert!(matches!(
+                mathml_to_mtef_bytes(&math),
+                Err(crate::Error::InvalidMtef(_))
+            ));
+            continue;
+        }
+        let result = decoded(&math);
+        let table = result
+            .iter()
+            .into_iter()
+            .find(|node| node.tag == "mtable")
+            .unwrap();
+        assert_eq!(table.children.len(), height);
+        for (row, line) in table.children.iter().enumerate() {
+            assert_eq!(line.children.len(), width);
+            for (col, cell) in line.children.iter().enumerate() {
+                assert_eq!(cell.tag, "mtd");
+                let digits: String = cell
+                    .children
+                    .iter()
+                    .map(|number| number.text.as_str())
+                    .collect();
+                assert_eq!(digits, (row * width + col + 1).to_string());
+            }
+        }
+    }
+}

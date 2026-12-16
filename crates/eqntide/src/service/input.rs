@@ -1,6 +1,6 @@
 //! Decode equation representations with format-hint precedence.
 
-use crate::mtef::decode::{mtef_to_mathml, ole_to_mathml};
+use crate::mtef::decode::{try_mtef_to_mathml, try_ole_to_mathml};
 use crate::ole::{extract_mtef_from_emf, extract_mtef_from_wmf};
 use crate::{docx::*, MathNode};
 
@@ -47,7 +47,7 @@ pub fn decode_input_to_mathml(data: &str, format: &str) -> crate::error::Result<
         let bin = base64_decode(trimmed).ok_or_else(|| {
             crate::error::Error::Xml("invalid base64 encoding for OLE data".into())
         })?;
-        return ole_to_mathml(&bin).ok_or_else(|| {
+        return try_ole_to_mathml(&bin)?.ok_or_else(|| {
             crate::error::Error::InvalidMtef("failed to decode MTEF from OLE data".into())
         });
     }
@@ -59,7 +59,7 @@ pub fn decode_input_to_mathml(data: &str, format: &str) -> crate::error::Result<
         let mtef = extract_mtef_from_emf(&bin).ok_or_else(|| {
             crate::error::Error::InvalidMtef("no embedded MTEF comment found in EMF".into())
         })?;
-        return mtef_to_mathml(&mtef).ok_or_else(|| {
+        return try_mtef_to_mathml(&mtef)?.ok_or_else(|| {
             crate::error::Error::InvalidMtef("failed to decode MTEF from EMF comment".into())
         });
     }
@@ -71,7 +71,7 @@ pub fn decode_input_to_mathml(data: &str, format: &str) -> crate::error::Result<
         let mtef = extract_mtef_from_wmf(&bin).ok_or_else(|| {
             crate::error::Error::InvalidMtef("no embedded MTEF found in WMF".into())
         })?;
-        return mtef_to_mathml(&mtef).ok_or_else(|| {
+        return try_mtef_to_mathml(&mtef)?.ok_or_else(|| {
             crate::error::Error::InvalidMtef("failed to decode MTEF from WMF".into())
         });
     }

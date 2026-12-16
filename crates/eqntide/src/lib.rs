@@ -91,7 +91,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Convenience helper: convert a MathType OLE `.bin` payload directly to an `<m:oMath>` XML string.
 pub fn ole_to_omml_xml(ole_data: &[u8]) -> Result<String> {
-    let mathml = ole_to_mathml(ole_data)
+    let mathml = mtef::decode::try_ole_to_mathml(ole_data)?
         .ok_or_else(|| Error::InvalidMtef("could not decode MTEF from OLE data".into()))?;
     mathml_to_omml_xml(&mathml)
 }
@@ -100,7 +100,7 @@ pub fn ole_to_omml_xml(ole_data: &[u8]) -> Result<String> {
 pub fn wmf_to_omml_xml(wmf_data: &[u8]) -> Result<String> {
     let mtef = extract_mtef_from_wmf(wmf_data)
         .ok_or_else(|| Error::InvalidMtef("no MathType MTEF found in WMF data".into()))?;
-    let mathml = mtef_to_mathml(&mtef)
+    let mathml = mtef::decode::try_mtef_to_mathml(&mtef)?
         .ok_or_else(|| Error::InvalidMtef("could not decode MTEF from WMF data".into()))?;
     mathml_to_omml_xml(&mathml)
 }
@@ -109,7 +109,7 @@ pub fn wmf_to_omml_xml(wmf_data: &[u8]) -> Result<String> {
 pub fn emf_to_omml_xml(emf_data: &[u8]) -> Result<String> {
     let mtef = extract_mtef_from_emf(emf_data)
         .ok_or_else(|| Error::InvalidMtef("no MathType MTEF found in EMF data".into()))?;
-    let mathml = mtef_to_mathml(&mtef)
+    let mathml = mtef::decode::try_mtef_to_mathml(&mtef)?
         .ok_or_else(|| Error::InvalidMtef("could not decode MTEF from EMF data".into()))?;
     mathml_to_omml_xml(&mathml)
 }
