@@ -43,9 +43,15 @@ jobs:
         with:
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
+          body: |
+            **Experimental Apple Silicon package** — unsigned installer, ad-hoc signed app, no notarization.
+            Compare the package SHA-256 with SHA256SUMS.txt before opening it.
+            WPS host integration is pending validation.
+            [Installation, updates and rollback](https://github.com/vananh2801/eqntide/blob/${{ github.ref_name }}/docs/MACOS.md)
           files: |
             dist/*/*/*.tar.gz
             dist/*/*/*.deb
             dist/*/*/*.rpm
             dist/*/*/*.exe
+            dist/*/*/*.pkg
             dist/SHA256SUMS.txt

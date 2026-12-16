@@ -24,11 +24,12 @@ def validate_tag(tag, version):
 
 
 def expected_assets(root, release):
-    """Return the deterministic list of expected Windows/Linux release asset paths."""
+    """Return the deterministic list of expected native release asset paths."""
     linux = root / "linux" / release
     windows = root / "windows" / release
     assets = [linux / f"eqntide-{release}-linux-x64.{suffix}" for suffix in ("tar.gz", "deb", "rpm")]
     assets.append(windows / f"eqntide-{release}-windows-x64-setup.exe")
+    assets.append(root / "macos" / release / f"eqntide-{release}-macos-arm64.pkg")
     return sorted(assets, key=lambda path: path.name)
 
 
@@ -45,7 +46,7 @@ def sha256_file(path):
 
 
 def validate_assets(root, release):
-    """Require each expected Windows/Linux release file to exist and contain data."""
+    """Require each expected native release file to exist and contain data."""
     expected = expected_assets(root, release)
     missing = [str(path) for path in expected if not path.is_file() or path.stat().st_size == 0]
     if missing:
