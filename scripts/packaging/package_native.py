@@ -168,6 +168,8 @@ def rpm_version_release(crate_version, release_version):
 
 
 def output_directory(root, target, version=VERSION):
+    if target == "aarch64-apple-darwin":
+        return root / "macos" / version
     platform = "windows" if "windows" in target else "linux"
     return root / platform / version
 
@@ -304,8 +306,17 @@ def main():
         return
     if not args.target:
         parser.error("--target is required when packaging")
+    if args.target.endswith("-apple-darwin"):
+        import package_macos
+        if args.target != package_macos.TARGET:
+            parser.error("macOS requires aarch64-apple-darwin")
+        try:
+            package_macos.package(ROOT, ROOT / "target" / args.target / args.profile, args.output, release_version)
+        except ValueError as error:
+            parser.error(str(error))
+        return
     if not any(platform in args.target for platform in ("linux", "windows")):
-        parser.error("Only Linux and Windows packaging is supported; macOS support is temporarily disabled (no test hardware).")
+        parser.error("Unsupported packaging target.")
     windows = "windows" in args.target
     arch_label = arch_label_for_target(args.target)
     if not windows:
