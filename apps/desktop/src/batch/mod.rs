@@ -16,7 +16,6 @@ mod processing;
 mod protocol;
 mod tree;
 mod worker;
-#[cfg(not(test))]
 mod worker_client;
 mod worker_loop;
 #[cfg(test)]
@@ -38,7 +37,7 @@ use crate::{Event, EventSender as Sender};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashSet},
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, Write},
     path::{Component, Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
