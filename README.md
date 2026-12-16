@@ -17,7 +17,7 @@ A standalone, high-performance **bidirectional math equation converter and edito
 
 ## Installation & Office Integration
 
-> **Platform scope:** Official releases target **Windows (x64)** and **Linux (x64)** (macOS is currently suspended). Word and PowerPoint use VBA global add-ins (`.dotm` / `.ppam`); WPS Office uses JS add-ins for Writer (`wps`) and Presentation (`wpp`). All add-ins talk to the local bridge on `http://127.0.0.1:17890` — everything stays offline with no telemetry (only **About → Check for updates** queries GitHub Releases on demand).
+> **Platform scope:** Official releases target **Windows (x64)** and **Linux (x64)** with an [experimental Apple Silicon candidate](docs/MACOS.md). Word and PowerPoint use VBA global add-ins (`.dotm` / `.ppam`); WPS Office uses JS add-ins for Writer (`wps`) and Presentation (`wpp`). All add-ins talk to the local bridge on `http://127.0.0.1:17890` — everything stays offline with no telemetry (only **About → Check for updates** queries GitHub Releases on demand).
 
 ### Windows
 
@@ -39,6 +39,10 @@ Download and run **`eqntide-<version>-windows-x64-setup.exe`** from [GitHub Rele
   bash scripts/install-addin.sh           # Register WPS Writer & Presentation add-ins (--uninstall to remove)
   bash scripts/install-bridge-service.sh  # Optional systemd user bridge (--print-unit to preview)
   ```
+
+### macOS (Apple Silicon, experimental)
+
+The unsigned `eqntide-<version>-macos-arm64.pkg` includes Desktop, CLI, a per-login bridge and both WPS client payloads. The app registers both clients in detected WPS profiles. Native compatibility still needs verification. See [installation, updates, removal and the tester checklist](docs/MACOS.md) before opening a candidate.
 
 ### Troubleshooting
 
