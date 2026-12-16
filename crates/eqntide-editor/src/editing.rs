@@ -1,5 +1,7 @@
 //! Editor state, snapshot transactions, selection queries, and text/math insertion.
 
+mod selection;
+
 use eqntide::MathNode;
 
 use crate::navigation::Caret;
@@ -136,140 +138,6 @@ impl Editor {
         })
     }
 
-    /// Returns the normalized `(container_id, start, end)` selection range, expanding
-    /// cross-container selections to whole children of their lowest common ancestor
-    /// while respecting leading/trailing token boundaries.
-    pub fn selection_span(&self) -> Option<(NodeId, usize, usize)> {
-        let mut anchor = self.state.anchor?;
-        let mut head = self.caret();
-        let text_endpoint = |outside: Caret, inside: Caret| -> Option<Caret> {
-            let text_node = self.node(inside.node).filter(|node| node.tag == "mtext")?;
-            let row = self.node(outside.node).filter(|node| node.is_row())?;
-            let index = row
-                .children
-                .iter()
-                .position(|child| child.id == text_node.id)?;
-            let offset = if outside.offset == index {
-                0
-            } else if outside.offset == index + 1 {
-                text_node.text.chars().count()
-            } else {
-                return None;
-            };
-            Some(Caret {
-                node: text_node.id,
-                offset,
-            })
-        };
-        if let Some(endpoint) = text_endpoint(anchor, head) {
-            anchor = endpoint;
-        } else if let Some(endpoint) = text_endpoint(head, anchor) {
-            head = endpoint;
-        }
-        if anchor == head {
-            return None;
-        }
-        if anchor.node == head.node {
-            let node = self.node(head.node)?;
-            let max_offset = if node.is_token() {
-                node.text.chars().count()
-            } else {
-                node.children.len()
-            };
-            let start = anchor.offset.min(head.offset).min(max_offset);
-            let end = anchor.offset.max(head.offset).min(max_offset);
-            if start >= end {
-                return None;
-            }
-            return Some((head.node, start, end));
-        }
-        let anchor_path = self.path(anchor.node)?;
-        let head_path = self.path(head.node)?;
-        let common_depth = anchor_path
-            .iter()
-            .zip(&head_path)
-            .take_while(|(left, right)| left == right)
-            .count();
-        let parent = self.root().at(&anchor_path[..common_depth]);
-        let endpoint_span = |caret: Caret, path: &[usize]| -> (usize, usize) {
-            let Some(&child_idx) = path.get(common_depth) else {
-                return (caret.offset, caret.offset);
-            };
-            let Some(child) = parent.children.get(child_idx) else {
-                return (parent.children.len(), parent.children.len());
-            };
-            let tail = &path[common_depth + 1..];
-            if is_at_leading_edge(child, tail, caret.offset) {
-                (child_idx, child_idx)
-            } else if is_at_trailing_edge(child, tail, caret.offset) {
-                (child_idx + 1, child_idx + 1)
-            } else {
-                (child_idx, child_idx + 1)
-            }
-        };
-        let (anchor_lo, anchor_hi) = endpoint_span(anchor, &anchor_path);
-        let (head_lo, head_hi) = endpoint_span(head, &head_path);
-        let start = anchor_lo.min(head_lo).min(parent.children.len());
-        let end = anchor_hi.max(head_hi).min(parent.children.len());
-        if start >= end {
-            return None;
-        }
-        Some((parent.id, start, end))
-    }
-
-    /// Exports the currently selected slice as a [`MathNode`], or `None` if nothing is selected.
-    pub fn selected_math(&self) -> Option<MathNode> {
-        let (id, start, end) = self.selection_span()?;
-        let node = self.node(id)?;
-        if node.is_token() {
-            let char_count = node.text.chars().count();
-            let start = start.min(char_count);
-            let end = end.min(char_count);
-            if start >= end {
-                return None;
-            }
-            let mut result = node.to_math_node();
-            result.text = node.text.chars().skip(start).take(end - start).collect();
-            Some(result)
-        } else {
-            let start = start.min(node.children.len());
-            let end = end.min(node.children.len());
-            if start >= end {
-                return None;
-            }
-            Some(MathNode::with_children(
-                "mrow",
-                node.children[start..end]
-                    .iter()
-                    .map(Node::to_math_node)
-                    .collect(),
-            ))
-        }
-    }
-
-    /// Returns the [`NodeId`]s covered by the active selection for highlight rendering.
-    pub fn selected_ids(&self) -> Vec<NodeId> {
-        let Some((id, start, end)) = self.selection_span() else {
-            return vec![];
-        };
-        let Some(node) = self.node(id) else {
-            return vec![];
-        };
-        if node.is_token() {
-            vec![id]
-        } else {
-            let start = start.min(node.children.len());
-            let end = end.min(node.children.len());
-            if start >= end {
-                return vec![];
-            }
-            node.children[start..end]
-                .iter()
-                .map(|child| child.id)
-                .collect()
-        }
-    }
-
     /// Restores the previous snapshot from the undo stack, if any.
     pub fn undo(&mut self) {
         if let Some(state) = self.undo.pop() {
@@ -372,7 +240,8 @@ impl Editor {
     /// Deletes the active selection while preserving matrix/row/fixed-arity structural invariants.
     pub(crate) fn erase_selection(&mut self) -> Option<MathNode> {
         let selected = self.selected_math()?;
-        let (id, start, end) = self.selection_span()?;
+        let selection = self.selection_details()?;
+        let (id, start, end) = selection.bounds;
         let tag = self.node(id)?.tag.clone();
         if tag == "mtable" {
             let len = self.node(id)?.children.len();
@@ -479,23 +348,17 @@ impl Editor {
             }
             self.cleanup_after_row_removal(id, start);
         } else {
-            let start = start.min(node.children.len());
-            let end = end.min(node.children.len());
-            // Fixed arity structures retain their slots when a child is cleared.
-            if start < end {
-                for child in &mut node.children[start..end] {
-                    clear_as_tag(child, "mrow");
-                }
-                self.state.caret = Caret {
-                    node: node.children[start].id,
-                    offset: 0,
-                };
-            } else {
-                self.state.caret = Caret {
-                    node: id,
-                    offset: start,
-                };
+            // Fixed-arity structures keep their slots, including unselected postscripts.
+            let mut first_cleared = None;
+            for index in selection.indices() {
+                let child = &mut node.children[index];
+                clear_as_tag(child, "mrow");
+                first_cleared.get_or_insert(child.id);
             }
+            self.state.caret = Caret {
+                node: first_cleared?,
+                offset: 0,
+            };
         }
         self.state.anchor = None;
         Some(selected)
@@ -734,58 +597,4 @@ pub(crate) fn char_byte_offset(text: &str, char_index: usize) -> usize {
     text.char_indices()
         .nth(char_index)
         .map_or(text.len(), |(byte_idx, _)| byte_idx)
-}
-
-/// Returns `true` if a caret located inside `node` along `path_tail` lies on the visual
-/// leading boundary immediately before `node`, so `node` itself has not been crossed.
-fn is_at_leading_edge(node: &Node, path_tail: &[usize], offset: usize) -> bool {
-    if is_effectively_empty(node) {
-        return false;
-    }
-    if let Some((&child_idx, rest)) = path_tail.split_first() {
-        child_idx == 0
-            && has_transparent_edge(node)
-            && node
-                .children
-                .get(child_idx)
-                .is_some_and(|child| is_at_leading_edge(child, rest, offset))
-    } else if node.is_token() {
-        !node.text.is_empty() && offset == 0
-    } else if node.is_row() && node.tag != "msqrt" {
-        offset == 0
-    } else {
-        false
-    }
-}
-
-/// Returns `true` if a caret located inside `node` along `path_tail` lies on the visual
-/// trailing boundary immediately after `node`.
-fn is_at_trailing_edge(node: &Node, path_tail: &[usize], offset: usize) -> bool {
-    if is_effectively_empty(node) {
-        return false;
-    }
-    if let Some((&child_idx, rest)) = path_tail.split_first() {
-        child_idx + 1 == node.children.len()
-            && has_transparent_edge(node)
-            && node
-                .children
-                .get(child_idx)
-                .is_some_and(|child| is_at_trailing_edge(child, rest, offset))
-    } else if node.is_token() {
-        let char_len = node.text.chars().count();
-        char_len > 0 && offset == char_len
-    } else if node.is_row() && node.tag != "msqrt" {
-        offset == node.children.len()
-    } else {
-        false
-    }
-}
-
-/// Returns `true` if `node`'s outer leading/trailing edge aligns directly with its outer child.
-fn has_transparent_edge(node: &Node) -> bool {
-    (node.is_row() && node.tag != "msqrt")
-        || matches!(
-            node.tag.as_str(),
-            "mstyle" | "mpadded" | "mphantom" | "msup" | "msub" | "msubsup"
-        )
 }

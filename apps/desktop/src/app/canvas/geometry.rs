@@ -72,17 +72,12 @@ impl App {
             let (top_y, bottom_y) = self.region_vertical_band(container_id, &region);
             Some((left_x, top_y, right_x.max(left_x + 2.0), bottom_y))
         } else {
-            let start_idx = start.min(node.children.len());
-            let end_idx = end.min(node.children.len());
-            if start_idx >= end_idx {
-                return None;
-            }
             let mut bounds: Option<(f32, f32, f32, f32)> = None;
-            for child in &node.children[start_idx..end_idx] {
-                let Some(region) = self.hit_region(child.id) else {
+            for child_id in self.editor.selected_ids() {
+                let Some(region) = self.hit_region(child_id) else {
                     continue;
                 };
-                let (child_top, child_bottom) = self.region_vertical_band(child.id, &region);
+                let (child_top, child_bottom) = self.region_vertical_band(child_id, &region);
                 let child_right = region.x + region.width.max(2.0);
                 bounds = Some(match bounds {
                     Some((min_x, min_y, max_x, max_y)) => (
