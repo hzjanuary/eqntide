@@ -43,7 +43,7 @@ If the ownership checks fail, inspect the conflicting installation before procee
 
 ## Build on a native Mac
 
-Use ARM64 Rust stable, Xcode Command Line Tools and Python 3.12. Run from the repository root. The workflow uses a macOS 15 runner. No Apple account or certificate is needed.
+Use ARM64 Rust stable, Xcode Command Line Tools and Python 3.12. Run from the repository root. The workflow uses an ARM64 `macos-latest` runner. No Apple account or certificate is needed.
 
 ```sh
 test "$(uname -m)" = arm64
