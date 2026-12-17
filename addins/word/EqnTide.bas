@@ -10,9 +10,16 @@ Private Const MAX_FLAT_OPC_BATCH_BYTES As Long = 6291456
 Private Const WORD_RECOVERY_REQUIRED As Long = vbObjectError + 130
 
 ' Word Key and Category Constants
-Private Const wdKeyAlt As Long = 1024
-Private Const wdKeyBackslash As Long = 220
-Private Const wdKeyCategoryMacro As Long = 1
+Private Const wdKeyCategoryMacro As Long = 2
+Private Const INSERT_COMMAND As String = "EqnTide.EqnTideMacros.InsertEquationMacro"
+Private Const MATHTYPE_COMMAND As String = "MathTypeCommands.UILib.MTCommand_InsertInlineEqn"
+Private m_BoundCommand As String
+' Word combines wdKeyControl, wdKeyAlt and wdKeyQ.
+Private Const INSERT_KEY As Long = 512 Or 1024 Or 81
+Private m_RefreshingShortcut As Boolean
+#If Win32 Or Win64 Then
+Private Declare PtrSafe Function GetKeyboardLayout Lib "user32" (ByVal threadId As Long) As LongPtr
+#End If
 Private Const wdCollapseEnd As Long = 0
 Private Const wdInlineShapeEmbeddedOLEObject As Long = 1
 Private Const wdInlineShapeLinkedOLEObject As Long = 2
@@ -147,6 +154,7 @@ End Sub
 Public Sub RibbonOnLoad(ribbon As IRibbonUI)
     Set m_Ribbon = ribbon
     EnsureAppEvents
+    RefreshInsertShortcut
 End Sub
 
 Public Sub RibbonInsertEquation(control As IRibbonControl)
@@ -176,6 +184,114 @@ End Sub
 Public Sub AutoExec()
     ' Word loads the global template add-in and ribbon tab automatically from STARTUP.
     EnsureAppEvents
+End Sub
+
+' Use only a session-local binding in our own global template.
+Public Sub RefreshInsertShortcut()
+    On Error GoTo Failed
+    If m_RefreshingShortcut Or m_ActionBusy Then Exit Sub
+    If Application.Documents.Count = 0 Then Exit Sub
+    m_RefreshingShortcut = True
+    Dim previous As Object, owner As Object, item As Object, binding As Object
+    Dim blocked As Boolean, wasSaved As Boolean, target As String
+    target = INSERT_COMMAND
+    For Each item In Application.Templates
+        If LCase$(item.Name) = "eqntide.dotm" Then Set owner = item
+        ' MathType can initialize its binding only after the first Inline command.
+        If InStr(1, item.Name, "MathType", vbTextCompare) > 0 Then target = MATHTYPE_COMMAND
+    Next item
+    If owner Is Nothing Then GoTo Finish
+    Set previous = Application.CustomizationContext
+#If Win32 Or Win64 Then
+    ' Avoid taking AltGr input on unverified layouts.
+    If (GetKeyboardLayout(0) And &HFFFF&) <> &H409 Then blocked = True
+#Else
+    blocked = True
+#End If
+    If Not blocked Then blocked = HasCompetingShortcut(owner)
+    Application.CustomizationContext = owner
+    If Not (Application.CustomizationContext Is owner) Then GoTo Finish
+    If blocked Or m_BoundCommand <> target Then ReleaseInsertKey owner
+    If Not blocked Then
+        Set binding = Application.FindKey(INSERT_KEY)
+        If binding.KeyCategory = -1 Then
+            wasSaved = owner.Saved
+            Set binding = Application.KeyBindings.Add(wdKeyCategoryMacro, target, INSERT_KEY)
+            m_BoundCommand = target
+            If wasSaved Then owner.Saved = True
+        End If
+    End If
+    GoTo Finish
+Failed:
+    On Error Resume Next
+    If Not owner Is Nothing Then
+        Application.CustomizationContext = owner
+        If Application.CustomizationContext Is owner Then ReleaseInsertKey owner
+    End If
+Finish:
+    On Error Resume Next
+    If Not previous Is Nothing Then Application.CustomizationContext = previous
+    m_RefreshingShortcut = False
+End Sub
+
+' FindKey alone can hide document-local commands behind a template binding.
+Private Function HasCompetingShortcut(ByVal owner As Object) As Boolean
+    On Error GoTo Unverified
+    Dim idx As Long, scope As Object, binding As Object
+    For idx = 0 To Application.Templates.Count
+        If idx = 0 Then
+            Set scope = Application.ActiveDocument
+        Else
+            Set scope = Application.Templates.Item(idx)
+        End If
+        If Not (scope Is owner) Then
+            Application.CustomizationContext = scope
+            If Not (Application.CustomizationContext Is scope) Then GoTo Unverified
+            For Each binding In Application.KeyBindings
+                If binding.KeyCode = INSERT_KEY Then
+                    HasCompetingShortcut = True
+                    Exit Function
+                End If
+            Next binding
+        End If
+    Next idx
+    Exit Function
+Unverified:
+    HasCompetingShortcut = True
+End Function
+
+Private Function IsOwnInsertKey(ByVal binding As Object, ByVal owner As Object) As Boolean
+    If StrComp(binding.Command, m_BoundCommand, vbTextCompare) <> 0 Then Exit Function
+    IsOwnInsertKey = (binding.Context Is owner)
+End Function
+
+Private Sub ReleaseInsertKey(ByVal owner As Object)
+    Dim binding As Object, wasSaved As Boolean
+    If Len(m_BoundCommand) = 0 Then Exit Sub
+    wasSaved = owner.Saved
+    For Each binding In Application.KeyBindings
+        If binding.KeyCode = INSERT_KEY And IsOwnInsertKey(binding, owner) Then
+            binding.Clear
+            If wasSaved Then owner.Saved = True
+            Exit For
+        End If
+    Next binding
+    m_BoundCommand = ""
+End Sub
+
+Public Sub AutoExit()
+    On Error Resume Next
+    Dim previous As Object, owner As Object
+    Set previous = Application.CustomizationContext
+    For Each owner In Application.Templates
+        If LCase$(owner.Name) = "eqntide.dotm" Then
+            Application.CustomizationContext = owner
+            If Application.CustomizationContext Is owner Then ReleaseInsertKey owner
+            Exit For
+        End If
+    Next owner
+    Application.CustomizationContext = previous
+    Set m_AppEvents = Nothing
 End Sub
 
 Public Sub HandleWindowBeforeDoubleClick(ByVal Sel As Object, ByRef Cancel As Boolean)

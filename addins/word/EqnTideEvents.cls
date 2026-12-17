@@ -14,3 +14,7 @@ Attribute App.VB_VarHelpID = -1
 Private Sub App_WindowBeforeDoubleClick(ByVal Sel As Selection, Cancel As Boolean)
     EqnTideMacros.HandleWindowBeforeDoubleClick Sel, Cancel
 End Sub
+
+Private Sub App_WindowActivate(ByVal Doc As Document, ByVal Wn As Window)
+    EqnTideMacros.RefreshInsertShortcut
+End Sub
