@@ -28,6 +28,34 @@ class WordRibbon(unittest.TestCase):
                 for name in ('EqnTideMacros', 'ThisDocument', 'EqnTideEvents')
             }
 
+    def test_only_fixed_ctrl_alt_q_is_registered(self):
+        source = self.modules['EqnTideMacros']
+        self.assertIn('Const INSERT_KEY As Long = 512 Or 1024 Or 81', source)
+        self.assertEqual(source.count('KeyBindings.Add'), 1)
+        self.assertIn('KeyBindings.Add(wdKeyCategoryMacro, target, INSERT_KEY)', source)
+        for obsolete in ('office-insert.json', 'office-status', 'ReadShortcutRequest', 'InsertKeyCode'):
+            self.assertNotIn(obsolete, source)
+        self.assertIsNone(self.ribbon.find(".//*[@id='btnInsertEquation']").get('keytip'))
+
+    def test_word_shortcut_respects_ownership_and_template_scope(self):
+        source = self.modules['EqnTideMacros']
+        self.assertIn('EqnTideMacros.RefreshInsertShortcut', self.modules['EqnTideEvents'])
+        register = source.split('Public Sub RefreshInsertShortcut()', 1)[1].split('End Sub', 1)[0]
+        self.assertIn('Application.CustomizationContext = previous', register)
+        self.assertLess(register.index('item.Name, "MathType", vbTextCompare) > 0 Then target = MATHTYPE_COMMAND'), register.index('Application.KeyBindings.Add'))
+        self.assertLess(register.index('binding.KeyCategory = -1'), register.index('Application.KeyBindings.Add'))
+        self.assertIn('EqnTide.EqnTideMacros.InsertEquationMacro', source)
+        self.assertIn('MathTypeCommands.UILib.MTCommand_InsertInlineEqn', source)
+        self.assertIn('If blocked Or m_BoundCommand <> target Then ReleaseInsertKey owner', register)
+        self.assertIn('StrComp(binding.Command, m_BoundCommand', source)
+        self.assertIn('binding.KeyCode = INSERT_KEY And IsOwnInsertKey(binding, owner)', source)
+        self.assertIn('binding.Context Is owner', source)
+        self.assertIn('Set scope = Application.ActiveDocument', source)
+        self.assertIn('Set scope = Application.Templates.Item(idx)', source)
+        self.assertLess(register.index('HasCompetingShortcut('), register.index('Application.KeyBindings.Add'))
+        self.assertNotIn('KeyBindings.ClearAll', source)
+        self.assertNotIn('NormalTemplate.Save', source)
+
     def test_pending_results_validate_captured_native_sources(self):
         source = self.modules['EqnTideMacros']
         editor = source.split('Private Sub EditInNativeDesktop(', 1)[1].split('End Sub', 1)[0]
